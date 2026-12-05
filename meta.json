@@ -1,0 +1,13 @@
+{
+ "updated": "2026-12-05T03:38:25.483Z",
+ "universe": 3479,
+ "universeSource": "live",
+ "complete": 3479,
+ "coverage": 1,
+ "calls": 20,
+ "budgetOut": false,
+ "timeOut": false,
+ "minutes": 10,
+ "passed": 8,
+ "priced": 6
+}
