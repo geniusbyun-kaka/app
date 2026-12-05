@@ -292,6 +292,22 @@ async function fetchShares(corp, year) {
   return issued > 0 ? issued - (num(row.tesstk_co) || 0) : null;
 }
 
+// 주식수 검증: DART 주식총수 공시에 단위를 잘못 넣은 회사가 있다 (2026-12 네오팜: 15,641,256주를
+// 15,641,256,000주로 공시 → 시총 363조, FCF 수익률 0%로 오판). 현재가 × 주식수 ÷ 자기자본(PBR)이
+// 비현실적으로 크면 천 단위 오기로 보고 1,000으로 나눠 보고, 그래도 안 맞으면 주식수를 버린다.
+const PBR_MAX = 100;
+function saneShares(shares, eqWon, price, name) {
+  if (!(shares > 0) || !(eqWon > 0) || !(price > 0)) return shares;
+  const pbr = (price * shares) / eqWon;
+  if (pbr <= PBR_MAX) return shares;
+  if (shares % 1000 === 0 && pbr / 1000 <= PBR_MAX) {
+    console.log(`[joker] ${name} 주식수 보정 — 공시 ${shares.toLocaleString()}주는 PBR ${Math.round(pbr)}배라 천 단위 오기로 보고 ${(shares / 1000).toLocaleString()}주로 계산`);
+    return shares / 1000;
+  }
+  console.log(`[joker] ${name} 주식수 제외 — 공시 ${shares.toLocaleString()}주는 PBR ${Math.round(pbr)}배라 신뢰할 수 없음`);
+  return null;
+}
+
 // ── 체크리스트 + DCF (프론트와 동일 산식) ──
 const std = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : null; };
@@ -472,6 +488,8 @@ async function main() {
       if (!shares) continue;
       const quote = await fetchPrice(e.corp.stock).catch(() => null);
       if (!quote) continue;
+      shares = saneShares(shares, e.cache.years[LAST_YEAR]?.eq, quote.price, e.corp.name);
+      if (!shares) continue;
       // 수급 필터: 거래대금이 너무 작으면 저평가를 교정해 줄 매수 주체가 없다 (품절주의 저주)
       if (quote.avgValueEok != null && quote.avgValueEok < MIN_TRADE_EOK) {
         rejected.add(e.corp.stock);
@@ -612,6 +630,7 @@ async function main() {
         else { e.cache.shares = shares; e.cache.sharesYear = LAST_YEAR; await writeFile(e.cachePath, JSON.stringify(e.cache)); }
       }
       const quote = shares ? await fetchPrice(e.corp.stock).catch(() => null) : null;
+      if (quote) shares = saneShares(shares, e.cache.years[LAST_YEAR]?.eq, quote.price, e.corp.name);
       let mh = e.cache.mhYear === LAST_YEAR ? e.cache.mh : undefined;
       if (mh === undefined && !budgetOut) {
         mh = await fetchMajorHolder(e.corp, LAST_YEAR);

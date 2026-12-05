@@ -2650,7 +2650,7 @@ const JK_CHECKS = [
   { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: "5배 이상", fmt: (v) => `${fmt.n(v, 1)}배`, pass: (v) => v >= 5, opt: true },
   { k: "opStd", label: "영업이익률 변동성 (10년 표준편차)", rule: "5%p 이하", fmt: (v) => `${fmt.n(v, 1)}%p`, pass: (v) => v <= 5 },
   { k: "fcfYears", label: "잉여현금흐름 플러스", rule: "최근 10년 중 9년 이상", fmt: (v) => `${v}년`, pass: (v) => v >= 9 },
-  { k: "epsCagr", label: "순이익 10년 연평균 성장", rule: "7% 이상", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v >= 7 },
+  { k: "epsCagr", label: "순이익 10년 연평균 성장", rule: "7% 이상", fmt: (v) => (v <= -999 ? "계산 불가 (첫해·최근 연도 중 적자)" : `${fmt.n(v, 1)}%`), pass: (v) => v >= 7 },
   // 밸류 트랩·지배구조·수급 필터 (신규 데이터라 옛 픽에는 값이 없을 수 있음 → opt)
   // 꺾임 = 고점 대비 -15% 초과 감소 그리고 전년 대비로도 감소 중 (사이클 저점 회복 국면은 꺾임이 아님)
   { k: "niBroken", label: "이익 방향 (직전 3년 고점 · 전년 대비)", rule: "꺾임 아님", fmt: (v) => (v ? "꺾임 (하락 지속)" : "유지·회복"), pass: (v) => !v, opt: true },
