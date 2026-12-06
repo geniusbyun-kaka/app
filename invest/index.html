@@ -2809,7 +2809,7 @@ function renderMaxMovers() {
     if (!el || body.dataset.screen !== "movers") return;
     if (!d?.items?.length || (d.sample && !adminOn && !MOVERS_PRELAUNCH)) { el.innerHTML = `<div class="empty">아직 오늘의 정리가 없습니다. 매일 아침 뉴욕 종가가 확정되면 올라옵니다.</div>`; return; }
     let no = 0;
-    const groups = (d.groups || [{ key: null, title: "" }]).map((g) => {
+    const groups = (d.groups || [{ key: null, title: "" }]).filter((g, i, arr) => !g.key || arr.findIndex((h) => h.key === g.key) === i).map((g) => {
       const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
       if (!list.length) return "";
       return `<div class="mv-group"><div class="eyebrow">${escHtml(g.title)} <span class="n">${list.length}종목</span></div>
