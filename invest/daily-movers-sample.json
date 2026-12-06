@@ -1,0 +1,374 @@
+{
+ "sample": true,
+ "note": "간밤 미국 주요 종목 예시 데이터 (2026-12-04 금요일 뉴욕 종가 기준, 2026-12-05 토요일 06:30 KST 발행 가정). 자동 수집 전 화면 확인용으로 손으로 만든 파일이며, 변동률은 stocks 브랜치 index.json 종가 기준입니다.",
+ "tradeDate": "2026-12-04",
+ "publishAt": "2026-12-05T06:30:00+09:00",
+ "market": {
+  "indices": [
+   {
+    "name": "S&P 500",
+    "chg": -1.47,
+    "close": "7,297.07"
+   },
+   {
+    "name": "나스닥 100 (QQQ)",
+    "chg": -2.64
+   },
+   {
+    "name": "다우 (DIA)",
+    "chg": -0.81
+   }
+  ],
+  "summary": "오픈AI 매출이 목표에 못 미친다는 보도와 엔비디아의 분기 보고서 지연이 겹치며 AI 관련주가 크게 빠졌습니다. 비트코인은 2년여 만에 4만 9천 달러 아래로 내려갔습니다."
+ },
+ "groups": [
+  {
+   "key": "ai",
+   "title": "AI 쇼크",
+   "lead": "엔비디아·오라클·브로드컴·AMD가 같은 이유로 함께 빠졌습니다."
+  },
+  {
+   "key": "earn",
+   "title": "실적·호재"
+  },
+  {
+   "key": "btc",
+   "title": "비트코인"
+  },
+  {
+   "key": "legend",
+   "title": "레전드 종목"
+  },
+  {
+   "key": "guess",
+   "title": "원인 추정"
+  }
+ ],
+ "items": [
+  {
+   "group": "ai",
+   "ticker": "NVDA",
+   "name": "엔비디아",
+   "chg": -7.81,
+   "price": 138.81,
+   "badges": [
+    "시총 상위",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "분기 보고서(10-Q)를 기한 안에 내지 못한다고 SEC에 알렸습니다. 5일 유예를 받아 12월 9일까지 내면 됩니다.",
+    "같은 날 나온 오픈AI 매출 둔화 보도까지 겹쳐 하루 7.8% 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Bloomberg",
+     "u": "https://www.bloomberg.com/news/articles/2026-12-04/nvidia-slides-after-openai-fears-slow-10-q-weigh-on-investors"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "ORCL",
+   "name": "오라클",
+   "chg": -9.44,
+   "price": 97.52,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "오픈AI의 연환산 매출이 약 500억 달러로 내부 목표보다 20% 가까이 낮다는 WSJ 보도에 가장 크게 반응했습니다.",
+    "오픈AI와 5년 약 3,000억 달러 계약을 맺고 빚을 내 데이터센터를 짓고 있어, 고객의 지불 능력이 곧 오라클의 위험입니다. 실적 발표는 12월 중순입니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://www.tikr.com/blog/oracle-sinks-7-as-openais-revenue-stalls-at-50-billion-nearly-20-below-target"
+    },
+    {
+     "t": "StockAnalysis",
+     "u": "https://stockanalysis.com/news/oracle-worst-year-since-2001-debt-costs-record/"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "AVGO",
+   "name": "브로드컴",
+   "chg": -7.82,
+   "price": 317.18,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "오픈AI의 맞춤형 AI 칩을 만드는 회사라 오픈AI 매출 둔화 우려를 그대로 맞았습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TipRanks",
+     "u": "https://www.tipranks.com/news/nasdaq-falls-as-nvidias-filing-delay-and-openais-sales-rattle-wall-street"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "AMD",
+   "name": "AMD",
+   "chg": -8.02,
+   "price": 451.14,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "오픈AI에 대규모 GPU를 공급하기로 한 회사라 같은 이유로 급락했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TipRanks",
+     "u": "https://www.tipranks.com/news/nasdaq-falls-as-nvidias-filing-delay-and-openais-sales-rattle-wall-street"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "SOXL",
+   "name": "반도체 3배 레버리지 ETF",
+   "chg": -19.78,
+   "price": 38.2,
+   "badges": [
+    "한국인 보유 상위",
+    "레버리지"
+   ],
+   "lines": [
+    "반도체 지수가 하루 6~7% 빠지자 하루 변동을 3배로 따라가는 이 상품은 20% 가까이 떨어졌습니다.",
+    "레버리지 상품은 하락이 이어지면 원금 회복이 훨씬 어려워집니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TipRanks",
+     "u": "https://www.tipranks.com/news/nasdaq-falls-as-nvidias-filing-delay-and-openais-sales-rattle-wall-street"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "MRVL",
+   "name": "마벨 테크놀로지",
+   "chg": -5.91,
+   "price": 151.91,
+   "badges": [
+    "AI 반도체"
+   ],
+   "lines": [
+    "12월 1일 실적 발표에서 4분기 매출 전망이 기대에 못 미쳤고, 루멘텀을 주식으로 인수하는 부담도 남아 있습니다.",
+    "그 상태에서 금요일 반도체 급락에 함께 밀렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Stocktwits",
+     "u": "https://stocktwits.com/news-articles/markets/equity/mrvl-stock-drops-5-after-hours-as-q4-sales-outlook-misses-lofty-wall-street-hopes/cNP6A5mR9YJ"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "TSLA",
+   "name": "테슬라",
+   "chg": -3.32,
+   "price": 410.65,
+   "badges": [
+    "시총 상위",
+    "한국인 보유 1위권"
+   ],
+   "lines": [
+    "머스크의 발언으로 스페이스X와의 합병 가능성이 거론되자, 새 주식 발행으로 기존 주주 지분이 줄어들 수 있다는 우려가 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Proactive",
+     "u": "https://proactiveinvestors.com/companies/news/1102991"
+    },
+    {
+     "t": "TradingKey",
+     "u": "https://www.tradingkey.com/news/market-movers/262335420-market-movers-tsla-20261204"
+    }
+   ]
+  },
+  {
+   "group": "earn",
+   "ticker": "DOCU",
+   "name": "도큐사인",
+   "chg": 15.07,
+   "price": 88.28,
+   "badges": [
+    "실적 발표"
+   ],
+   "lines": [
+    "3분기 주당순이익 $1.25로 예상($1.18)을 넘었고, 매출은 8억 9,690만 달러로 9.6% 늘었습니다.",
+    "연간 매출 전망을 올렸고, AI 계약관리 사업(IAM) 비중이 전체 반복 매출의 17.4%까지 커졌습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Motley Fool",
+     "u": "https://fool.com/investing/2026/12/04/why-docusign-stock-popped-on-friday"
+    },
+    {
+     "t": "회사 발표",
+     "u": "https://finviz.com/news/429938/docusign-announces-third-quarter-fiscal-2027-financial-results-company-increases-fiscal-year-2027-guidance-for-revenue-arr-and-iams-percentage-of-total-arr"
+    }
+   ]
+  },
+  {
+   "group": "earn",
+   "ticker": "FTNT",
+   "name": "포티넷",
+   "chg": 8.31,
+   "price": 178.25,
+   "badges": [
+    "투자의견 상향"
+   ],
+   "lines": [
+    "스코샤뱅크가 투자의견을 올리고 목표가 $240을 제시했습니다.",
+    "전날 투자 행사에서 구독 매출 전망을 밝혀 12.4% 오른 데 이어 이틀 연속 급등입니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Unusual Whales",
+     "u": "https://unusualwhales.com/news/fortinet-upgraded-scotiabank-btig-target-2026-12-04"
+    },
+    {
+     "t": "Unusual Whales",
+     "u": "https://unusualwhales.com/news/why-fortinet-stock-is-up-today-ubs-conference-2026-12-03"
+    }
+   ]
+  },
+  {
+   "group": "earn",
+   "ticker": "ULTA",
+   "name": "울타 뷰티",
+   "chg": 5.88,
+   "price": 673.89,
+   "badges": [
+    "실적 발표"
+   ],
+   "lines": [
+    "3분기 주당순이익이 $5.90으로 14.8% 늘어 예상을 넘었고, 연간 주당순이익 전망을 $29.05~29.25로 올렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "회사 발표",
+     "u": "https://ulta.com/investor/news-events/press-releases/detail/239/ulta-beauty-announces-third-quarter-fiscal-2026-results-and"
+    }
+   ]
+  },
+  {
+   "group": "btc",
+   "ticker": "MSTR",
+   "name": "스트래티지",
+   "chg": -9.24,
+   "price": 64.4,
+   "badges": [
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "비트코인이 2024년 2월 이후 처음으로 4만 9천 달러 아래로 떨어졌습니다.",
+    "12월 1일 MSCI 지수에서 빠진 것까지 겹쳐 이번 주에만 약 20% 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "The Block",
+     "u": "https://theblock.co/news/markets/2026-12-04-strategy-mstr-stock-lowest-since-2024-bitcoin-unrealized-losses-450739"
+    }
+   ]
+  },
+  {
+   "group": "btc",
+   "ticker": "COIN",
+   "name": "코인베이스",
+   "chg": -6.22,
+   "price": 91.32,
+   "badges": [],
+   "lines": [
+    "목요일 9.9% 급락에 이어 이틀 연속 하락했습니다.",
+    "AI·양자컴퓨터가 암호 체계를 위협할 수 있다는 경고가 비트코인 매도의 불씨가 됐습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/crypto/articles/why-coinbase-coin-shares-sliding-163655945.html"
+    }
+   ]
+  },
+  {
+   "group": "btc",
+   "ticker": "IBIT",
+   "name": "비트코인 현물 ETF",
+   "chg": -7.15,
+   "price": 27.55,
+   "badges": [
+    "한국인 관심"
+   ],
+   "lines": [
+    "비트코인 가격을 그대로 따라가는 상품이라 비트코인과 같이 2년여 만의 최저 수준으로 내려갔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "The Block",
+     "u": "https://theblock.co/news/markets/2026-12-04-strategy-mstr-stock-lowest-since-2024-bitcoin-unrealized-losses-450739"
+    }
+   ]
+  },
+  {
+   "group": "legend",
+   "ticker": "BRK-B",
+   "name": "버크셔 해서웨이",
+   "chg": 1.3,
+   "price": 581.95,
+   "badges": [
+    "레전드"
+   ],
+   "lines": [
+    "버핏 별세 후 첫 주였습니다. AI 주식이 무너진 날에도 오히려 1.3% 올랐습니다.",
+    "선정 기준(±3%)에는 안 들지만 모픽이 따라가는 레전드 종목이라 넣었습니다."
+   ],
+   "verified": true,
+   "sources": []
+  },
+  {
+   "group": "guess",
+   "ticker": "AKAM",
+   "name": "아카마이",
+   "chg": 7.28,
+   "price": 108.82,
+   "badges": [],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "12월 1일 투자자 행사에서 AI 클라우드 수요를 강조한 뒤의 기대감으로 보입니다."
+   ],
+   "verified": false,
+   "sources": [
+    {
+     "t": "Quiver Quant",
+     "u": "https://www.quiverquant.com/news/Why+Akamai+Technologies+(AKAM)+Stock+Is+Up+Today"
+    }
+   ]
+  }
+ ],
+ "free": [
+  "NVDA",
+  "ORCL",
+  "DOCU"
+ ]
+}

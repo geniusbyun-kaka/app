@@ -486,6 +486,36 @@ footer a{color:inherit;text-decoration:underline}
 .jk-hot{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:700}
 .jk-neg{color:var(--ink-3)}
 /* 버핏 판정 시리즈: 쌓이는 기록 표의 행을 누르면 바로 아래에 기준 11개 판정 근거가 펼쳐진다 */
+/* 간밤 미국 주요 종목 (Max 라운지 · 데일리 무버) */
+.mv-idx{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mv-idx span{background:var(--surface-2);border-radius:999px;padding:4px 12px;font-size:13.5px;color:var(--ink-2)}
+.mv-idx b{font-weight:700;margin-left:4px}
+.mv-group{margin-top:22px}
+.mv-group .eyebrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mv-group .eyebrow .n{color:var(--ink-3);font-weight:500;letter-spacing:0;text-transform:none}
+.mv-lead{font-size:14px;color:var(--ink-2);margin-top:4px}
+.mv-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;background:var(--surface)}
+.mv-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mv-head .no{font-size:13px;color:var(--ink-3);font-weight:600;min-width:18px}
+.mv-head .nm{font-weight:700;font-size:16px;color:var(--ink)}
+.mv-head .tk{margin-left:0}
+.mv-head .chg{margin-left:auto;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.mv-badges{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.mv-badges .tag{margin-left:0}
+.mv-lines{margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.7;color:var(--ink)}
+.mv-lines li+li{margin-top:2px}
+.mv-foot{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;font-size:13px;color:var(--ink-3)}
+.mv-foot .tag{margin-left:0}
+.mv-foot a{color:var(--ink-3);text-decoration:underline;text-underline-offset:2px}
+#news-movers{margin-bottom:16px}
+.mv-lock{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:14px 16px;background:var(--surface-2);text-align:center}
+.mv-lock-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.mv-lock-chips>span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink-2)}
+.mv-lock-chips>span>*{border:0;background:none;padding:0;margin-left:2px;font-size:13px}
+.mv-lock-t .nw{white-space:nowrap}
+.mv-lock-t{font-size:15px;line-height:1.7;color:var(--ink)}
+.mv-lock-t .tag{margin-left:2px}
+.mv-lock .small{margin:2px 0 12px}
 .jkv-row{cursor:pointer}
 .jkv-row:hover td{background:var(--surface-2)}
 .jkv-more{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
@@ -753,6 +783,7 @@ try { if (localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token")) document.g
 
   <section class="panel" id="panel-news" role="tabpanel" hidden>
     <div id="news-col-teaser"></div>
+    <div id="news-movers"></div>
     <div class="card">
       <div class="card-head"><h3>오늘의 헤드라인 뉴스</h3><span class="small faint" id="news-status">불러오는 중</span></div>
     </div>
@@ -1123,6 +1154,8 @@ const DATA_BASE = params.get("data") || `https://raw.githubusercontent.com/${OWN
 const STOCKS_BASE = params.get("stocks") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/stocks/`;
 const FILINGS_BASE = params.get("filings") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/filings/`;
 const NEWS_BASE = params.get("news") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/news/`;
+// 간밤 미국 주요 종목: daily-movers.yml 이 매일 아침 movers 브랜치에 올린다
+const MOVERS_BASE = params.get("movers") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/movers/`;
 const REFRESH_MS = 5 * 60 * 1000;
 const NQ_MULTIPLIER = 20;
 
@@ -1376,7 +1409,7 @@ function applyAccount() {
   updateLoungeBtn();
   adminByProfile = !!p?.is_admin;
   const was = adminOn; adminOn = adminByHash || adminByProfile;
-  if (was !== adminOn) { applyAdmin(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } }
+  if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } }
   renderAuthUI();
 }
 function initAuth() {
@@ -2008,7 +2041,7 @@ function renderColumnPanel() {
       <p>${escHtml(c.summary || "")}</p>
       ${(c.tags || []).length ? `<div class="col-meta" style="margin-top:10px">${c.tags.map((t) => `<span>#${escHtml(t)}</span>`).join("")}</div>` : ""}
     </button>`).join("") || `<div class="card"><div class="empty">첫 칼럼은 ${colNextFriday()} 밤 9시에 공개됩니다.</div></div>`}
-    ${list.length ? `<p class="small faint" style="margin:4px 2px 0">다음 칼럼은 ${colNextFriday()} 밤 9시에 올라옵니다.</p>` : ""}`;
+`;
 }
 function renderColArticle(root, c) {
   const body = state.colBodies[c.id];
@@ -2038,7 +2071,7 @@ function renderColArticle(root, c) {
     ${main}
     ${(c.tickers || []).length ? `<div class="col-meta" style="margin-top:22px">이 글에 나온 종목 ${c.tickers.map((t) => `<button type="button" class="tk-chip" data-col-tk="${escHtml(t)}">${KO_NAME[t] ? escHtml(KO_NAME[t]) + " " : ""}${escHtml(t)}</button>`).join(" ")}</div>` : ""}
     <div class="col-actions"><button type="button" class="btn primary" data-col-share>공유하기</button><button type="button" class="btn" data-col-back>목록으로</button></div>
-    <div class="col-foot">공개된 자료를 바탕으로 한 개인적인 의견이며 특정 종목의 매수·매도를 권하는 글이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.<br>다음 칼럼은 ${colNextFriday()} 밤 9시에 올라옵니다.</div>
+    <div class="col-foot">공개된 자료를 바탕으로 한 개인적인 의견이며 특정 종목의 매수·매도를 권하는 글이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
   </div>`;
 }
 function openColumn(id) {
@@ -2063,6 +2096,12 @@ $("#panel-column").addEventListener("click", (e) => {
 $("#panel-intro").addEventListener("click", (e) => {
   const t = e.target.closest("[data-tribute-col]"); if (!t) return;
   state.colOpenNext = t.dataset.tributeCol; selectTab("column"); window.scrollTo({ top: 0 });
+});
+// 뉴스 탭 '간밤 미국 주요 종목' 맛보기: 구독자는 라운지 전체 화면으로, 미구독자는 Plus 구독 창으로
+$("#news-movers").addEventListener("click", (e) => {
+  if (e.target.closest("[data-mv-open]")) { openMaxPage(); return maxShow("movers"); }
+  if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "간밤 미국 주요 종목" });
+  const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
 });
 $("#news-col-teaser").addEventListener("click", (e) => {
   const g = e.target.closest("[data-col-go]"); if (!g) return;
@@ -2135,7 +2174,7 @@ const LEGAL_NOTE = "모픽은 불특정 다수에게 같은 정보를 제공하�
 const PLAN_RANK = { plus: 1, pro: 2, max: 3 };
 const PLAN_LABEL = { plus: "Plus", pro: "Pro", max: "Max" };
 // 라운지 기능별 최소 요금제: 공통 매수·연속 매수는 Plus, AI 나스닥 레버리지는 Max, 나머지는 Pro
-const FEAT_PLAN = { common: "plus", gurus: "plus", lev: "max" };
+const FEAT_PLAN = { common: "plus", gurus: "plus", lev: "max", movers: "plus" };
 const featPlan = (k) => FEAT_PLAN[k] || "pro";
 const planRank = () => PLAN_RANK[guruPlan] || 0;
 // 헤더 버튼: 미구독은 구독하기, Plus·Pro 는 라운지 + 업그레이드, Max 는 라운지만
@@ -2144,6 +2183,7 @@ function updateLoungeBtn() {
   if (lb) lb.hidden = !r;
   if (sb2) sb2.hidden = !!r;
   if (ub) ub.hidden = !(r >= 1 && r < PLAN_RANK.max);
+  if (state.movers) renderMoversTeaser(); // 맛보기의 잠금 상자도 요금제에 맞춘다
 }
 let planBilling = "month"; // 모달의 월간/연간 표시 상태
 const GURUS = [
@@ -2284,7 +2324,7 @@ function guruPicksHtml(g, f) {
 // 앱을 벗어나는 대신 라운지의 이전 화면 → 라운지 홈 → 앱 순서로 돌아가게 한다.
 function maxPush(screen) { try { history.pushState({ tab: state.curTab, max: screen, d: (history.state?.max ? history.state.d || 1 : 0) + 1 }, ""); } catch {} }
 function maxShow(k, fromPop) {
-  const fn = { home: renderMaxHome, gurus: renderMaxGurus, prices: renderMaxPrices, common: renderMaxCommon, portfolio: renderMaxPortfolio, lev: renderMaxLev, joker: renderMaxJoker, divi: renderMaxDivi }[k] || renderMaxHome;
+  const fn = { home: renderMaxHome, gurus: renderMaxGurus, prices: renderMaxPrices, common: renderMaxCommon, portfolio: renderMaxPortfolio, lev: renderMaxLev, joker: renderMaxJoker, divi: renderMaxDivi, movers: renderMaxMovers }[k] || renderMaxHome;
   restoreGuruPanel(); // innerHTML 덮어쓰기에 투자 레전드 패널이 지워지지 않게 먼저 제자리로
   fn();
   if (!fromPop) maxPush(k);
@@ -2315,6 +2355,7 @@ function renderMaxHome() {
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="divi"><span class="t">배당 대시보드</span>${mfPro}<span class="d">보유 배당주의 다음 12개월 예상 배당과 월별 일정, 종목별 기여도, 그리고 배당이 끊길 걱정이 없는지 보는 배당 퀄리티 점수(0~6)를 한눈에 봅니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="lev">${mfHot}<span class="t">AI 나스닥 레버리지 투자법 따라하기</span>${mfMax}<span class="d">나스닥 100이 200일 이동평균 위에 있을 때만 레버리지(TQQQ)를 보유하는 추세 전략. 오늘의 신호와 백테스트를 제공합니다.</span><span class="go" data-mf-go>열기 →</span></button>
+      ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">간밤 미국 주요 종목</span>${mfPlus}<span class="d">매일 아침, 밤사이 크게 움직인 미국 종목 15개와 그 이유를 2~3줄로 정리합니다. 뉴스 탭에서는 3종목을 무료로 볼 수 있습니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
     </div></div>`;
   // 지금 요금제로 못 여는 카드는 열기 버튼 자리에 필요한 요금제를 보여준다
   $$("[data-maxfeat]", $("#max-body")).forEach((btn) => {
@@ -2655,6 +2696,100 @@ function sma200Signal() {
   let sum = 0; for (let i = s.close.length - 200; i < s.close.length; i++) sum += s.close[i];
   const avg = sum / 200, last = s.close[s.close.length - 1];
   return { name: s.name, date: s.to || s.dates[s.dates.length - 1], last, avg, on: last > avg };
+}
+// ── 간밤 미국 주요 종목 (데일리 무버) ──
+// 매일 아침(뉴욕 종가 확정 뒤) 전날 크게 움직인 미국 종목 최대 15개와 이유를 2~3줄로 보여준다.
+// 선정: 시총 상위 ±3% · 테마·소형주 ±10% · 한국인 보유 상위 · 레전드 보유 종목 (scripts/fetch-daily-movers.mjs).
+// 뉴스 탭에는 3종목(free)을 무료로 보여주고, 전체는 Plus 구독부터 라운지에서 본다.
+// movers 브랜치에 실제 데이터가 없으면 손으로 만든 예시(daily-movers-sample.json)를 관리자에게만 보여준다.
+let moversPromise = null;
+function ensureMovers() {
+  const sample = () => fetch(`daily-movers-sample.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+  if (!moversPromise) moversPromise = fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    .then((d) => (d?.items?.length ? d : sample())).catch(() => null)
+    .then((d) => { state.movers = d || null; renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
+  return moversPromise;
+}
+// 출시 전에는 예시(12월 4일 종가와 실제 뉴스로 만든 파일)를 실제 발행처럼 모두에게 보여준다.
+// 자동 발행(movers 브랜치)이 시작되면 그 파일이 먼저 읽히므로 예시는 자연히 밀려난다. 출시 직전 점검 때 false 로 바꾸면 예시는 관리자에게만 보인다.
+const MOVERS_PRELAUNCH = true;
+function moversLive() { return !!(state.movers?.items?.length && (!state.movers.sample || MOVERS_PRELAUNCH)); }
+function moversVisible() { return moversLive() || (adminOn && !!state.movers?.items?.length); }
+const mvPct = (v) => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : ""}${fmt.n(v, 1)}%</span>`;
+function mvDateLabel(d) {
+  const wd = "일월화수목금토";
+  const k = new Date(new Date(d.publishAt).getTime() + 9 * 3600e3);
+  const trade = new Date(d.tradeDate + "T12:00:00Z");
+  const hh = k.getUTCHours();
+  const pubTxt = `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${wd[k.getUTCDay()]}) ${hh < 12 ? "오전" : "오후"} ${hh % 12 || 12}:${String(k.getUTCMinutes()).padStart(2, "0")}`;
+  return `${pubTxt} 발행 · ${trade.getUTCMonth() + 1}월 ${trade.getUTCDate()}일(${wd[trade.getUTCDay()]}) 뉴욕 종가 기준`;
+}
+function mvItemHtml(it, no) {
+  const inIdx = state.stockIndex?.items.some((x) => x.symbol === it.ticker);
+  const badges = [...(it.badges || []).map((b) => `<span class="tag">${escHtml(b)}</span>`), it.verified === false ? '<span class="tag dec">원인 추정</span>' : ""].join("");
+  return `<div class="mv-item">
+    <div class="mv-head"><span class="no">${no}</span><span class="nm">${escHtml(it.name)}</span><span class="tk ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${escHtml(it.ticker)}"` : ""}>${escHtml(it.ticker)}</span><span class="chg">${mvPct(it.chg)}</span></div>
+    ${badges ? `<div class="mv-badges">${badges}</div>` : ""}
+    <ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>
+    ${it.sources?.length ? `<div class="mv-foot"><span>출처 ${it.sources.map((x) => `<a href="${escHtml(x.u)}" target="_blank" rel="noopener">${escHtml(x.t)}</a>`).join(" · ")}</span></div>` : ""}
+  </div>`;
+}
+const mvIdxHtml = (d) => `<div class="mv-idx">${(d.market?.indices || []).map((x) => `<span>${escHtml(x.name)}<b>${mvPct(x.chg)}</b>${x.close ? ` <span class="faint">${escHtml(x.close)}</span>` : ""}</span>`).join("")}</div>`;
+const mvSampleNote = (d) => (d.sample && !MOVERS_PRELAUNCH ? `<div class="notice" style="margin:10px 0 0">예시 화면입니다. 지난 금요일(12월 4일) 실제 종가와 뉴스로 만들었고, 자동 발행이 시작되기 전까지 <strong>관리자에게만</strong> 보입니다.</div>` : "");
+// 뉴스 탭 맛보기: 무료 3종목 + 나머지는 종목명·등락만 보여주고 Plus 구독을 권한다
+function mvFreeItems(d) {
+  const free = (d.free || []).map((t) => d.items.find((x) => x.ticker === t)).filter(Boolean);
+  return (free.length ? free : d.items).slice(0, 3);
+}
+function renderMoversTeaser() {
+  const el = document.getElementById("news-movers");
+  if (!el || !state.movers) return;
+  const d = state.movers;
+  if (!moversVisible()) { el.innerHTML = ""; return; }
+  const free = mvFreeItems(d), rest = d.items.filter((x) => !free.includes(x));
+  const unlocked = planRank() >= PLAN_RANK.plus || adminOn;
+  el.innerHTML = `<div class="card mv-teaser">
+    <div class="card-head"><h3>간밤 미국 주요 종목</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
+    ${mvSampleNote(d)}
+    ${mvIdxHtml(d)}
+    ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
+    ${free.map((it, i) => mvItemHtml(it, i + 1)).join("")}
+    ${rest.length ? `<div class="mv-lock">
+      <div class="mv-lock-chips">${rest.map((it) => `<span>${escHtml(it.name)} ${mvPct(it.chg)}</span>`).join("")}</div>
+      ${unlocked
+        ? `<button class="btn primary" type="button" data-mv-open>나머지 ${rest.length}종목 이유까지 보기 →</button>`
+        : `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 <span class="nw"><span class="tag plan-plus">Plus 구독</span>부터</span> 볼 수 있습니다.</p>
+           <p class="small faint">매일 아침 밤사이 미국장의 주요 종목과 이유를 출처와 함께 정리해 드립니다.</p>
+           <button class="btn primary" type="button" data-mv-sub>Plus 구독하고 전체 보기</button>`}
+    </div>` : ""}
+  </div>`;
+}
+function renderMaxMovers() {
+  const body = $("#max-body");
+  body.dataset.screen = "movers";
+  body.innerHTML = `${maxBackBtn}<div class="card" id="mv-root"><div class="empty">간밤 미국 주요 종목을 불러오는 중…</div></div>`;
+  // 종목 인덱스가 있어야 티커를 눌러 종목 차트로 갈 수 있다 (실패해도 목록은 그린다)
+  Promise.all([ensureMovers(), Promise.resolve().then(ensureStockIndex).catch(() => null)]).then(([d]) => {
+    const el = $("#mv-root");
+    if (!el || body.dataset.screen !== "movers") return;
+    if (!d?.items?.length || (d.sample && !adminOn && !MOVERS_PRELAUNCH)) { el.innerHTML = `<div class="empty">아직 오늘의 정리가 없습니다. 매일 아침 뉴욕 종가가 확정되면 올라옵니다.</div>`; return; }
+    let no = 0;
+    const groups = (d.groups || [{ key: null, title: "" }]).map((g) => {
+      const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
+      if (!list.length) return "";
+      return `<div class="mv-group"><div class="eyebrow">${escHtml(g.title)} <span class="n">${list.length}종목</span></div>
+        ${g.lead ? `<p class="mv-lead">${escHtml(g.lead)}</p>` : ""}
+        ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
+    }).join("");
+    el.innerHTML = `<div class="card-head"><h3>간밤 미국 주요 종목</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
+      ${mvSampleNote(d)}
+      ${mvIdxHtml(d)}
+      ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
+      <p class="small faint" style="margin-top:6px">선정 기준: 시총 상위 종목 ±3% 이상 · 테마·소형주 ±10% 이상 · 한국인 보유 상위 종목 · 모픽 레전드 보유 종목. 같은 이유로 함께 움직인 종목은 한 묶음으로 정리합니다.</p>
+      ${groups}
+      <p class="small faint" style="margin-top:18px">각 종목의 이유는 그날 나온 기사 제목과 요약을 바탕으로 AI가 정리하고 출처를 붙였습니다. 원인을 확인하지 못한 종목에는 <strong>원인 추정</strong>을 붙입니다. 특정 종목의 매수·매도를 권유하지 않으며, 투자 판단과 책임은 본인에게 있습니다.</p>`;
+  });
 }
 function renderMaxLev() {
   $("#max-body").dataset.screen = "lev";
@@ -3682,7 +3817,7 @@ $("#max-page").addEventListener("click", (e) => {
   if (feat) {
     const k = feat.dataset.maxfeat;
     // 요금제 등급이 기능의 최소 요금제(Plus=공통·연속 매수, Max=AI 레버리지, 나머지 Pro)보다 낮으면 구독 창을 띄운다
-    if (planRank() < PLAN_RANK[featPlan(k)]) return openGuruModal(lockedFocus(feat));
+    if (planRank() < PLAN_RANK[featPlan(k)] && !(k === "movers" && adminOn)) return openGuruModal(lockedFocus(feat));
     return maxShow(k);
   }
   if (e.target.closest("#jk-run")) return runJokerCalc();
@@ -3800,7 +3935,7 @@ function selectTab(name, fromPop) {
   if (name === "dividend") ensureStockIndex().then(renderDividend).catch(() => {});
   if (name === "buffett") ensurePortfolio().catch(() => {});
   if (name === "starter") ensureLessons();
-  if (name === "news") { ensureNews(); ensureColumns().then(renderColTeaser).catch(() => {}); }
+  if (name === "news") { ensureNews(); ensureColumns().then(renderColTeaser).catch(() => {}); ensureMovers(); }
   if (name === "column") { if (state.curTab !== "column" && !fromPop) state.colOpen = state.colOpenNext || null; state.colOpenNext = null; ensureColumns().then(() => { renderColumnPanel(); markColSeen(); }).catch(renderColumnPanel); renderColumnPanel(); }
   if (name === "crypto") { renderCoinTiles(); renderKimchi(); ensureStockIndex().then(renderCoinList).catch(() => {}); }
   try { localStorage.setItem("md:tab", name); } catch {}
@@ -5042,6 +5177,7 @@ selectTab(savedTab);
 toggleMoreTabs(false);
 loadAll().then(() => { if (!$("#panel-stocks").hidden && !state.cmpLast) runCompare(true); });
 ensureColumns().catch(() => {}); // 새 칼럼 붉은 점
+ensureMovers(); // 라운지 카드 노출 여부(실제 데이터가 있는지)를 미리 알아 둔다
 })();
 </script>
 </body>
