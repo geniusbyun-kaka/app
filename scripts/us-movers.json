@@ -1,0 +1,8 @@
+{
+  "note": "간밤 미국 주요 종목(scripts/fetch-daily-movers.mjs) 선정용 목록. 분기 점검 때 함께 갱신합니다. mega = 미국 시총 상위(대략 60개, ±3%), theme = 한국 투자자가 많이 보는 테마·소형주(±10%, stocks 인덱스에 없으면 따로 시세를 받음), kr = 한국인 보유 상위(가산점, 주식 ±3%), lev = 레버리지 ETF(±8%, 최대 2개). 레전드 보유 종목은 filings 브랜치 13F 보유 상위 10종목에서 자동으로 모읍니다(버크셔 보유 ±2%, 다른 레전드 ±3%, 버크셔 본주 ±1%).",
+  "updated": "2026-12-06",
+  "mega": ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRK-B", "LLY", "JPM", "V", "WMT", "ORCL", "MA", "XOM", "NFLX", "COST", "UNH", "JNJ", "PG", "HD", "ABBV", "BAC", "KO", "PLTR", "AMD", "CRM", "CVX", "MRK", "CSCO", "TMUS", "IBM", "GE", "WFC", "ABT", "PM", "MCD", "LIN", "ACN", "INTU", "NOW", "ISRG", "MS", "GS", "AXP", "DIS", "PEP", "T", "TXN", "QCOM", "CAT", "AMGN", "UBER", "ADBE", "RTX", "MU", "BKNG", "VZ", "SPGI"],
+  "theme": ["IONQ", "RGTI", "QBTS", "QUBT", "MRVL", "ARM", "SMCI", "VRT", "CRWV", "NBIS", "APLD", "IREN", "CORZ", "OKLO", "SMR", "NNE", "CEG", "VST", "RKLB", "ASTS", "LUNR", "MSTR", "COIN", "HOOD", "MARA", "RIOT", "CRCL", "RIVN", "LCID", "SOFI", "HIMS", "CRWD", "SNOW", "SHOP", "NET", "DDOG", "TEM", "AFRM", "U", "RDDT"],
+  "kr": ["TSLA", "NVDA", "PLTR", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AVGO", "IONQ", "MSTR", "COIN", "O", "SOXL", "TQQQ", "TSLL", "NVDL", "CONL", "IBIT", "SCHD", "JEPI"],
+  "lev": ["SOXL", "TQQQ", "TSLL", "NVDL", "CONL", "SOXS", "SQQQ", "UPRO", "TECL"]
+}
