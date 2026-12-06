@@ -369,9 +369,11 @@ async function main() {
   };
   const out = await summarize(payload);
 
-  const groupKeys = new Set((out.groups || []).map((g) => g.key));
+  // Claude 가 같은 key 의 묶음을 두 번 주는 경우가 있어(예: etc) 첫 번째만 쓴다. 겹치면 종목이 두 번 실린다
+  out.groups = (out.groups || []).filter((g, i, arr) => g?.key && arr.findIndex((h) => h?.key === g.key) === i);
+  const groupKeys = new Set(out.groups.map((g) => g.key));
   const result = [];
-  for (const g of out.groups || []) for (const it of out.items || []) if (it.group === g.key) result.push(it);
+  for (const g of out.groups) for (const it of out.items || []) if (it.group === g.key) result.push(it);
   for (const it of out.items || []) if (!groupKeys.has(it.group)) result.push({ ...it, group: "etc" });
   // 코드 쪽 안전장치
   //  1) 같은 뉴스(driver)로 함께 움직인 종목은 1개만: 당사자(own) 우선, 그다음 변동폭 큰 순. 레버리지 ETF 는 제외
@@ -417,7 +419,7 @@ async function main() {
   const missing = picked.filter((x) => !items15.some((y) => y.ticker === x.symbol)).map((x) => x.symbol);
   if (missing.length) console.log(`[movers] 후보 ${picked.length}개 중 뺀 종목: ${missing.join(", ")}`);
   const groups = (out.groups || []).filter((g) => items15.some((it) => it.group === g.key));
-  if (items15.some((it) => it.group === "etc")) groups.push({ key: "etc", title: "개별 종목", lead: "" });
+  if (items15.some((it) => it.group === "etc") && !groups.some((g) => g.key === "etc")) groups.push({ key: "etc", title: "개별 종목", lead: "" });
   // 무료 3종목은 근거 기사가 확인된 종목만 (뉴스 탭 첫 화면이 '원인 추정'이면 맛보기 역할을 못 한다)
   const isVerified = (t) => items15.some((it) => it.ticker === t && it.verified);
   const free = (out.free || []).filter(isVerified).slice(0, 3);
