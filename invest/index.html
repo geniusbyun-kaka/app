@@ -2109,7 +2109,7 @@ $("#news-movers").addEventListener("toggle", (e) => {
 }, true);
 $("#news-movers").addEventListener("click", (e) => {
   if (e.target.closest("[data-mv-open]")) { openMaxPage(); return maxShow("movers"); }
-  if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "간밤 미국 주요 종목" });
+  if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "매일 주요 종목 뉴스" });
   const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
 });
 const escHtml = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -2353,6 +2353,7 @@ function renderMaxHome() {
     <div class="card-head"><h3>구독 전용 기능</h3></div>
     <p class="desc">Max 구독은 모든 기능을, Pro 구독은 <strong>Max 전용 표시가 없는 기능</strong>을, Plus 구독은 <strong>Plus 구독 표시가 있는 기능</strong>을 사용할 수 있습니다.</p>
     <div class="max-grid" style="margin-top:12px">
+      ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">매일 주요 종목 뉴스</span>${mfPlus}<span class="d">매일 한국시간 오전, 미국 주요 종목 뉴스를 2~3줄로 요약해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
       <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">투자 레전드의 공통 매수 종목</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목을 한눈에 봅니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 8인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 연속으로 사 모으는 종목의 분기말 단가와 현재가를 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
@@ -2360,7 +2361,6 @@ function renderMaxHome() {
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="divi"><span class="t">배당 대시보드</span>${mfPro}<span class="d">보유 배당주의 다음 12개월 예상 배당과 월별 일정, 종목별 기여도, 그리고 배당이 끊길 걱정이 없는지 보는 배당 퀄리티 점수(0~6)를 한눈에 봅니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="lev">${mfHot}<span class="t">AI 나스닥 레버리지 투자법 따라하기</span>${mfMax}<span class="d">나스닥 100이 200일 이동평균 위에 있을 때만 레버리지(TQQQ)를 보유하는 추세 전략. 오늘의 신호와 백테스트를 제공합니다.</span><span class="go" data-mf-go>열기 →</span></button>
-      ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">간밤 미국 주요 종목</span>${mfPlus}<span class="d">매일 아침, 밤사이 크게 움직인 미국 종목 15개와 그 이유를 2~3줄로 정리합니다. 뉴스 탭에서는 3종목을 무료로 볼 수 있습니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
     </div></div>`;
   // 지금 요금제로 못 여는 카드는 열기 버튼 자리에 필요한 요금제를 보여준다
   $$("[data-maxfeat]", $("#max-body")).forEach((btn) => {
@@ -2702,7 +2702,7 @@ function sma200Signal() {
   const avg = sum / 200, last = s.close[s.close.length - 1];
   return { name: s.name, date: s.to || s.dates[s.dates.length - 1], last, avg, on: last > avg };
 }
-// ── 간밤 미국 주요 종목 (데일리 무버) ──
+// ── 매일 주요 종목 뉴스 (데일리 무버, 구 이름: 간밤 미국 주요 종목) ──
 // 매일 아침(뉴욕 종가 확정 뒤) 전날 크게 움직인 미국 종목 최대 15개와 이유를 2~3줄로 보여준다.
 // 선정: 시총 상위 ±3% · 테마·소형주 ±10% · 한국인 보유 상위 · 레전드 보유 종목 (scripts/fetch-daily-movers.mjs).
 // 뉴스 탭에는 3종목(free)을 무료로 보여주고, 전체는 Plus 구독부터 라운지에서 본다.
@@ -2784,16 +2784,16 @@ function renderMoversTeaser() {
   const open = new Set([...el.querySelectorAll("details.mv-past[open]")].map((x) => x.dataset.date));
   const past = d.sample ? [] : (state.moversHistory || []).filter((h) => h.tradeDate < d.tradeDate).slice(0, 10);
   el.innerHTML = `<div class="card mv-teaser">
-    <div class="card-head"><h3>간밤 미국 주요 종목</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
+    <div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
     ${mvSampleNote(d)}
     ${mvIssueBody(d, false)}
   </div>
-  ${past.length ? `<div class="mv-past-list"><div class="eyebrow">지난 간밤 미국 주요 종목</div>
+  ${past.length ? `<div class="mv-past-list"><div class="eyebrow">지난 주요 종목 뉴스</div>
     ${past.map((h) => {
       const top = [...h.items].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 2);
       const sp = h.market?.indices?.[0];
       return `<details class="mv-past card" data-date="${escHtml(h.tradeDate)}"${open.has(h.tradeDate) ? " open" : ""}>
-        <summary><span class="t">${mvKstDay(h)} 간밤 미국 주요 종목</span>
+        <summary><span class="t">${mvKstDay(h)} 주요 종목 뉴스</span>
           <span class="s">${sp ? `S&amp;P 500 ${mvPct(sp.chg)} · ` : ""}${top.map((it) => `${escHtml(it.name)} ${mvPct(it.chg)}`).join(" · ")}${h.items.length > 2 ? ` 외 ${h.items.length - 2}종목` : ""}</span></summary>
         <div class="mv-past-body">${open.has(h.tradeDate) ? mvIssueBody(h, true) : ""}</div>
       </details>`;
@@ -2802,7 +2802,7 @@ function renderMoversTeaser() {
 function renderMaxMovers() {
   const body = $("#max-body");
   body.dataset.screen = "movers";
-  body.innerHTML = `${maxBackBtn}<div class="card" id="mv-root"><div class="empty">간밤 미국 주요 종목을 불러오는 중…</div></div>`;
+  body.innerHTML = `${maxBackBtn}<div class="card" id="mv-root"><div class="empty">주요 종목 뉴스를 불러오는 중…</div></div>`;
   // 종목 인덱스가 있어야 티커를 눌러 종목 차트로 갈 수 있다 (실패해도 목록은 그린다)
   Promise.all([ensureMovers(), Promise.resolve().then(ensureStockIndex).catch(() => null)]).then(([d]) => {
     const el = $("#mv-root");
@@ -2816,7 +2816,7 @@ function renderMaxMovers() {
         ${g.lead ? `<p class="mv-lead">${escHtml(g.lead)}</p>` : ""}
         ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
     }).join("");
-    el.innerHTML = `<div class="card-head"><h3>간밤 미국 주요 종목</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
+    el.innerHTML = `<div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
       ${mvSampleNote(d)}
       ${mvIdxHtml(d)}
       ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
