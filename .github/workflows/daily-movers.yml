@@ -1,6 +1,7 @@
 name: Daily US movers
 
-# 간밤 미국 주요 종목: 뉴욕 종가 스냅샷(Stock history snapshot, 평일 06:20 KST 시작)이 끝나면 바로 이어서
+# 간밤 미국 주요 종목: 뉴욕 종가 스냅샷(Stock history snapshot)이 끝나면 바로 이어서
+# (스냅샷은 Claude 예약 작업이 화~토 06:25 KST 에 직접 실행. GitHub 자체 예약은 몇 시간씩 밀려 백업으로만 둠)
 # 전날 크게 움직인 미국 종목 최대 15개를 고르고, 종목별 기사 제목을 Claude 로 한국어 2~3줄 정리해
 # `movers` 브랜치에 올립니다. 앱은 뉴스 탭(무료 3종목)과 Max 라운지(Plus 구독부터 전체)에서 읽습니다.
 #
