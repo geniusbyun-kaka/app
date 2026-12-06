@@ -44,7 +44,7 @@ const INDEX_ETFS = new Set(["SPY", "QQQ", "DIA", "IWM", "VOO", "IVV", "VTI"]);
 const THR = { mega: 3, kr: 3, brkh: 2, legend: 3, brk: 1, lev: 8, theme: 10, sp: 8, tail: 12 };
 const SECTOR_CAP = 6; // 한 업종이 같은 이유로 쏟아지는 날(예: AI 반도체 급락)에도 15자리를 다 차지하지 않게
 const MIN_OTHER_SIDE = 3; // 시장이 한쪽으로 쏠린 날에도 반대 방향(급등·급락) 종목을 최대 3개까지는 보여준다
-// 같은 뉴스로 함께 움직인 종목은 1종목만 싣는다(Claude 가 종목마다 원인 키 driver 를 붙이고, 같은 키면 변동폭 큰 쪽, 당사자 회사 우선).
+// 같은 뉴스로 함께 움직인 종목은 1종목만 싣는다(Claude 가 종목마다 원인 키 driver 를 붙이고, 같은 키면 변동폭 큰 쪽, 차이가 1%p 미만이면 한국인 보유 순위 높은 쪽, 당사자 회사 우선).
 // 같은 업종(cfg.clusters, 예: 반도체)은 서로 다른 자기 뉴스가 있어도 최대 3종목. 후보는 넉넉히(POOL) 뽑아 기사를 모은 뒤 Claude 가 최종 15개를 고르고, 코드가 한 번 더 강제한다.
 const CLUSTER_MAX = 3, CLUSTER_POOL = 4;
 const POOL = MAX_ITEMS + 8;
@@ -97,6 +97,10 @@ async function legendTickers() {
 }
 
 // ── 2) 선정 ──
+// 한국인 보유 순위 (us-movers.json kr 목록 순서, 1부터). 목록 밖이면 null
+const krRank = (cfg, sym) => { const i = (cfg.kr || []).indexOf(sym); return i < 0 ? null : i + 1; };
+// 같은 뉴스로 겹친 두 종목 중 남길 쪽: 당사자(own) > 변동폭(차이 1%p 미만이면 한국인 보유 순위 높은 쪽)
+const TIE_PP = 1;
 const clusterOf = (cfg, sym) => Object.entries(cfg.clusters || {}).find(([, c]) => c.tickers.includes(sym))?.[0] || null;
 function select(cands, cfg, legends) {
   const mega = new Set(cfg.mega), theme = new Set(cfg.theme), kr = new Set(cfg.kr), lev = new Set(cfg.lev);
@@ -246,7 +250,7 @@ const SYSTEM = `당신은 한국 개인 투자자용 앱 '모픽'의 미국 증�
 8. free 에는 한국 투자자가 가장 궁금해할 3종목의 티커를 고릅니다(뉴스 탭 무료 공개용). 반드시 verified: true 인 종목 중에서만 고르고, 그 안에서 시총 상위나 한국인 보유 상위 종목을 우선합니다. 가능하면 서로 다른 group 에서 고릅니다.
 9. 종목 고르기: 주어진 stocks 는 후보이고, items 에는 최대 maxItems 개만 넣습니다.
    a. 모든 종목에 driver 와 own 을 붙입니다. driver 는 그 종목을 움직인 뉴스(원인)의 짧은 영문 소문자 키입니다(예: "nvda-china-export", "ai-capex-doubt"). 같은 뉴스로 함께 움직였으면 반드시 같은 키를 씁니다. 업종 전체 흐름만 있는 종목(verified: false 포함)은 그 업종 흐름의 키를 씁니다. 그 회사만의 뉴스(실적·가이던스, 공시·규제, 계약·제품, 투자의견 변경, 인수합병, 소송, 경영진 변화)로 움직였으면 그 뉴스만의 키를 쓰고 own: true 로 둡니다.
-   b. 같은 driver 의 종목은 1종목만 넣습니다. 변동폭(changePercent 의 절댓값)이 큰 종목을 남깁니다. 단 그 뉴스의 당사자 회사(own: true)가 후보에 있으면 당사자를 남깁니다. 레버리지 ETF 는 이 규칙에서 빼고 따로 둡니다.
+   b. 같은 driver 의 종목은 1종목만 넣습니다. 변동폭(changePercent 의 절댓값)이 큰 종목을 남깁니다. 단 변동폭 차이가 1%p 미만이면 한국인 보유 순위(krRank, 작을수록 상위, null 이면 순위 밖)가 높은 종목을 남깁니다. 그 뉴스의 당사자 회사(own: true)가 후보에 있으면 무엇보다 당사자를 남깁니다. 레버리지 ETF 는 이 규칙에서 빼고 따로 둡니다.
    c. 뺀 종목은 남긴 종목의 lines 나 group lead 에 "AMD, 마이크론도 같은 이유로 4%대 내렸습니다"처럼 이름과 대략의 변동만 한 번 언급합니다.
    d. 같은 cluster(예: 반도체)라도 서로 다른 자기 뉴스가 있으면 각각 넣을 수 있지만 cluster 당 최대 3종목입니다.
    e. 그래도 maxItems 를 넘으면 score 가 낮은 종목부터 뺍니다. 그날 반대 방향으로 움직인 종목(지수와 반대)은 가능하면 남깁니다.
@@ -365,7 +369,7 @@ async function main() {
     tradeDate,
     indices,
     maxItems: MAX_ITEMS,
-    stocks: picked.map((x) => ({ ticker: x.symbol, name: x.name, kind: x.kind, changePercent: x.changePercent, price: x.price, score: x.score, cluster: x.cluster ? cfg.clusters[x.cluster].name : null, why_selected: x.cats.map((c) => BADGE[c] || "S&P 500 대형 변동"), headlines: x.headlines.map((h, i) => ({ i, title: h.title, publisher: h.publisher, published: h.published })) })),
+    stocks: picked.map((x) => ({ ticker: x.symbol, name: x.name, kind: x.kind, changePercent: x.changePercent, price: x.price, score: x.score, krRank: krRank(cfg, x.symbol), cluster: x.cluster ? cfg.clusters[x.cluster].name : null, why_selected: x.cats.map((c) => BADGE[c] || "S&P 500 대형 변동"), headlines: x.headlines.map((h, i) => ({ i, title: h.title, publisher: h.publisher, published: h.published })) })),
   };
   const out = await summarize(payload);
 
@@ -376,16 +380,23 @@ async function main() {
   for (const g of out.groups) for (const it of out.items || []) if (it.group === g.key) result.push(it);
   for (const it of out.items || []) if (!groupKeys.has(it.group)) result.push({ ...it, group: "etc" });
   // 코드 쪽 안전장치
-  //  1) 같은 뉴스(driver)로 함께 움직인 종목은 1개만: 당사자(own) 우선, 그다음 변동폭 큰 순. 레버리지 ETF 는 제외
+  //  1) 같은 뉴스(driver)로 함께 움직인 종목은 1개만: 당사자(own) 우선, 그다음 변동폭 큰 순(차이 1%p 미만이면 한국인 보유 순위 높은 쪽). 레버리지 ETF 는 제외
   //  2) 같은 cluster 는 최대 CLUSTER_MAX 개(변동폭 큰 순), 전체는 MAX_ITEMS 개(score 큰 순)
   const bySym = new Map(picked.map((x) => [x.symbol, x]));
   const absChg = (it) => Math.abs(bySym.get(it.ticker)?.changePercent || 0);
+  const rankOf = (it) => krRank(cfg, it.ticker) ?? Infinity;
+  const better = (a, b) => {
+    if (!!a.own !== !!b.own) return !!a.own;
+    const gap = absChg(a) - absChg(b);
+    if (Math.abs(gap) < TIE_PP && rankOf(a) !== rankOf(b)) return rankOf(a) < rankOf(b);
+    return gap > 0;
+  };
   const byDriver = new Map();
   for (const it of result) {
     const x = bySym.get(it.ticker), d = String(it.driver || "").trim().toLowerCase();
     if (!x || !d || x.cats.includes("lev")) continue;
     const cur = byDriver.get(d);
-    if (!cur || (!!it.own - !!cur.own || absChg(it) - absChg(cur)) > 0) byDriver.set(d, it);
+    if (!cur || better(it, cur)) byDriver.set(d, it);
   }
   const driverDrop = new Set(result.filter((it) => {
     const x = bySym.get(it.ticker), d = String(it.driver || "").trim().toLowerCase();
