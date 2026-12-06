@@ -288,6 +288,11 @@ async function summarizeApi(payload) {
 }
 
 async function main() {
+  // 터미널에서 토큰을 복사하면 화면 폭(80칸)에서 줄바꿈이 섞여 들어오는 경우가 있다. 키·토큰에는 공백이 없으므로 모두 지운다.
+  for (const k of ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"]) {
+    if (process.env[k] != null) process.env[k] = process.env[k].replace(/\s+/g, "");
+    if (process.env[k] === "") delete process.env[k];
+  }
   if (!process.env.ANTHROPIC_API_KEY && !process.env.CLAUDE_CODE_OAUTH_TOKEN) {
     console.warn("[movers] ANTHROPIC_API_KEY 도 CLAUDE_CODE_OAUTH_TOKEN 도 없어 건너뜁니다. 저장소 Settings → Secrets and variables → Actions 에 둘 중 하나를 등록하면 다음 실행부터 발행됩니다.");
     return;
