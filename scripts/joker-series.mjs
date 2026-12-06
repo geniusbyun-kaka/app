@@ -12,7 +12,9 @@ export const PUBLISHED_SEED = {
   kosdaq: ["196170", "086520", "028300", "039030", "240810"], // 알테오젠 · 에코프로 · HLB · 이오테크닉스 · 원익IPS
 };
 
-export const judgeable = (r) => !!r && (r.verdict === "pass" || r.verdict === "fail");
+// 회차(매주 집중분석)를 소비하는 정식 판정만. 추가 판정(extra: 상장 10년 미만·금융·지주·리츠)은
+// 판정 결과가 있어도 회차를 쓰지 않고 원래 시총 자리에 붙는다 (2026-12-06 결정 · 공개 회차 불변 원칙)
+export const judgeable = (r) => !!r && !r.extra && (r.verdict === "pass" || r.verdict === "fail");
 
 // 이미 공개된 회차 수 (월요일 00:00 KST 에 다음 회차가 열린다)
 export function publishedEpisodes(now) {

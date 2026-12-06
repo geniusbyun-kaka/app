@@ -3065,18 +3065,30 @@ const jkPassAll = (metrics) => JK_CHECKS.every((c) => {
   const v = metrics?.[c.k];
   return v == null ? !!c.opt : c.pass(v);
 });
-function jkChecklistHtml(metrics) {
+// basis: 판정 시리즈 '추가 판정'의 기준 정보 { years, kind, naKeys, naReason }.
+// years 가 10보다 작으면 '10년' 기준을 그 연도 수로 바꿔 보여주고(잉여현금흐름은 N년 중 N-1년),
+// naKeys 의 기준은 값 대신 '판정 불가'로 표시한다 (탈락 사유로 치지 않음)
+const JK_NA_KEY = { niTrend: "niBroken" }; // 판정 시리즈 기준 키 → 체크리스트 키
+function jkChecklistHtml(metrics, basis) {
+  const n = basis?.years && basis.years < 10 ? basis.years : null;
+  const na = new Set((basis?.naKeys || []).map((k) => JK_NA_KEY[k] || k));
+  const yr = (t) => (n ? t.replace(/10년/g, `${n}년`) : t);
   return `<div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>기준</th><th>커트라인</th><th>값</th><th>판정</th></tr></thead><tbody>${JK_CHECKS.map((c) => {
     const v = metrics?.[c.k];
-    return `<tr><td class="txt">${c.label}</td><td class="txt">${c.rule}</td><td>${v != null ? c.fmt(v) : "–"}</td><td class="txt">${v == null ? "–" : c.pass(v) ? '<span class="tag inc">통과</span>' : c.info ? '<span class="tag dec">주의</span>' : '<span class="tag exit">탈락</span>'}</td></tr>`;
+    if (na.has(c.k)) return `<tr><td class="txt">${yr(c.label)}</td><td class="txt">${yr(c.rule)}</td><td>–</td><td class="txt"><span class="tag">판정 불가</span></td></tr>`;
+    const rule = n && c.k === "fcfYears" ? `최근 ${n}년 중 ${n - 1}년 이상` : yr(c.rule);
+    const ok = n && c.k === "fcfYears" ? (x) => x >= n - 1 : c.pass;
+    return `<tr><td class="txt">${yr(c.label)}</td><td class="txt">${rule}</td><td>${v != null ? c.fmt(v) : "–"}</td><td class="txt">${v == null ? "–" : ok(v) ? '<span class="tag inc">통과</span>' : c.info ? '<span class="tag dec">주의</span>' : '<span class="tag exit">탈락</span>'}</td></tr>`;
   }).join("")}</tbody></table></div>
-  <p class="small faint" style="margin-top:6px">부채비율은 매입채무처럼 이자 없는 부채까지 포함되어 산업별 적정 수준이 다릅니다. 그래서 85%를 상한으로 두되, 실질 상환능력은 이자보상배율로 판정합니다.</p>`;
+  ${na.size ? `<p class="small faint" style="margin-top:6px"><strong>판정 불가</strong>: ${escHtml(basis.naReason || "이 업종에는 맞지 않는 기준")}. 이 기준은 탈락 사유로 치지 않고, 나머지 기준으로 판정했습니다.</p>` : ""}
+  ${na.has("debt") ? "" : '<p class="small faint" style="margin-top:6px">부채비율은 매입채무처럼 이자 없는 부채까지 포함되어 산업별 적정 수준이 다릅니다. 그래서 85%를 상한으로 두되, 실질 상환능력은 이자보상배율로 판정합니다.</p>'}`;
 }
 // 밸류에이션 문지기 표시 (펀더멘털 판정과 독립 · 조커픽 선정은 둘 다 통과 필요)
 function jkValuationHtml(v) {
   if (!v) return "";
+  const earn = v.basis === "earnings";
   return `<div class="eyebrow" style="margin-top:16px">밸류에이션 문지기 · 펀더멘털과 독립 판정</div>
-    <div class="jk-verdict">${v.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'}<span>이 회사를 통째로 사면 <strong>연 ${fmt.n(v.fcfYield, 1)}%</strong>를 버는 셈입니다 (3년 평균 FCF ÷ 시가총액). 커트라인은 국고채 10년물 ${fmt.n(v.ktb10y, 1)}%의 2배인 <strong>${fmt.n(v.cut, 1)}%</strong>${v.evEbit != null ? ` · 참고 EV/EBIT <strong>${fmt.n(v.evEbit, 1)}배</strong> (버핏의 실제 매수 패턴은 10배 안팎)` : ""}</span></div>
+    <div class="jk-verdict">${v.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'}<span>이 회사를 통째로 사면 <strong>연 ${fmt.n(earn ? v.eYield : v.fcfYield, 1)}%</strong>를 버는 셈입니다 (${earn ? "3년 평균 순이익 ÷ 시가총액 · 금융업은 잉여현금흐름이 맞지 않아 이익수익률로 대체" : "3년 평균 FCF ÷ 시가총액"}). 커트라인은 국고채 10년물 ${fmt.n(v.ktb10y, 1)}%의 2배인 <strong>${fmt.n(v.cut, 1)}%</strong>${v.evEbit != null ? ` · 참고 EV/EBIT <strong>${fmt.n(v.evEbit, 1)}배</strong> (버핏의 실제 매수 패턴은 10배 안팎)` : ""}</span></div>
     ${v.shYield != null || v.pos52w != null ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag">참고</span><span>${v.shYield != null ? `주주환원 수익률 <strong>${fmt.n(v.shYield, 1)}%</strong> (현금배당 + 자사주 순매입 ÷ 시총 · <strong>FY${v.basisYear} 사업보고서 결산 기준</strong>이라 그 뒤 발표된 자사주 매입·배당 변경은 다음 보고서부터 반영)` : ""}${v.shYield != null && v.pos52w != null ? " · " : ""}${v.pos52w != null ? `현재가는 52주 밴드의 <strong>${v.pos52w}%</strong> 지점 (0=저점, 100=고점)` : ""}</span></div>` : ""}
     <p class="small faint" style="margin-top:6px">싼 가격은 나쁜 사업의 면죄부가 아니므로 밸류에이션 통과가 펀더멘털 탈락을 상쇄하지 않습니다. 조커픽 선정은 펀더멘털 통과와 밸류에이션 통과를 모두 요구합니다.</p>`;
 }
@@ -3124,28 +3136,53 @@ let jkvRows = []; // 지금까지 공개된 판정 시리즈 종목 (표에서 �
 let jkvNotes = {}; // 운영진 노트 (invest/joker-notes.json · 티커 → 블록딜 등 정성 맥락)
 const jkvTag = (r) => r.verdict === "pass" ? '<span class="tag inc">버핏 기준 통과</span>'
   : r.verdict === "fail" ? '<span class="tag exit">탈락</span>'
-  : r.verdict === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">데이터 부족</span>';
-const jkvWhy = (r) => r.verdict === "fail" ? (r.failKeys || []).map((k) => JK_FAIL_LABEL[k] || k).join(" · ")
-  : r.verdict === "pass" ? '<span class="faint">정량 기준 모두 통과</span>' : `<span class="faint">${escHtml(r.note || "")}</span>`;
+  : r.verdict === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">판정 불가</span>';
+// 추가 판정(상장 10년 미만 · 금융 · 지주 · 리츠)의 기준 표기: "6년 기준" · "금융업 기준 · 4개 판정 불가" 등
+const JKV_KIND = { fin: "금융업 기준", holding: "지주사 · 연결 기준", reit: "리츠 기준" };
+const jkvBasisLabel = (r) => {
+  const b = r.basis;
+  if (!r.extra || !b) return "";
+  const parts = [];
+  if (b.years && b.years < 10) parts.push(`${b.years}년 기준`);
+  if (JKV_KIND[b.kind]) parts.push(JKV_KIND[b.kind]);
+  if (b.naKeys?.length) parts.push(`${b.naKeys.length}개 판정 불가`);
+  return parts.join(" · ");
+};
+const jkvHasDetail = (r) => r.verdict === "pass" || r.verdict === "fail";
+// 탈락 사유 라벨: N년 기준 추가 판정이면 'ROE 10년 평균'을 'ROE 6년 평균'처럼 바꿔 쓴다
+const jkvFailText = (r) => {
+  const n = r.extra && r.basis?.years < 10 ? r.basis.years : null;
+  return (r.failKeys || []).map((k) => { const t = JK_FAIL_LABEL[k] || k; return n ? t.replace("10년", `${n}년`) : t; }).join(" · ");
+};
+const jkvWhy = (r) => {
+  const basis = jkvBasisLabel(r);
+  const tail = basis ? ` <span class="faint small">(${escHtml(basis)})</span>` : "";
+  return r.verdict === "fail" ? jkvFailText(r) + tail
+    : r.verdict === "pass" ? '<span class="faint">정량 기준 모두 통과</span>' + tail : `<span class="faint">${escHtml(r.note || "")}</span>`;
+};
 const jkvMcap = (v) => (v == null ? "–" : v >= 1e4 ? `${fmt.n(v / 1e4, 1)}조` : `${fmt.n(v, 0)}억`);
 // 한 종목의 판정 근거 전체: 판정 요약 + 기준 11개 체크리스트 + 밸류에이션 문지기
 function jkvDetailHtml(r) {
   // 판정 제외·이력 부족 종목은 체크리스트 숫자가 없으므로 사유만 보여준다
   if (r.verdict !== "pass" && r.verdict !== "fail") return `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
   const summary = r.verdict === "fail"
-    ? `탈락 기준: <strong>${(r.failKeys || []).map((k) => JK_FAIL_LABEL[k] || k).join(" · ")}</strong>`
+    ? `탈락 기준: <strong>${jkvFailText(r)}</strong>`
     : "정량 기준을 모두 통과했습니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.";
+  // 추가 판정: 회차 밖에서 판정한 종목. 어떤 기준으로 계산했는지(연도 수 · 판정 불가 기준)를 먼저 밝힌다
+  const nNa = r.basis?.naKeys?.length || 0;
+  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${nNa ? `펀더멘털 기준 10개 중 <strong>${10 - nNa}개 판정</strong>, ${nNa}개 판정 불가. ` : ""}${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표의 시총 자리에 올린 판정입니다.</span></div>` : "";
   return `<div class="jk-verdict">${jkvTag(r)}<span>${summary}${r.price ? ` · 판정 시 주가 <strong>${fmt.krw(r.price)}</strong>` : ""}</span></div>
-    <div class="eyebrow" style="margin-top:14px">버핏 체크리스트 (펀더멘털 · 기준 11개 + 참고 2개)</div>
-    ${jkChecklistHtml(r.metrics)}
+    ${extraBox}
+    <div class="eyebrow" style="margin-top:14px">버핏 체크리스트 (펀더멘털 · 기준 11개 + 참고 2개${r.basis?.years && r.basis.years < 10 ? ` · ${r.basis.years}년 기준` : ""})</div>
+    ${jkChecklistHtml(r.metrics, r.extra ? r.basis : null)}
     ${jkValuationHtml(r.valuation)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
 function jkVerdictSeriesHtml(vd) {
   // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 집중분석해 공개한다 (David 로직).
-  // 판정 제외(금융·지주)와 10년 이력 부족 종목은 회차(집중분석)를 소비하지 않고,
-  // 자기 시총 순서가 지나갈 때 기록 표에 라벨로만 끼워 넣는다.
-  const judgeable = (r) => r.verdict === "pass" || r.verdict === "fail";
+  // 추가 판정(금융·지주·리츠 · 10년 이력 부족, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
+  // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다 (공개된 회차 번호는 바뀌지 않는다 · 2026-12-06 결정).
+  const judgeable = (r) => !r.extra && (r.verdict === "pass" || r.verdict === "fail");
   const weeks = Math.max(0, Math.floor((Date.now() - new Date(vd.seriesStart + "T00:00:00+09:00")) / 6048e5));
   const ep = weeks + 1; // 이번 주 회차
   // 이번 주까지 공개분: 판정 가능한 종목 ep개와, 그 사이를 지나간 제외·이력 부족 종목
@@ -3167,13 +3204,13 @@ function jkVerdictSeriesHtml(vd) {
   const nk = nextOf(vd.kospi, ko), nq = nextOf(vd.kosdaq, kq);
   const nextNote = [nk && `코스피 시총 ${nk.rank ?? "–"}위`, nq && `코스닥 시총 ${nq.rank ?? "–"}위`].filter(Boolean).join(" · ");
   return `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개 · ${escHtml(vd.updated || "")} 기준</span></div>
-    <p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목을 집중분석</strong>해, <strong>버핏 정량 기준 11개를 통과하는지, 탈락이면 어떤 기준에서 왜 탈락하는지</strong>를 판정 근거와 함께 공개합니다. <strong>밸류에이션</strong>(3년 평균 FCF 수익률 ≥ 국고채 10년물 × 2)은 펀더멘털과 독립으로 표기되어, 펀더멘털은 미달이지만 가격이 충분히 싼 상태(버크셔가 레너를 산 이유 같은)도 그대로 보입니다. 산식이 맞지 않는 금융·지주사와 10년 이력이 안 되는 종목은 집중분석 대신 기록 표에 사유와 함께 올립니다. 공개된 종목은 아래 표에 차곡차곡 쌓이고, <strong>표에서 종목을 누르면</strong> 기준 11개 판정 근거가 펼쳐집니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.</p>
+    <p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목을 집중분석</strong>해, <strong>버핏 정량 기준 11개를 통과하는지, 탈락이면 어떤 기준에서 왜 탈락하는지</strong>를 판정 근거와 함께 공개합니다. <strong>밸류에이션</strong>(3년 평균 FCF 수익률 ≥ 국고채 10년물 × 2)은 펀더멘털과 독립으로 표기되어, 펀더멘털은 미달이지만 가격이 충분히 싼 상태(버크셔가 레너를 산 이유 같은)도 그대로 보입니다. 금융·지주사와 상장 10년이 안 된 종목은 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다. 이력이 짧으면 있는 연도만으로(예: 6년 기준) 계산하고, 금융업처럼 일부 기준이 맞지 않는 업종은 그 기준만 <strong>판정 불가</strong>로 두고 나머지로 판정합니다. 공개된 종목은 아래 표에 차곡차곡 쌓이고, <strong>표에서 종목을 누르면</strong> 기준 11개 판정 근거가 펼쳐집니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.</p>
     ${curs.map((cur) => `<div class="eyebrow" style="margin-top:16px">이번 주 판정 · ${epNow}회차 · ${escHtml(cur.market || "")} 시총 ${cur.rank ?? "–"}위</div>
     <div class="card-head" style="margin:8px 0 0"><h3>${escHtml(cur.name)} <span class="tk plain">${escHtml(cur.ticker)}</span></h3><span class="small faint">시총 ${jkvMcap(cur.mcapEok)}</span></div>
     ${jkvDetailHtml(cur)}`).join("")}
     <div class="eyebrow" style="margin-top:20px">지금까지의 판정 기록 · 종목을 누르면 근거가 펼쳐집니다</div>
     <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>회차</th><th>종목</th><th>시장 · 순위</th><th>시총</th><th>펀더멘털</th><th>밸류에이션</th><th>탈락 사유 · 비고</th></tr></thead><tbody>
-    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${jkvTag(r)}</td><td class="txt">${r.valuation ? `${r.valuation.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'} <span class="faint small">FCF ${fmt.n(r.valuation.fcfYield, 1)}%</span>` : "–"}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${judgeable(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
+    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${jkvTag(r)}</td><td class="txt">${r.valuation ? `${r.valuation.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'} <span class="faint small">${r.valuation.basis === "earnings" ? `이익 ${fmt.n(r.valuation.eYield, 1)}%` : `FCF ${fmt.n(r.valuation.fcfYield, 1)}%`}</span>` : "–"}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${jkvHasDetail(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
     <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="7"></td></tr>`).join("")}
     </tbody></table></div>
     ${nextNote ? `<p class="small faint" style="margin-top:10px">다음 회차(${nextNote})는 다음 주 월요일에 공개됩니다.</p>` : ""}`;
