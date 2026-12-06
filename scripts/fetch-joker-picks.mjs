@@ -90,6 +90,37 @@ const MAX_PRICE_LOOKUPS = 120; // 주가·주식수 조회 상한 (통과 종목
 // 금융업·스팩·리츠·지주사는 산식이 맞지 않아 이름으로 거른다 (보수적: 애매하면 제외)
 const EXCLUDE_NAME = /스팩|기업인수목적|리츠|위탁관리부동산|은행|증권|보험|카드|캐피탈|금융|생명|화재|해상|손해|저축|자산운용|투자자문|창업투자|벤처투자|인베스트|홀딩스|지주/;
 
+// ── 버핏 판정 시리즈의 '추가 판정' (2026-12-06 David 결정) ──
+// 조커픽 스크리닝은 위 제외 규칙과 10년 완비 조건을 그대로 지킨다. 판정 시리즈에서만
+// 예전에 '판정 제외'·'데이터 부족'으로 비워 두던 종목도 판정한다.
+//   1) 상장 10년 미만: 최근부터 끊김 없이 이어진 연도가 SERIES_MIN_YEARS 이상이면 그 연도 수로 계산
+//      (예: 6년 기준이면 ROE 6년 평균, 잉여현금흐름 6년 중 5년 플러스, 순이익 6년 연평균 성장)
+//   2) 금융업(은행·보험·증권 등): 예금·보험부채가 부채로 잡히는 구조라 부채비율·이자보상배율,
+//      영업수익 구조가 달라 이익률 변동성, 대출·투자가 영업현금흐름에 섞여 잉여현금흐름 계열이 맞지 않는다.
+//      이 네 기준은 '판정 불가'로 두고 나머지로 판정, 밸류에이션은 3년 평균 순이익 ÷ 시총(이익수익률)으로 대체
+//   3) 지주사(비금융): 연결재무제표 기준이면 일반 기업과 같은 산식이 맞으므로 전 기준 판정
+//   4) 리츠: 감가상각으로 순이익이 작게 잡히고 차입이 구조적이라 부채비율·이자보상배율·이익 성장·이익 방향 판정 불가
+// 이 종목들은 extra: true 로 표시되어 회차(매주 집중분석)를 소비하지 않고 원래 시총 자리에 '추가 판정'으로 붙는다.
+const SERIES_MIN_YEARS = 5;
+const FIN_NAME = /은행|증권|보험|카드|캐피탈|금융|생명|화재|해상|손해|저축|자산운용|투자자문|창업투자|벤처투자|인베스트/;
+// kr-topcap.json 항목의 k 값이 있으면 그것을, 없으면 이름으로 업종 성격을 정한다 (신한지주처럼 이름에 '금융'이 없는 금융지주는 k: "fin")
+function corpKind(name, k) {
+  if (k === "fin" || k === "holding" || k === "reit" || k === "normal") return k;
+  if (/스팩|기업인수목적/.test(name)) return "spac";
+  if (/리츠|위탁관리부동산/.test(name)) return "reit";
+  if (FIN_NAME.test(name)) return "fin";
+  if (/홀딩스|지주/.test(name)) return "holding";
+  return "normal";
+}
+const NA_KEYS = {
+  fin: ["debt", "intCov", "opStd", "fcfYears"],
+  reit: ["debt", "intCov", "epsCagr", "niTrend"],
+};
+const NA_REASON = {
+  fin: "금융업 구조상 해당 없음 (예금·보험부채가 부채로 잡히고, 대출·투자가 영업현금흐름에 섞임)",
+  reit: "리츠 구조상 해당 없음 (차입이 구조적이고 감가상각으로 순이익이 작게 잡힘)",
+};
+
 let calls = 0, budgetOut = false, timeOut = false;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function dart(pathname, params = {}) {
@@ -311,10 +342,16 @@ function saneShares(shares, eqWon, price, name) {
 // ── 체크리스트 + DCF (프론트와 동일 산식) ──
 const std = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : null; };
-function screenCorp(years) {
-  const ys = YEARS.map((y) => years[y]);
-  if (ys.some((v) => !v)) return null; // 10년치가 다 있어야 판정
-  if (ys.some((v) => !(v.eq > 0) || !(v.rev > 0) || v.op == null || v.cfo == null || v.capex == null)) return null;
+// opts.minYears 가 10보다 작으면(판정 시리즈 추가 판정) 최근부터 끊김 없이 이어진 연도만으로 계산한다.
+// opts.kind === "fin" 이면 매출·영업이익·현금흐름 항목 없이 순이익·자본만으로 쓸 수 있는 연도를 센다.
+// 조커픽 스크리닝은 기본값(10년 완비 · 일반 기업)만 쓴다.
+function screenCorp(years, opts = {}) {
+  const minYears = opts.minYears ?? YEARS.length;
+  const fin = opts.kind === "fin";
+  const usable = (v) => !!v && v.eq > 0 && v.ni != null && (fin || (v.rev > 0 && v.op != null && v.cfo != null && v.capex != null));
+  const ys = [];
+  for (const y of [...YEARS].reverse()) { if (!usable(years[y])) break; ys.unshift(years[y]); }
+  if (ys.length < minYears) return null; // 기본: 10년치가 다 있어야 판정
   const last = ys[ys.length - 1], firstNi = ys[0].ni, lastNi = last.ni;
   const roeSeries = ys.map((v) => (v.ni / v.eq) * 100);
   // 밸류 트랩 필터: 10년 평균이 좋아도 최근 방향이 꺾였으면 시장은 평균을 안 쳐준다
@@ -328,33 +365,36 @@ function screenCorp(years) {
   const roeDown = roe3[0] > roe3[1] && roe3[1] > roe3[2]; // ROE 3년 연속 하락
   const metrics = {
     roe10: (ys.reduce((s, v) => s + v.ni / v.eq, 0) / ys.length) * 100,
-    debt: ((last.liab ?? 0) / last.eq) * 100,
+    debt: fin ? null : ((last.liab ?? 0) / last.eq) * 100,
     // 이자보상배율 = 최근 연도 영업이익 ÷ 이자비용. 이자비용 미보고면 null (판정에서 빠짐)
-    intCov: last.intExp > 0 && last.op != null ? last.op / last.intExp : null,
-    opStd: std(ys.map((v) => (v.op / v.rev) * 100)),
-    fcfYears: ys.filter((v) => v.cfo - v.capex > 0).length,
+    intCov: !fin && last.intExp > 0 && last.op != null ? last.op / last.intExp : null,
+    opStd: fin ? null : std(ys.map((v) => (v.op / v.rev) * 100)),
+    fcfYears: fin ? null : ys.filter((v) => v.cfo - v.capex > 0).length,
     epsCagr: firstNi > 0 && lastNi > 0 ? ((lastNi / firstNi) ** (1 / (ys.length - 1)) - 1) * 100 : -999,
   };
   const pass = metrics.roe10 >= CHECK.roe10 && metrics.debt <= CHECK.debt
     && (metrics.intCov == null || metrics.intCov >= CHECK.intCov)
     && metrics.opStd <= CHECK.opStd
-    && metrics.fcfYears >= CHECK.fcfYears && metrics.epsCagr >= CHECK.epsCagr
+    && metrics.fcfYears >= CHECK.fcfYears - (YEARS.length - ys.length) && metrics.epsCagr >= CHECK.epsCagr
     && !niBroken && !roeDown;
   // 오너 어닝스: 순이익 + 감가상각 − min(감가상각, 10년 CAPEX 중앙값)
   const dep = last.dep ?? 0;
-  const oe = lastNi + dep - Math.min(dep, median(ys.map((v) => v.capex)) ?? dep);
+  const oe = lastNi + dep - Math.min(dep, median(ys.map((v) => v.capex ?? 0)) ?? dep);
   const round = (v, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
-  const fcf3 = ys.slice(-3).reduce((s, v) => s + (v.cfo - v.capex), 0) / 3; // 밸류에이션용 3년 평균 FCF
+  const fcf3 = fin ? null : ys.slice(-3).reduce((s, v) => s + (v.cfo - v.capex), 0) / 3; // 밸류에이션용 3년 평균 FCF
+  const ni3 = ys.slice(-3).reduce((s, v) => s + v.ni, 0) / 3; // 금융업 밸류에이션 대체용 3년 평균 순이익
   // CAPEX 집약도 = 10년 누적 CAPEX ÷ 영업현금흐름. 버핏의 "통행료 다리" 테스트 (참고 지표)
-  const cfoSum = ys.reduce((s, v) => s + v.cfo, 0);
+  const cfoSum = fin ? 0 : ys.reduce((s, v) => s + v.cfo, 0);
   const capexCfo = cfoSum > 0 ? (ys.reduce((s, v) => s + v.capex, 0) / cfoSum) * 100 : null;
   return {
     pass,
+    years: ys.length, // 계산에 쓴 연도 수 (10 = 정식 판정, 그보다 작으면 추가 판정)
     metrics: { roe10: round(metrics.roe10), debt: round(metrics.debt), intCov: round(metrics.intCov), opStd: round(metrics.opStd), fcfYears: metrics.fcfYears, epsCagr: round(metrics.epsCagr),
       niTrend: round(niTrend), niBroken, roeDown, roe3: roe3.map((v) => round(v)), capexCfo: round(capexCfo) },
     ownerEarnings: Math.round(oe / 1e8), // 억원
     netCash: Math.round(((last.cash ?? 0) - (last.borrow ?? 0)) / 1e8), // 억원
-    fcf3Eok: Math.round(fcf3 / 1e8), // 억원 · 3년 평균 FCF
+    fcf3Eok: fcf3 == null ? null : Math.round(fcf3 / 1e8), // 억원 · 3년 평균 FCF (금융업은 null)
+    ni3Eok: Math.round(ni3 / 1e8), // 억원 · 3년 평균 순이익 (금융업 밸류에이션 대체용)
     buybackEok: last.tsBuy != null ? Math.round(((last.tsBuy ?? 0) - (last.tsSell ?? 0)) / 1e8) : null, // 억원 · 최근 연도 자사주 순매입
     opLastEok: last.op != null ? Math.round(last.op / 1e8) : null, // 억원 · EV/EBIT 참고용
   };
@@ -366,9 +406,13 @@ function screenCorp(years) {
 // extra: { quote (52주 밴드 위치용), divTotEok (현금배당 총액 · FY 사업보고서 기준) }
 // 주주환원 수익률·배당·자사주는 FY 사업보고서(basisYear) 결산 기준이라, 그 뒤에 발표된
 // 자사주 매입·배당 변경은 다음 보고서부터 반영된다 (화면에 기준 연도를 반드시 명시할 것)
+// 금융업(extra.kind === "fin")은 FCF 대신 3년 평균 순이익 ÷ 시가총액(이익수익률)을 같은 커트라인에 댄다.
+// 은행·보험은 설비투자가 작아 순이익이 오너 어닝스에 가깝고, 버핏도 은행주를 이익과 ROE 로 본다.
 function valuationOf(s, mcapEok, extra = {}) {
   if (!(mcapEok > 0)) return null;
-  const fcfYield = (s.fcf3Eok / mcapEok) * 100;
+  const earnBasis = extra.kind === "fin" || s.fcf3Eok == null;
+  const fcfYield = earnBasis ? null : (s.fcf3Eok / mcapEok) * 100;
+  const eYield = earnBasis ? (s.ni3Eok / mcapEok) * 100 : null;
   const cut = KTB10Y * VAL_KTB_MULT;
   const evEbit = s.opLastEok > 0 ? (mcapEok - s.netCash) / s.opLastEok : null;
   // 주주환원 수익률 = (현금배당 총액 + 자사주 순매입) ÷ 시가총액 (참고 지표)
@@ -378,7 +422,8 @@ function valuationOf(s, mcapEok, extra = {}) {
   const q = extra.quote;
   const pos52w = q && q.hi52 > q.lo52 ? ((q.price - q.lo52) / (q.hi52 - q.lo52)) * 100 : null;
   const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
-  return { fcfYield: r1(fcfYield), cut: r1(cut), ktb10y: KTB10Y, evEbit: r1(evEbit), pass: fcfYield >= cut,
+  return { basis: earnBasis ? "earnings" : "fcf", fcfYield: r1(fcfYield), eYield: r1(eYield), cut: r1(cut), ktb10y: KTB10Y,
+    evEbit: earnBasis ? null : r1(evEbit), pass: (earnBasis ? eYield : fcfYield) >= cut,
     shYield: r1(shYield), pos52w: pos52w == null ? null : Math.round(pos52w), basisYear: LAST_YEAR };
 }
 function jokerFair(oeEok, netCashEok, shares, { g, r, tg }) {
@@ -566,6 +611,17 @@ async function main() {
     }
     if (dirty) await writeFile(e.cachePath, JSON.stringify(e.cache));
   };
+  // 판정 시리즈 추가 판정용: 스크리닝 유니버스 밖(금융·지주·리츠)인 시총 상위 종목도 재무를 모은다.
+  // 조커픽 후보(entries)에는 넣지 않는다. 회사당 최초 1회 10건 안팎이고 이후는 캐시
+  const seriesExtra = [];
+  for (const t of [...(topcap?.kospi || []), ...(topcap?.kosdaq || [])]) {
+    const corp = byStock.get(t.t);
+    if (!corp?.excluded || corpKind(corp.name, t.k) === "spac") continue;
+    const cachePath = path.join(OUT_DIR, "dart", `${corp.code}.json`);
+    seriesExtra.push({ corp, cachePath, cache: await readJson(cachePath, { code: corp.code, stock: corp.stock, name: corp.name, years: {} }) });
+  }
+  for (const e of seriesExtra) { if (budgetOut || calls >= COLLECT_CAP) break; await processCorp(e); }
+
   let ci = 0;
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     while (ci < entries.length && !budgetOut && calls < COLLECT_CAP) await processCorp(entries[ci++]);
@@ -609,19 +665,32 @@ async function main() {
   // ── 버핏 판정 시리즈: 시총 상위 기업(scripts/kr-topcap.json)을 통과/탈락 판정 ──
   // 통과 종목만 소개하는 코너가 아니다: 탈락이면 어떤 기준에서 왜 탈락했는지를 그대로 보여준다.
   if (topcap) {
-    const entryByStock = new Map(entries.map((e) => [e.corp.stock, e]));
+    const entryByStock = new Map([...entries, ...seriesExtra].map((e) => [e.corp.stock, e]));
     const verdictRow = async (t, market) => {
       const corp = byStock.get(t.t);
       const base = { market, name: corp?.name || t.n, ticker: t.t };
       if (!corp) return { ...base, verdict: "nodata", note: "DART 상장 목록에 없음 (티커 확인 필요)" };
-      if (corp.excluded) return { ...base, verdict: "excluded", note: "금융·지주·리츠 등은 이 산식이 맞지 않아 판정 제외" };
+      const kind = corp.excluded ? corpKind(corp.name, t.k) : "normal";
+      if (kind === "spac") return { ...base, verdict: "excluded", note: "스팩(기업인수목적회사)은 사업이 없어 판정 제외" };
       const e = entryByStock.get(t.t);
-      const s = e ? screenCorp(e.cache.years) : null;
+      // 정식 판정(10년 완비)을 먼저 보고, 안 되면 추가 판정(최근 연속 SERIES_MIN_YEARS 년 이상)으로 계산
+      const s = e ? (kind !== "fin" && screenCorp(e.cache.years)) || screenCorp(e.cache.years, { minYears: SERIES_MIN_YEARS, kind }) : null;
       if (!s) {
         // 사유를 구분해 보여준다: 연도 자체가 비면 상장 이력 문제, 연도는 다 있는데 항목이 비면 공시 항목 문제
-        const allYears = YEARS.every((y) => e.cache.years[y]);
-        return { ...base, verdict: "nodata", note: allYears ? "일부 연도의 매출·설비투자 항목을 확인하지 못해 판정 보류" : "상장 10년 미만 등 10년치 사업보고서가 아직 안 모였습니다" };
+        const got = e ? YEARS.filter((y) => e.cache.years[y]).length : 0;
+        const note = !e || got === 0 ? "재무 데이터를 아직 모으지 못했습니다 (다음 주 실행에서 수집)"
+          : got === YEARS.length ? `일부 연도의 매출·설비투자 항목을 확인하지 못해 연속 ${SERIES_MIN_YEARS}년치가 안 됩니다 (판정 불가)`
+          : `상장 이력이 짧아 연속된 사업보고서가 ${SERIES_MIN_YEARS}년치가 안 됩니다 (판정 불가 · 최소 ${SERIES_MIN_YEARS}년)`;
+        return { ...base, verdict: "nodata", note };
       }
+      const naKeys = NA_KEYS[kind] || [];
+      const extra = kind !== "normal" || s.years < YEARS.length;
+      const span = `${LAST_YEAR - s.years + 1}~${LAST_YEAR}`;
+      const notes = [];
+      if (s.years < YEARS.length) notes.push(`최근 ${s.years}년(${span}) 사업보고서 기준으로 계산했습니다. 10년 기준은 ${s.years}년으로 바꿔 적용합니다 (잉여현금흐름은 ${s.years}년 중 ${s.years - 1}년 이상)`);
+      if (kind === "fin") notes.push("금융업이라 부채비율·이자보상배율·이익률 변동성·잉여현금흐름은 판정 불가로 두고 나머지 기준으로 판정합니다. 밸류에이션은 FCF 대신 3년 평균 순이익 ÷ 시총(이익수익률)으로 봅니다");
+      if (kind === "holding") notes.push("지주회사라 연결재무제표(자회사 실적 포함) 기준으로 일반 기업과 같은 기준을 적용합니다");
+      if (kind === "reit") notes.push("리츠라 부채비율·이자보상배율·이익 성장·이익 방향은 판정 불가로 두고 나머지 기준으로 판정합니다");
       // 주식수·현재가 → 시총. 판정 시리즈는 통과 여부와 무관하게 조회한다 (연 단위 캐시)
       let shares = e.cache.sharesYear === LAST_YEAR ? e.cache.shares : null;
       if (!shares && !budgetOut) {
@@ -642,14 +711,17 @@ async function main() {
         if (div !== undefined) { e.cache.div = div; e.cache.divYear = LAST_YEAR; await writeFile(e.cachePath, JSON.stringify(e.cache)); }
       }
       const m = { ...s.metrics, majorHolder: mh ?? null, avgValueEok: quote?.avgValueEok ?? null, divCut: div?.cut ?? null };
+      // 판정 불가 기준은 값 자체를 비워 화면에서 '판정 불가'로 보이게 한다 (탈락 사유로 치지 않음)
+      for (const k of naKeys) if (k === "niTrend") { m.niBroken = null; m.niTrend = null; } else m[k] = null;
       const failKeys = [];
+      const na = (k) => naKeys.includes(k);
       if (m.roe10 < CHECK.roe10) failKeys.push("roe10");
-      if (m.debt > CHECK.debt) failKeys.push("debt");
-      if (m.intCov != null && m.intCov < CHECK.intCov) failKeys.push("intCov");
-      if (m.opStd > CHECK.opStd) failKeys.push("opStd");
-      if (m.fcfYears < CHECK.fcfYears) failKeys.push("fcfYears");
-      if (m.epsCagr < CHECK.epsCagr) failKeys.push("epsCagr");
-      if (m.niBroken) failKeys.push("niTrend");
+      if (!na("debt") && m.debt > CHECK.debt) failKeys.push("debt");
+      if (!na("intCov") && m.intCov != null && m.intCov < CHECK.intCov) failKeys.push("intCov");
+      if (!na("opStd") && m.opStd > CHECK.opStd) failKeys.push("opStd");
+      if (!na("fcfYears") && m.fcfYears < CHECK.fcfYears - (YEARS.length - s.years)) failKeys.push("fcfYears");
+      if (!na("epsCagr") && m.epsCagr < CHECK.epsCagr) failKeys.push("epsCagr");
+      if (!na("niTrend") && m.niBroken) failKeys.push("niTrend");
       if (m.roeDown) failKeys.push("roeDown");
       if (m.majorHolder != null && m.majorHolder > MAJOR_MAX) failKeys.push("majorHolder");
       if (m.avgValueEok != null && m.avgValueEok < MIN_TRADE_EOK) failKeys.push("avgValueEok");
@@ -660,7 +732,9 @@ async function main() {
         mcapEok,
         verdict: failKeys.length ? "fail" : "pass",
         failKeys, metrics: m,
-        valuation: valuationOf(s, mcapEok, { quote, divTotEok: div?.totEok ?? null }),
+        // 추가 판정: 회차를 소비하지 않고 원래 시총 자리에 붙는다 (basis 는 화면의 기준 표기용)
+        ...(extra ? { extra: true, basis: { years: s.years, span, kind, naKeys, naReason: NA_REASON[kind] || null }, note: notes.join(". ") + "." } : {}),
+        valuation: valuationOf(s, mcapEok, { quote, divTotEok: div?.totEok ?? null, kind }),
         ownerEarnings: s.ownerEarnings, netCash: s.netCash, shares: shares ?? null,
       };
     };
