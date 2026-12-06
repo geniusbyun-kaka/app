@@ -2041,7 +2041,7 @@ function renderColumnPanel() {
       <p>${escHtml(c.summary || "")}</p>
       ${(c.tags || []).length ? `<div class="col-meta" style="margin-top:10px">${c.tags.map((t) => `<span>#${escHtml(t)}</span>`).join("")}</div>` : ""}
     </button>`).join("") || `<div class="card"><div class="empty">첫 칼럼은 ${colNextFriday()} 밤 9시에 공개됩니다.</div></div>`}
-    ${list.length ? `<p class="small faint" style="margin:4px 2px 0">다음 칼럼은 ${colNextFriday()} 밤 9시에 올라옵니다.</p>` : ""}`;
+`;
 }
 function renderColArticle(root, c) {
   const body = state.colBodies[c.id];
@@ -2071,7 +2071,7 @@ function renderColArticle(root, c) {
     ${main}
     ${(c.tickers || []).length ? `<div class="col-meta" style="margin-top:22px">이 글에 나온 종목 ${c.tickers.map((t) => `<button type="button" class="tk-chip" data-col-tk="${escHtml(t)}">${KO_NAME[t] ? escHtml(KO_NAME[t]) + " " : ""}${escHtml(t)}</button>`).join(" ")}</div>` : ""}
     <div class="col-actions"><button type="button" class="btn primary" data-col-share>공유하기</button><button type="button" class="btn" data-col-back>목록으로</button></div>
-    <div class="col-foot">공개된 자료를 바탕으로 한 개인적인 의견이며 특정 종목의 매수·매도를 권하는 글이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.<br>다음 칼럼은 ${colNextFriday()} 밤 9시에 올라옵니다.</div>
+    <div class="col-foot">공개된 자료를 바탕으로 한 개인적인 의견이며 특정 종목의 매수·매도를 권하는 글이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
   </div>`;
 }
 function openColumn(id) {
@@ -2711,7 +2711,10 @@ function ensureMovers() {
     .then((d) => { state.movers = d || null; renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
   return moversPromise;
 }
-function moversLive() { return !!(state.movers?.items?.length && !state.movers.sample); }
+// 출시 전에는 예시(12월 4일 종가와 실제 뉴스로 만든 파일)를 실제 발행처럼 모두에게 보여준다.
+// 자동 발행(movers 브랜치)이 시작되면 그 파일이 먼저 읽히므로 예시는 자연히 밀려난다. 출시 직전 점검 때 false 로 바꾸면 예시는 관리자에게만 보인다.
+const MOVERS_PRELAUNCH = true;
+function moversLive() { return !!(state.movers?.items?.length && (!state.movers.sample || MOVERS_PRELAUNCH)); }
 function moversVisible() { return moversLive() || (adminOn && !!state.movers?.items?.length); }
 const mvPct = (v) => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : ""}${fmt.n(v, 1)}%</span>`;
 function mvDateLabel(d) {
@@ -2733,7 +2736,7 @@ function mvItemHtml(it, no) {
   </div>`;
 }
 const mvIdxHtml = (d) => `<div class="mv-idx">${(d.market?.indices || []).map((x) => `<span>${escHtml(x.name)}<b>${mvPct(x.chg)}</b>${x.close ? ` <span class="faint">${escHtml(x.close)}</span>` : ""}</span>`).join("")}</div>`;
-const mvSampleNote = (d) => (d.sample ? `<div class="notice" style="margin:10px 0 0">예시 화면입니다. 지난 금요일(12월 4일) 실제 종가와 뉴스로 만들었고, 자동 발행이 시작되기 전까지 <strong>관리자에게만</strong> 보입니다.</div>` : "");
+const mvSampleNote = (d) => (d.sample && !MOVERS_PRELAUNCH ? `<div class="notice" style="margin:10px 0 0">예시 화면입니다. 지난 금요일(12월 4일) 실제 종가와 뉴스로 만들었고, 자동 발행이 시작되기 전까지 <strong>관리자에게만</strong> 보입니다.</div>` : "");
 // 뉴스 탭 맛보기: 무료 3종목 + 나머지는 종목명·등락만 보여주고 Plus 구독을 권한다
 function mvFreeItems(d) {
   const free = (d.free || []).map((t) => d.items.find((x) => x.ticker === t)).filter(Boolean);
@@ -2770,7 +2773,7 @@ function renderMaxMovers() {
   Promise.all([ensureMovers(), Promise.resolve().then(ensureStockIndex).catch(() => null)]).then(([d]) => {
     const el = $("#mv-root");
     if (!el || body.dataset.screen !== "movers") return;
-    if (!d?.items?.length || (d.sample && !adminOn)) { el.innerHTML = `<div class="empty">아직 오늘의 정리가 없습니다. 매일 아침 뉴욕 종가가 확정되면 올라옵니다.</div>`; return; }
+    if (!d?.items?.length || (d.sample && !adminOn && !MOVERS_PRELAUNCH)) { el.innerHTML = `<div class="empty">아직 오늘의 정리가 없습니다. 매일 아침 뉴욕 종가가 확정되면 올라옵니다.</div>`; return; }
     let no = 0;
     const groups = (d.groups || [{ key: null, title: "" }]).map((g) => {
       const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
