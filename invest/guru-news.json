@@ -24,6 +24,17 @@
    "url": "https://www.cnbc.com/2026/10/14/berkshire-hathaway-investment-bending-spoons.html"
   },
   {
+   "date": "2026-07-01",
+   "guru": "버핏",
+   "ticker": "BSP",
+   "side": "buy",
+   "priceLow": 29,
+   "priceHigh": 29,
+   "shares": 20689655,
+   "title": "버크셔, 밴딩스푼스 나스닥 IPO 참여 $6억 (공모가 주당 $29에 2,069만 주 · 3분기 13F 와 주식수 일치)",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/bending-spoons-p-announces-pricing-235600487.html"
+  },
+  {
    "date": "2026-06-01",
    "guru": "버핏",
    "ticker": "GOOGL",

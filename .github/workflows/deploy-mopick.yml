@@ -38,6 +38,19 @@ jobs:
             echo "::error::MOPICK_DEPLOY_TOKEN 이 없습니다. Settings → Secrets and variables → Actions 에 추가해 주세요."
             exit 1
           fi
+          # 덮어쓰기 안전장치 (2026-12-06): mopick 저장소에 이 봇이 아닌 커밋이 올라와 있으면 강제 푸시를 멈춘다.
+          # 12/5 다른 세션이 mopick 에 직접 머지한 PR 10개(칼럼 탭, 버핏 추모 카드 등)가 이 작업의
+          # 강제 푸시로 통째로 지워진 사고가 있었다. 모픽 화면 수정은 항상 이 저장소의 invest/ 에서 한다.
+          REMOTE="https://x-access-token:${TOKEN}@github.com/geniusbyun-kaka/mopick.git"
+          mkdir guard && cd guard && git init -q
+          if git fetch -q --depth=1 "$REMOTE" main 2>/dev/null; then
+            AUTHOR=$(git log -1 --format=%an FETCH_HEAD)
+            if [ "$AUTHOR" != "mopick-deploy-bot" ]; then
+              echo "::error::mopick 저장소 main 의 최신 커밋($(git log -1 --format='%h %s' FETCH_HEAD))이 배포 봇 커밋이 아닙니다. mopick 에 직접 올린 변경을 먼저 이 저장소 invest/ 로 옮긴 뒤 다시 실행하세요. 덮어쓰면 그 변경이 사라집니다."
+              exit 1
+            fi
+          fi
+          cd .. && rm -rf guard
           mkdir site
           cp -R invest/. site/
           echo "mopickapp.com" > site/CNAME   # GitHub Pages 맞춤 도메인
@@ -48,4 +61,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add .
           git commit -q -m "Deploy ${GITHUB_SHA::7} from ${GITHUB_REPOSITORY}"
-          git push -q --force "https://x-access-token:${TOKEN}@github.com/geniusbyun-kaka/mopick.git" main
+          git push -q --force "$REMOTE" main
