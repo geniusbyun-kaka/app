@@ -848,7 +848,7 @@ try { if (localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token")) document.g
     </div>
     <div class="card">
       <div class="card-head"><h3>VOO (S&amp;P 500) 매달 적립하면</h3><span class="small faint">매월 일정 금액 적립 시뮬레이션</span></div>
-      <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 7%</strong>는 S&amp;P 500의 지난 100년 평균에서 물가상승률을 뺀 실질 수익률입니다.</p>
+      <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 10%</strong>는 S&amp;P 500의 지난 100년 평균 수익률(배당 재투자 포함)입니다. 물가상승률을 빼지 않은 금액이라, 먼 미래의 금액은 지금 돈 가치로는 이보다 작습니다.</p>
       <div class="cmp-row" style="margin-top:12px">
         <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" value="1,000,000"></div>
         <div class="field"><label for="sc-years">기간 (년)</label><select id="sc-years"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
@@ -857,7 +857,7 @@ try { if (localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token")) document.g
       <div id="sc-results" hidden>
         <div class="kpis" id="sc-kpis" style="margin-top:12px"></div>
         <div class="chart" style="margin-top:12px"><canvas id="chart-sc"></canvas></div>
-        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 7%는 장기 평균입니다.</p>
+        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 10%는 장기 평균입니다.</p>
       </div>
     </div>
   </section>
@@ -2143,7 +2143,7 @@ function ensureLessons() {
   }).catch(() => { $("#lessons").innerHTML = ""; lessonsPromise = null; });
   return lessonsPromise;
 }
-const SC_RATE = 0.07; // S&P 500 장기 실질 수익률 (배당 재투자 포함, 인플레이션 차감)
+const SC_RATE = 0.10; // S&P 500 지난 100년 평균 수익률 (배당 재투자 포함, 물가상승률 미차감). 2026-12-06 실질 7% → 10%
 function runStarterCalc() {
   const monthly = numVal("#sc-monthly"), years = Number($("#sc-years").value) || 10;
   if (monthly <= 0) return alert("매월 적립액을 입력하세요.");
@@ -2154,7 +2154,7 @@ function runStarterCalc() {
   const fv = val.at(-1), pr = monthly * n;
   $("#sc-kpis").innerHTML = [
     kpi("납입 원금", fmt.krw(pr), `매월 ${fmt.krw(monthly)} × ${years}년`),
-    kpi("예상 평가액", fmt.krw(fv), "연 7% (실질 수익률) 가정"),
+    kpi("예상 평가액", fmt.krw(fv), `연 ${SC_RATE * 100}% (배당 재투자 포함) 가정`),
     kpi("늘어난 금액", `+${fmt.krw(fv - pr)}`, `원금의 ${fmt.n(fv / pr, 2)}배`, "pos"),
   ].join("");
   const labels = val.map((_, i) => `${Math.floor((i + 1) / 12)}년 ${(i + 1) % 12 ? `${(i + 1) % 12}개월` : ""}`.trim());
