@@ -1,6 +1,6 @@
 # 모픽 출시 체크리스트 (목표: 2027-01-01 구글 플레이)
 
-마지막 갱신: 2026-11-27. 상태가 바뀌면 이 파일을 고친다. `[x]` 완료 · `[ ]` 남음.
+마지막 갱신: 2026-12-07. 상태가 바뀌면 이 파일을 고친다. `[x]` 완료 · `[ ]` 남음.
 
 ## 1. 가장 급한 것 (법인 설립 직후, 순서대로)
 
@@ -27,10 +27,11 @@
 - [x] 자체 도메인 구입: `mopickapp.com` (가비아, 2026-11-26, 개인 명의 → 법인 설립 후 명의 변경)
 - [x] 가비아 DNS 레코드 입력, 모픽 전용 저장소 `geniusbyun-kaka/mopick` 생성
 - [x] 배포 토큰 발급 → `MOPICK_DEPLOY_TOKEN` Secret 등록 → `mopick` 저장소 Pages 켜기 (2026-11-26, mopickapp.com 열림)
-- [ ] `mopick` 저장소 Pages 에서 **Enforce HTTPS** 체크 (인증서 발급 후)
-- [ ] HTTPS 확인 후: 옛 주소 → 새 주소 넘김 PR 머지
+- [x] `mopick` 저장소 Pages 에서 **Enforce HTTPS** 체크 (2026-11-27)
+- [x] 옛 주소 → 새 주소 넘김 (PR #110 머지)
 - [ ] 배포 토큰 만료일 확인 (만료 전 재발급. 만료되면 mopickapp.com 이 더 이상 갱신되지 않음)
-- [ ] 도메인 연결 후: Supabase Site URL · Redirect URLs, 카카오 로그인 Redirect URI 를 새 주소로 변경
+- [ ] Supabase Site URL · Redirect URLs 를 새 주소로 변경 (카카오 쪽은 변경 불필요: 돌아가는 주소가 Supabase 주소)
+- [ ] `mopickapp.com` 에서 로그인 테스트: 이메일 코드, 메일 링크, 카카오
 - [x] 고객 문의용 이메일: `mopick.support@gmail.com` (2026-11-27, 약관 3개 페이지에 반영. Play Console 개발자 계정도 이 계정으로)
 - [ ] 로그인 메일 발신 계정을 `mopick.support@gmail.com` 으로 변경 (Supabase SMTP, 앱 비밀번호 필요)
 - [ ] (가입자 증가 시) 메일 발송을 Resend + `login@mopickapp.com` 으로 전환. 지메일 발송 한도 하루 약 500통
@@ -68,3 +69,4 @@
 - 2026-11-17: 8개 기관 모두 2026년 3분기 13F 반영 확인
 - 2026-11-18: 심사용 로그인, 매니페스트 보강, 약관 사전 공개 안내, 이 체크리스트
 - 2026-11-26: 도메인 mopickapp.com 구입, 모픽 전용 저장소로 자동 배포 워크플로 추가
+- 2026-11-27: HTTPS 적용, 문의 이메일 mopick.support@gmail.com 약관 반영 (PR #110)
