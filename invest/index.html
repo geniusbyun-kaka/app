@@ -1420,6 +1420,7 @@ function applyAccount() {
   const was = adminOn; adminOn = adminByHash || adminByProfile;
   if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } }
   renderAuthUI();
+  if (auth.user) { pushKeyCheck(); loadPriceAlerts(); } else { priceAlerts = null; refreshAlertsCard(); }
 }
 function initAuth() {
   if (!sb) return updateGate();
@@ -3758,7 +3759,8 @@ async function renderMaxDivi() {
 // ── 매수 추천 매일 푸시 알림 ─────────────────────────────────────
 // push-alerts 워크플로가 매일 아침(미국 장 마감 뒤) 종가 기준 매수 적정·매수 고려를 계산해 웹 푸시로 보낸다.
 // 이 기기의 구독 정보는 Supabase push_subscriptions 에 계정별로 저장되고, 워크플로가 그 목록으로 발송한다.
-const PUSH_VAPID_PUBLIC_KEY = "BAxSwjCfsPh3lfvjdvdn6XMn6YxXF5tEBwwd-yRToWpta1MvN5jKaHovg_fLT9zAatoV4ccU1bYNXJkXnSHm02E";
+// 2026-12-07 키 교체: 10월 키의 비밀키가 Secrets 에 등록된 적이 없어 새로 발급. 공개키는 push-alerts.yml 과 같아야 한다
+const PUSH_VAPID_PUBLIC_KEY = "BBnYA41yeJeuE7v-oUUqzSCYlWno4B_rMg3Wq8b-XBgERq-vLmO47UHSmBCDKec7ziJTJjvhhuoal0se_OHut1c";
 const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let swRegPromise = null;
 function ensureSw() {
@@ -3779,7 +3781,7 @@ async function pushCurrentSub() {
 function pushAlertCardHtml() {
   return `<div class="card" id="push-card">
     <div class="card-head"><h3>매수 추천 매일 알림</h3><span class="small faint">매일 아침 7:30 (한국시간) · 뉴욕 종가 기준</span></div>
-    <p class="desc">미국 장이 마감되면 그날 종가로 따라 사기 판단을 다시 계산해, <strong>★ 매수 적정</strong>(레전드 최근 매수가보다 싼 종목)이나 <strong>매수 고려</strong>(최근 매수가 대비 +10% 이내)가 있을 때만 이 기기로 알림을 보냅니다. 예: "[★ 매수 적정] GOOGL 종가 $329.52 · 버핏 최근 매수가 대비 -5.8%".</p>
+    <p class="desc">미국 장이 마감되면 그날 종가로 따라 사기 판단을 다시 계산해, <strong>★ 매수 적정</strong>(레전드 최근 매수가보다 싼 종목)이나 <strong>매수 고려</strong>(최근 매수가 대비 +10% 이내)가 있을 때만 이 기기로 알림을 보냅니다. 예: "[★ 매수 적정] GOOGL 종가 $329.52 · 버핏 최근 매수가 대비 -5.8%". 알림을 켜면 아래 <strong>원하는 매입 가격 알림</strong>도 이 기기로 함께 받습니다. 안드로이드는 크롬이나 홈 화면에 설치한 모픽 앱에서, 아이폰은 홈 화면에 추가한 모픽 앱에서 켤 수 있습니다.</p>
     <div id="push-body" class="small faint">알림 상태 확인 중…</div></div>`;
 }
 async function refreshPushCard() {
@@ -3792,20 +3794,42 @@ async function refreshPushCard() {
     ? `<span class="tag inc">이 기기에서 알림 켜짐</span> <button class="btn" type="button" id="push-off" style="margin-left:8px">알림 끄기</button>`
     : `<div class="form-actions" style="margin:0"><button class="btn primary" type="button" id="push-on">이 기기에서 알림 켜기</button></div>`;
 }
+// 이 기기의 구독을 만들고 계정에 저장한다. 공개키가 바뀌었으면(옛 키로 만든 구독) 지우고 새로 만든다
+async function pushRegister(reg) {
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !pushKeyMatches(sub)) {
+    try { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); } catch {}
+    try { await sub.unsubscribe(); } catch {}
+    sub = null;
+  }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyBytes(PUSH_VAPID_PUBLIC_KEY) });
+  const j = sub.toJSON();
+  await sb.from("push_subscriptions").delete().eq("endpoint", j.endpoint); // 같은 기기 재등록 대비
+  const { error } = await sb.from("push_subscriptions").insert({ user_id: auth.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+  if (error) throw new Error(error.message);
+  return sub;
+}
+function pushKeyMatches(sub) {
+  const k = sub?.options?.applicationServerKey;
+  if (!k) return true; // 키를 알려주지 않는 브라우저는 그대로 둔다
+  const a = new Uint8Array(k), b = vapidKeyBytes(PUSH_VAPID_PUBLIC_KEY);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
 async function pushSubscribe() {
   if (!sb || !auth.user) return alert("알림을 받으려면 먼저 로그인하세요.");
   const reg = await ensureSw(); if (!reg) return alert("이 브라우저는 푸시 알림을 지원하지 않습니다.");
   if ((await Notification.requestPermission()) !== "granted") return refreshPushCard();
-  try {
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyBytes(PUSH_VAPID_PUBLIC_KEY) });
-    const j = sub.toJSON();
-    await sb.from("push_subscriptions").delete().eq("endpoint", j.endpoint); // 같은 기기 재등록 대비
-    const { error } = await sb.from("push_subscriptions").insert({ user_id: auth.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
-    if (error) throw new Error(error.message);
-  } catch (err) {
-    alert(`알림 등록에 실패했습니다: ${err.message}\n(Supabase 에서 supabase/schema.sql 최신본을 실행했는지 확인해 주세요)`);
-  }
+  try { await pushRegister(reg); }
+  catch (err) { alert(`알림 등록에 실패했습니다: ${err.message}\n(Supabase 에서 supabase/schema.sql 최신본을 실행했는지 확인해 주세요)`); }
   refreshPushCard();
+}
+// 로그인할 때 한 번: 알림을 이미 허용한 기기가 옛 공개키로 구독돼 있으면 조용히 새 키로 다시 등록한다
+var pushKeyChecked = null; // var: applyAccount 가 파일 앞쪽에 있어 초기화 전에 불려도 오류가 나지 않게
+async function pushKeyCheck() {
+  if (!sb || !auth.user || pushKeyChecked === auth.user.id || !pushSupported() || Notification.permission !== "granted") return;
+  pushKeyChecked = auth.user.id;
+  const sub = await pushCurrentSub();
+  if (sub && !pushKeyMatches(sub)) { try { await pushRegister(await ensureSw()); refreshPushCard(); } catch {} }
 }
 async function pushUnsubscribe() {
   const sub = await pushCurrentSub();
@@ -3815,12 +3839,54 @@ async function pushUnsubscribe() {
   }
   refreshPushCard();
 }
-function maxAlerts() { return cacheGet("md:alerts") || []; }
+// ── 원하는 매입 가격 알림 ──
+// 로그인한 회원은 Supabase price_alerts 에 저장하고, push-alerts 워크플로가 매일 아침 뉴욕 종가와 비교해
+// 목표가 이하로 내려온 날 그 회원의 알림 켠 기기로 보낸다 (도달한 날 한 번, 다시 올라갔다 내려오면 또).
+// 로그인 전에는 예전처럼 이 브라우저에만 저장하고, 로그인하면 계정으로 옮긴다.
+var priceAlerts = null; // (var: 위와 같은 이유) 계정 목록 [{id, ticker, target, hit}] · null 이면 아직 못 읽었거나 로그인 전
+var priceAlertsErr = "";
+const localAlerts = () => cacheGet("md:alerts") || [];
+function maxAlerts() {
+  return priceAlerts ? priceAlerts.map((a) => ({ id: a.id, sym: a.ticker, price: Number(a.target), hit: a.hit })) : localAlerts();
+}
+async function loadPriceAlerts() {
+  if (!sb || !auth.user) return;
+  const { data, error } = await sb.from("price_alerts").select("id,ticker,target,hit").order("created_at");
+  if (error) { priceAlerts = null; priceAlertsErr = error.message; return refreshAlertsCard(); }
+  priceAlertsErr = "";
+  // 로그인 전에 이 브라우저에 저장해 둔 알림은 계정으로 옮긴다
+  const local = localAlerts().filter((l) => !data.some((d) => d.ticker === l.sym && Number(d.target) === l.price));
+  if (local.length) {
+    const ins = await sb.from("price_alerts").insert(local.map((l) => ({ user_id: auth.user.id, ticker: l.sym, target: l.price }))).select("id,ticker,target,hit");
+    if (!ins.error) { data.push(...ins.data); cacheSet("md:alerts", []); }
+  } else cacheSet("md:alerts", []);
+  priceAlerts = data;
+  refreshAlertsCard();
+}
+async function addPriceAlert(sym, price) {
+  if (!priceAlerts) { cacheSet("md:alerts", [...localAlerts(), { sym, price }]); return refreshAlertsCard(); }
+  const { data, error } = await sb.from("price_alerts").insert({ user_id: auth.user.id, ticker: sym, target: price }).select("id,ticker,target,hit").single();
+  if (error) return alert(`저장하지 못했습니다: ${error.message}`);
+  priceAlerts.push(data); refreshAlertsCard();
+}
+async function delPriceAlert(i) {
+  if (!priceAlerts) { const l = localAlerts(); l.splice(i, 1); cacheSet("md:alerts", l); return refreshAlertsCard(); }
+  const a = priceAlerts[i]; if (!a) return;
+  const { error } = await sb.from("price_alerts").delete().eq("id", a.id);
+  if (error) return alert(`삭제하지 못했습니다: ${error.message}`);
+  priceAlerts.splice(i, 1); refreshAlertsCard();
+}
 // 매수 가격 따라가기 화면 하단에 들어가는 매입 가격 알림 카드
 function alertsCardHtml() {
-  const list = maxAlerts();
-  return `<div class="card" id="max-alerts-card"><div class="card-head"><h3>원하는 매입 가격 알림</h3><span class="small faint">발송 기능 준비 중</span></div>
-      <p class="desc">위 표에서 눈여겨본 종목의 목표 매입가를 등록해 두세요. 푸시·메일 발송은 준비 중이라 지금은 이 브라우저에 저장되고, 이 화면에서 도달 여부를 보여드립니다.</p>
+  const list = maxAlerts(), cloud = !!priceAlerts;
+  const head = cloud ? "매일 아침 7:30 (한국시간) · 뉴욕 종가 기준" : "로그인하면 알림 발송";
+  const desc = cloud
+    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하로 내려온 날</strong> 아침에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 도달한 날 한 번만 보내고, 다시 목표가 위로 올라갔다가 내려오면 또 보냅니다.`
+    : priceAlertsErr
+      ? `알림 목록을 계정에서 불러오지 못해 지금은 이 브라우저에만 저장됩니다. (${escHtml(priceAlertsErr)})`
+      : `눈여겨본 종목의 목표 매입가를 등록해 두세요. <strong>로그인</strong>하면 계정에 저장되고, 뉴욕 종가가 목표가 이하로 내려온 날 아침에 알림을 보내 드립니다. 로그인 전에는 이 브라우저에만 저장됩니다.`;
+  return `<div class="card" id="max-alerts-card"><div class="card-head"><h3>원하는 매입 가격 알림</h3><span class="small faint">${head}</span></div>
+      <p class="desc">${desc}</p>
       <div class="cmp-row" style="margin-top:10px">
         <div class="field"><label for="max-al-sym">티커</label><input id="max-al-sym" list="sym-list" placeholder="예: AAPL" style="font-family:var(--mono);text-transform:uppercase"></div>
         <div class="field"><label for="max-al-price">목표 매입가 ($)</label><input id="max-al-price" type="number" min="0" step="0.01"></div>
@@ -3829,7 +3895,7 @@ function alertsCardHtml() {
       ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>종목</th><th>목표가</th><th>현재가</th><th>상태</th><th></th></tr></thead><tbody>${list.map((a, i) => {
         const cur = state.stockIndex?.items.find((x) => x.symbol === a.sym)?.price ?? null;
         const hit = cur != null && cur <= a.price;
-        return `<tr><td class="txt"><strong>${a.sym}</strong></td><td>$${fmt.n(a.price)}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td><button class="chip" type="button" data-al-del="${i}">삭제</button></td></tr>`;
+        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>$${fmt.n(a.price)}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td><button class="chip" type="button" data-al-del="${i}">삭제</button></td></tr>`;
       }).join("")}</tbody></table></div>` : `<div class="empty">등록된 알림이 없습니다</div>`}
     </div>`;
 }
@@ -3881,11 +3947,12 @@ $("#max-page").addEventListener("click", (e) => {
   if (e.target.closest("#max-al-add")) {
     const sym = normSym($("#max-al-sym").value), p = Number($("#max-al-price").value);
     if (!sym || !(p > 0)) return alert("티커와 목표 매입가를 입력하세요.");
-    cacheSet("md:alerts", [...maxAlerts(), { sym, price: p }]);
-    return refreshAlertsCard();
+    // 종가를 확인할 수 있는 종목(S&P 500 · 주요 ETF)만 알림을 보낼 수 있다
+    if (state.stockIndex && !state.stockIndex.items.some((x) => x.symbol === sym)) return alert(`${sym}: 모픽이 매일 종가를 받는 종목(S&P 500 · 주요 ETF) 목록에 없어 알림을 보낼 수 없습니다.`);
+    return addPriceAlert(sym, p);
   }
   const del = e.target.closest("[data-al-del]");
-  if (del) { const l = maxAlerts(); l.splice(+del.dataset.alDel, 1); cacheSet("md:alerts", l); return refreshAlertsCard(); }
+  if (del) return delPriceAlert(+del.dataset.alDel);
   const cm = e.target.closest("[data-cm-i]");
   if (cm) return openCommonDetail(+cm.dataset.cmI);
   const t = e.target.closest("[data-stock]");

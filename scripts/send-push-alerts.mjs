@@ -11,7 +11,8 @@
 //
 // 필요 환경변수: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT(mailto:...),
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE (구독 목록 읽기·죽은 구독 정리용)
-// 테스트: DRY_RUN=1 이면 발송하지 않고 메시지만 출력. RAW_BASE 로 데이터 소스 교체 가능.
+// 원하는 매입 가격 알림(2026-12-07): Supabase price_alerts 의 회원별 목표가를 종가와 비교해 도달한 회원의 기기로만 보낸다.
+// 테스트: PUSH_TEST=true 면 모든 구독 기기로 시험 알림 한 통만 보낸다. DRY_RUN=1 이면 발송하지 않고 메시지만 출력. RAW_BASE 로 데이터 소스 교체 가능.
 
 import { readFile } from "node:fs/promises";
 // web-push 는 실제 발송 때만 동적 로드 (DRY_RUN·시크릿 미설정이면 설치 없이도 계산까지 돌아가게)
@@ -19,6 +20,7 @@ import { readFile } from "node:fs/promises";
 const REPO = process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app";
 const RAW = process.env.RAW_BASE || `https://raw.githubusercontent.com/${REPO}`;
 const DRY = !!process.env.DRY_RUN;
+const TEST = process.env.PUSH_TEST === "true" || process.env.PUSH_TEST === "1";
 
 const GURUS = [
   { id: "buffett", file: "berkshire.json", short: "버핏", name: "워렌 버핏" },
@@ -168,38 +170,97 @@ async function supabase(pathPart, init = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-async function main() {
-  const picks = await strongPicks();
-  if (!picks.length) { console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 발송 안 함"); return; }
-  const kst = new Date(Date.now() + 9 * 3600000);
-  const anyStrong = picks.some((p) => p.strong);
-  const title = `모픽 ${anyStrong ? "★ 매수 적정" : "매수 고려"} · ${kst.getUTCMonth() + 1}/${kst.getUTCDate()} 뉴욕 종가 기준`;
-  const fmt$ = (v) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const body = picks.map((p) => `[${p.strong ? "★ 매수 적정" : "매수 고려"}] ${p.ticker} 종가 ${fmt$(p.cur)} · ${p.guru} 최근 매수가 ${fmt$(p.mid)} 대비 ${p.rel > 0 ? "+" : ""}${(p.rel * 100).toFixed(1)}%`).join("\n");
-  console.log(`[push] ${title}\n${body}`);
-  if (DRY) { console.log("[push] DRY_RUN → 발송 생략"); return; }
+// ── 원하는 매입 가격 알림: 회원별 목표가와 종가 비교 ──
+// 목표가 이하로 내려온 날 한 번 알리고(hit=true), 종가가 다시 목표가 위로 올라가면 hit=false 로 되돌려 다음 도달 때 또 알린다.
+async function priceAlertHits(alerts) {
+  const idx = await getJson(`${RAW}/stocks/index.json`);
+  const priceOf = (t) => idx.items.find((x) => x.symbol === t)?.price ?? null;
+  const hits = [], resets = [];
+  for (const a of alerts) {
+    const cur = priceOf(a.ticker);
+    if (cur == null) continue; // 종가를 모르는 종목은 판단하지 않는다
+    const below = cur <= Number(a.target);
+    if (below && !a.hit) hits.push({ ...a, cur });
+    else if (!below && a.hit) resets.push(a);
+  }
+  return { hits, resets };
+}
 
+async function main() {
+  const kst = new Date(Date.now() + 9 * 3600000);
+  const day = `${kst.getUTCMonth() + 1}/${kst.getUTCDate()}`;
+  const fmt$ = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // 1) 매수 추천 (모든 구독 기기)
+  const picks = TEST ? [] : await strongPicks();
+  let strongMsg = null;
+  if (picks.length) {
+    const anyStrong = picks.some((p) => p.strong);
+    const title = `모픽 ${anyStrong ? "★ 매수 적정" : "매수 고려"} · ${day} 뉴욕 종가 기준`;
+    const body = picks.map((p) => `[${p.strong ? "★ 매수 적정" : "매수 고려"}] ${p.ticker} 종가 ${fmt$(p.cur)} · ${p.guru} 최근 매수가 ${fmt$(p.mid)} 대비 ${p.rel > 0 ? "+" : ""}${(p.rel * 100).toFixed(1)}%`).join("\n");
+    strongMsg = { title, body, tag: "mopick-strong-buy", url: "./#max" };
+    console.log(`[push] ${title}\n${body}`);
+  } else if (!TEST) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
+
+  if (DRY) { console.log("[push] DRY_RUN → 발송 생략 (매입 가격 알림은 Supabase 목록이 있어야 계산)"); return; }
   for (const k of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE"]) {
     if (!process.env[k]) { console.log(`[push] ${k} 미설정 → 발송 생략 (저장소 Secrets 에 등록하면 켜집니다)`); return; }
   }
-  const webpush = (await import("web-push")).default;
+  const wpMod = await import("web-push");
+  const webpush = wpMod.default || wpMod; // 3.x(CommonJS)는 default 로, 4.x(ESM)는 이름 붙은 내보내기로만 나온다. 4.x 에서 default 가 없어 발송이 멈추던 문제 (2026-12-07)
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-  const subs = await supabase("push_subscriptions?select=id,endpoint,p256dh,auth");
+  const subs = await supabase("push_subscriptions?select=id,user_id,endpoint,p256dh,auth");
   console.log(`[push] 구독 기기 ${subs.length}개`);
-  const payload = JSON.stringify({ title, body, tag: "mopick-strong-buy", url: "./#max" });
-  let sent = 0, dead = 0;
-  for (const s of subs) {
+  let sent = 0, dead = 0, failed = 0;
+  const deadIds = new Set();
+  // 한 기기로 보내고 성공 여부를 돌려준다. 앱 삭제·구독 만료(404/410)는 목록에서 정리
+  async function send(s, msg) {
+    if (deadIds.has(s.id)) return false;
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 12 * 3600 });
-      sent++;
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 12 * 3600 });
+      sent++; return true;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) { // 앱 삭제·구독 만료 → 목록에서 정리
-        dead++;
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        dead++; deadIds.add(s.id);
         try { await supabase(`push_subscriptions?id=eq.${s.id}`, { method: "DELETE" }); } catch {}
-      } else console.warn(`[push] 발송 실패 (${err.statusCode || err.message})`);
+      } else { failed++; console.warn(`[push] 발송 실패 (${err.statusCode || err.message}${err.body ? ` ${String(err.body).slice(0, 200)}` : ""})`); }
+      return false;
     }
   }
-  console.log(`[push] 발송 ${sent}건, 만료 정리 ${dead}건`);
+
+  // 테스트: Actions 에서 수동 실행할 때 test 를 켜면 모든 구독 기기로 시험 알림 한 통만 보낸다
+  if (TEST) {
+    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "이 알림이 보이면 이 기기에서 모픽 알림을 받을 수 있습니다.", tag: "mopick-test", url: "./" });
+    console.log(`[push] 테스트 발송 ${sent}건, 만료 정리 ${dead}건, 실패 ${failed}건`);
+    return;
+  }
+
+  if (strongMsg) for (const s of subs) await send(s, strongMsg);
+
+  // 2) 원하는 매입 가격 알림 (회원별, 그 회원의 기기로만)
+  let alerts = [];
+  try { alerts = await supabase("price_alerts?select=id,user_id,ticker,target,hit"); }
+  catch (err) { console.warn(`[push] price_alerts 읽기 실패 (Supabase 에 schema.sql 최신본을 실행했는지 확인): ${err.message}`); }
+  if (alerts.length) {
+    const { hits, resets } = await priceAlertHits(alerts);
+    console.log(`[push] 매입 가격 알림 ${alerts.length}건 중 오늘 도달 ${hits.length}건, 다시 목표가 위 ${resets.length}건`);
+    const byUser = new Map();
+    for (const h of hits) { if (!byUser.has(h.user_id)) byUser.set(h.user_id, []); byUser.get(h.user_id).push(h); }
+    for (const [uid, list] of byUser) {
+      const title = `모픽 매입 가격 도달 · ${day} 뉴욕 종가 기준`;
+      const body = list.map((h) => `${h.ticker} 종가 ${fmt$(h.cur)} · 목표가 ${fmt$(h.target)} 이하`).join("\n");
+      let ok = false;
+      for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, { title, body, tag: "mopick-price-alert", url: "./#max" })) || ok;
+      // 알림 켠 기기가 없으면 hit 를 남기지 않아, 나중에 알림을 켰을 때 놓치지 않게 한다
+      if (ok) for (const h of list) {
+        try { await supabase(`price_alerts?id=eq.${h.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: true, notified_at: new Date().toISOString() }) }); } catch (err) { console.warn(`[push] hit 저장 실패: ${err.message}`); }
+      }
+    }
+    for (const r of resets) {
+      try { await supabase(`price_alerts?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: false }) }); } catch {}
+    }
+  }
+  console.log(`[push] 발송 ${sent}건, 만료 정리 ${dead}건, 실패 ${failed}건`);
 }
 
 main().catch((err) => { console.error(err); process.exit(1); });

@@ -3,16 +3,23 @@ name: Strong-buy push alerts
 # 매일 아침 7시 30분(KST = 22:30 UTC, 뉴욕 장 마감과 종가 스냅샷 뒤) 종가 기준으로
 # 레전드 픽 따라 사기 판단을 다시 계산해, 매수 적정(최근 매수가 이하)이나 매수 고려(+10% 이내)가
 # 있으면 알림을 켠 기기들로 웹 푸시를 보냅니다.
+# 회원이 등록한 "원하는 매입 가격 알림"(Supabase price_alerts)도 종가가 목표가 이하로 내려오면 그 회원의 기기로 보냅니다.
+# 수동 실행(Run workflow)에서 test 를 켜면 시험 알림 한 통만 보냅니다.
 # 종가 데이터는 stocks-data 워크플로(21:20 UTC 시작)가 올린 stocks 브랜치 스냅샷을 씁니다.
 #
 # 필요한 저장소 Secrets (없으면 계산만 하고 발송은 건너뜁니다):
-#   VAPID_PRIVATE_KEY      웹 푸시 서명 비밀키 (공개키는 invest/index.html 의 PUSH_VAPID_PUBLIC_KEY)
+#   VAPID_PRIVATE_KEY      웹 푸시 서명 비밀키 (공개키는 invest/index.html 의 PUSH_VAPID_PUBLIC_KEY 와 아래 VAPID_PUBLIC_KEY, 둘이 같아야 함. 2026-12-07 새로 발급)
 #   VAPID_SUBJECT          연락처 (예: mailto:geniusbyun@gmail.com)
 #   SUPABASE_SERVICE_ROLE  Supabase service_role 키 (구독 목록 읽기 전용 용도)
 on:
   schedule:
     - cron: "30 22 * * 1-5"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "테스트 알림만 보내기 (알림 켠 모든 기기로 시험 알림 한 통)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,13 +40,14 @@ jobs:
           node-version: "22"
 
       - name: Install web-push
-        run: npm install --no-save --no-audit --no-fund web-push
+        run: npm install --no-save --no-audit --no-fund web-push@4
 
       - name: Compute strong buys and send push
         env:
-          VAPID_PUBLIC_KEY: "BAxSwjCfsPh3lfvjdvdn6XMn6YxXF5tEBwwd-yRToWpta1MvN5jKaHovg_fLT9zAatoV4ccU1bYNXJkXnSHm02E"
+          VAPID_PUBLIC_KEY: "BBnYA41yeJeuE7v-oUUqzSCYlWno4B_rMg3Wq8b-XBgERq-vLmO47UHSmBCDKec7ziJTJjvhhuoal0se_OHut1c"
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
           SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          PUSH_TEST: ${{ inputs.test }}
         run: node scripts/send-push-alerts.mjs
