@@ -4270,8 +4270,24 @@ async function fetchPageTag() {
   } catch { return null; }
 }
 fetchPageTag().then((t) => { pageTag = t; });
+// 오래 백그라운드에 있던 앱은 통째로 새로고침한다 (2026-12-08).
+// 뉴스·종목 가격·종목 뉴스·공시·조커픽·주요 종목 뉴스 등 대부분의 데이터는 화면을 처음 열 때 한 번 받아 두고 다시 받지 않는다.
+// 안드로이드는 설치한 PWA 를 며칠씩 살려 두므로, 기능마다 따로 챙기지 않아도 돌아왔을 때 전부 최신이 되게 한다.
+// 마지막 탭은 md:tab 으로 기억되므로 같은 탭으로 돌아온다. 로그인 중이거나 창이 열려 있거나 글을 쓰던 중이면 건너뛴다.
+const STALE_RELOAD_MS = 60 * 60e3;
+let hiddenAt = 0;
+function busyForReload() {
+  if (!$("#gate").hidden) return true; // 로그인 진행 중 (메일 앱에서 코드를 보고 돌아오는 경우)
+  if (["#auth-modal", "#gu-modal", "#cm-modal"].some((id) => { const m = $(id); return m && !m.hidden; })) return true;
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  return [...document.querySelectorAll("textarea")].some((t) => t.value.trim());
+}
 document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState !== "visible" || !pageTag) return;
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+  if (document.visibilityState !== "visible") return;
+  if (hiddenAt && Date.now() - hiddenAt >= STALE_RELOAD_MS && !busyForReload()) return location.reload();
+  if (!pageTag) return;
   const t = await fetchPageTag();
   if (t && t !== pageTag) location.reload();
 });
