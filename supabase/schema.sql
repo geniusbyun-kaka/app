@@ -96,6 +96,41 @@ grant select, insert, delete on public.push_subscriptions to authenticated;
 -- push-alerts 워크플로가 service_role 키로 REST API 를 통해 읽고 지움
 grant select, insert, update, delete on public.push_subscriptions to service_role;
 
+-- ── 원하는 매입 가격 알림 (2026-12-07) ─────────────────────────────
+-- 매수 가격 따라가기 화면의 "원하는 매입 가격 알림"에 등록한 티커·목표가. 계정에 저장해 기기를 바꿔도 유지되고,
+-- push-alerts 워크플로가 service_role 키로 매일 아침 뉴욕 종가와 비교해 목표가 이하면 그 회원의 기기로 알림을 보냅니다.
+-- hit: 마지막 확인 때 목표가 이하였는지. 도달한 날 한 번만 알리고, 목표가 위로 올라갔다가 다시 내려오면 또 알립니다.
+-- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
+create table if not exists public.price_alerts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  ticker text not null check (char_length(ticker) between 1 and 20),
+  target numeric not null check (target > 0),
+  hit boolean not null default false,
+  notified_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists price_alerts_user_idx on public.price_alerts (user_id);
+
+alter table public.price_alerts enable row level security;
+
+drop policy if exists "read own price alerts" on public.price_alerts;
+create policy "read own price alerts" on public.price_alerts
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "insert own price alerts" on public.price_alerts;
+create policy "insert own price alerts" on public.price_alerts
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "delete own price alerts" on public.price_alerts;
+create policy "delete own price alerts" on public.price_alerts
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+revoke all on public.price_alerts from anon, authenticated;
+grant select, insert, delete on public.price_alerts to authenticated;
+-- push-alerts 워크플로가 service_role 키로 읽고 도달 여부(hit, notified_at)를 고침
+grant select, update on public.price_alerts to service_role;
+
 -- ── 문의 및 건의사항 ──────────────────────────────────────────────
 -- 문의 탭에서 보낸 글. 회원은 자기 문의만 보고 쓸 수 있고,
 -- 답변(answer)과 상태(status)는 관리자가 대시보드 Table Editor 에서 적습니다.
