@@ -509,6 +509,7 @@ footer a{color:inherit;text-decoration:underline}
 .mv-foot a{color:var(--ink-3);text-decoration:underline;text-underline-offset:2px}
 #news-movers{margin-bottom:16px}
 .mv-past-list{margin-top:14px}
+#news-movers-past .mv-past-list{margin-top:20px}
 .mv-past-list .eyebrow{margin:0 2px 8px}
 details.mv-past{margin:0 0 10px;padding:0}
 details.mv-past>summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;position:relative;display:flex;flex-direction:column;gap:4px}
@@ -797,6 +798,7 @@ try { if (localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token")) document.g
       <div class="card-head"><h3>오늘의 헤드라인 뉴스</h3><span class="small faint" id="news-status">불러오는 중</span></div>
     </div>
     <div id="news-list"></div>
+    <div id="news-movers-past"></div>
   </section>
 
   <!-- 칼럼: 매주 금요일 밤 9시 (이번 주 핵심 뉴스 + 모픽의 생각, 매달 마지막 금요일은 이달의 종목). 글은 columns/ 폴더 (columns/README.md 참고) -->
@@ -2103,15 +2105,18 @@ $("#panel-intro").addEventListener("click", (e) => {
   state.colOpenNext = t.dataset.tributeCol; selectTab("column"); window.scrollTo({ top: 0 });
 });
 // 뉴스 탭 '간밤 미국 주요 종목' 맛보기: 구독자는 라운지 전체 화면으로, 미구독자는 Plus 구독 창으로
-$("#news-movers").addEventListener("toggle", (e) => {
-  const det = e.target.closest?.("details.mv-past"); if (!det || !det.open) return;
-  const body = det.querySelector(".mv-past-body"), h = (state.moversHistory || []).find((x) => x.tradeDate === det.dataset.date);
-  if (body && h && !body.innerHTML.trim()) body.innerHTML = mvIssueBody(h, true);
-}, true);
-$("#news-movers").addEventListener("click", (e) => {
-  if (e.target.closest("[data-mv-open]")) { openMaxPage(); return maxShow("movers"); }
-  if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "매일 주요 종목 뉴스" });
-  const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
+// 오늘 회차는 뉴스 탭 맨 위(#news-movers), 직전 회차 하나는 맨 아래(#news-movers-past)
+["#news-movers", "#news-movers-past"].forEach((sel) => {
+  $(sel).addEventListener("toggle", (e) => {
+    const det = e.target.closest?.("details.mv-past"); if (!det || !det.open) return;
+    const body = det.querySelector(".mv-past-body"), h = (state.moversHistory || []).find((x) => x.tradeDate === det.dataset.date);
+    if (body && h && !body.innerHTML.trim()) body.innerHTML = mvIssueBody(h, true);
+  }, true);
+  $(sel).addEventListener("click", (e) => {
+    if (e.target.closest("[data-mv-open]")) { openMaxPage(); return maxShow("movers"); }
+    if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "매일 주요 종목 뉴스" });
+    const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
+  });
 });
 const escHtml = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function renderNews() {
@@ -2787,18 +2792,19 @@ function mvIssueBody(d, past) {
     </div>`}`;
 }
 function renderMoversTeaser() {
-  const el = document.getElementById("news-movers");
+  const el = document.getElementById("news-movers"), pastEl = document.getElementById("news-movers-past");
   if (!el || !state.movers) return;
   const d = state.movers;
-  if (!moversVisible()) { el.innerHTML = ""; return; }
-  const open = new Set([...el.querySelectorAll("details.mv-past[open]")].map((x) => x.dataset.date));
-  const past = d.sample ? [] : (state.moversHistory || []).filter((h) => h.tradeDate < d.tradeDate).slice(0, 10);
+  if (!moversVisible()) { el.innerHTML = ""; if (pastEl) pastEl.innerHTML = ""; return; }
+  const open = new Set([...(pastEl || el).querySelectorAll("details.mv-past[open]")].map((x) => x.dataset.date));
+  // 지난 회차는 직전 하나만, 뉴스 탭 맨 아래에 (2026-12-08 David 결정): 새 회차가 나오면 오늘 것이 지난 회차로 내려가고 그 전 것은 사라진다
+  const past = d.sample ? [] : (state.moversHistory || []).filter((h) => h.tradeDate < d.tradeDate).slice(0, 1);
   el.innerHTML = `<div class="card mv-teaser">
     <div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
     ${mvSampleNote(d)}
     ${mvIssueBody(d, false)}
-  </div>
-  ${past.length ? `<div class="mv-past-list"><div class="eyebrow">지난 주요 종목 뉴스</div>
+  </div>`;
+  if (pastEl) pastEl.innerHTML = `${past.length ? `<div class="mv-past-list"><div class="eyebrow">지난 주요 종목 뉴스</div>
     ${past.map((h) => {
       const top = [...h.items].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 2);
       const sp = h.market?.indices?.[0];
