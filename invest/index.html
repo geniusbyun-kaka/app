@@ -2708,9 +2708,18 @@ function sma200Signal() {
 // 선정: 시총 상위 ±3% · 테마·소형주 ±10% · 한국인 보유 상위 · 레전드 보유 종목 (scripts/fetch-daily-movers.mjs).
 // 뉴스 탭에는 3종목(free)을 무료로 보여주고, 전체는 Plus 구독부터 라운지에서 본다.
 // movers 브랜치에 실제 데이터가 없으면 손으로 만든 예시(daily-movers-sample.json)를 관리자에게만 보여준다.
-let moversPromise = null;
+let moversPromise = null, moversLoadedAt = 0;
+// 앱을 켜 둔 채 며칠 지나도 새 정리가 보이게: 마지막으로 받은 지 10분이 지났으면 다시 받는다
+// (2026-12-08: 일요일 밤에 연 앱을 화요일에 다시 보니 금요일 종가 정리가 그대로 보이던 문제)
+function refreshMoversIfStale() {
+  if (!moversPromise || Date.now() - moversLoadedAt < 10 * 60e3) return;
+  moversPromise = null; moversHistPromise = null;
+  ensureMovers().then(() => { if (!$("#max-page").hidden && $("#max-body").dataset.screen === "movers") renderMaxMovers(); });
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshMoversIfStale(); });
 function ensureMovers() {
   const sample = () => fetch(`daily-movers-sample.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
+  if (!moversPromise) moversLoadedAt = Date.now();
   if (!moversPromise) moversPromise = fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((d) => (d?.items?.length ? d : sample())).catch(() => null)
@@ -4036,7 +4045,7 @@ function selectTab(name, fromPop) {
   if (name === "dividend") ensureStockIndex().then(renderDividend).catch(() => {});
   if (name === "buffett") ensurePortfolio().catch(() => {});
   if (name === "starter") ensureLessons();
-  if (name === "news") { ensureNews(); ensureMovers(); }
+  if (name === "news") { ensureNews(); refreshMoversIfStale(); ensureMovers(); }
   if (name === "column") { if (state.curTab !== "column" && !fromPop) state.colOpen = state.colOpenNext || null; state.colOpenNext = null; ensureColumns().then(() => { renderColumnPanel(); markColSeen(); }).catch(renderColumnPanel); renderColumnPanel(); }
   if (name === "crypto") { renderCoinTiles(); renderKimchi(); ensureStockIndex().then(renderCoinList).catch(() => {}); }
   try { localStorage.setItem("md:tab", name); } catch {}
