@@ -200,14 +200,18 @@ async function supabase(pathPart, init = {}) {
 }
 
 // ── 원하는 매입 가격 알림: 회원별 목표가와 종가 비교 ──
-// 목표가 이하로 내려온 날 한 번 알리고(hit=true), 종가가 다시 목표가 위로 올라가면 hit=false 로 되돌려 다음 도달 때 또 알린다.
+// 종가가 목표가 이하이면 그날 아침마다 알린다 (2026-12-09 David 결정: 하루 한 번 아침 알림이라 매일 울려도 됨).
+// 같은 날 두 번은 보내지 않는다: 아침 실행 뒤 몇 시간 늦게 도는 GitHub 예약(백업)이 또 돌 수 있어서, notified_at 이 오늘(한국 날짜)이면 건너뛴다.
+// hit 는 마지막 확인 때 목표가 이하였는지 기록만 한다 (종가가 목표가 위로 올라가면 false).
+const kstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 async function priceAlertHits(alerts) {
-  const hits = [], resets = [];
+  const hits = [], resets = [], today = kstDay(Date.now());
   for (const a of alerts) {
     const cur = await curPrice(a.ticker);
     if (cur == null) continue; // 종가를 모르는 종목은 판단하지 않는다
     const below = cur <= Number(a.target);
-    if (below && !a.hit) hits.push({ ...a, cur });
+    const sentToday = a.notified_at && kstDay(Date.parse(a.notified_at)) === today;
+    if (below && !sentToday) hits.push({ ...a, cur });
     else if (!below && a.hit) resets.push(a);
   }
   return { hits, resets };
@@ -220,7 +224,6 @@ async function alreadySentToday() {
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/push-alerts.yml/runs?per_page=15`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20000) });
     const runs = (await r.json()).workflow_runs || [];
-    const kstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
     const today = kstDay(Date.now());
     return runs.some((x) => String(x.id) !== process.env.GITHUB_RUN_ID && x.conclusion === "success" && !/시험/.test(x.display_title || "") && kstDay(Date.parse(x.run_started_at || x.created_at)) === today);
   } catch { return false; }
@@ -288,11 +291,11 @@ async function main() {
 
   // 2) 원하는 매입 가격 알림 (회원별, 그 회원의 기기로만)
   let alerts = [];
-  try { alerts = await supabase("price_alerts?select=id,user_id,ticker,target,hit"); }
+  try { alerts = await supabase("price_alerts?select=id,user_id,ticker,target,hit,notified_at"); }
   catch (err) { console.warn(`[push] price_alerts 읽기 실패 (Supabase 에 schema.sql 최신본을 실행했는지 확인): ${err.message}`); }
   if (alerts.length) {
     const { hits, resets } = await priceAlertHits(alerts);
-    console.log(`[push] 매입 가격 알림 ${alerts.length}건 중 오늘 도달 ${hits.length}건, 다시 목표가 위 ${resets.length}건`);
+    console.log(`[push] 매입 가격 알림 ${alerts.length}건 중 오늘 목표가 이하 ${hits.length}건 발송 대상, 다시 목표가 위 ${resets.length}건`);
     const byUser = new Map();
     for (const h of hits) { if (!byUser.has(h.user_id)) byUser.set(h.user_id, []); byUser.get(h.user_id).push(h); }
     for (const [uid, list] of byUser) {
@@ -300,7 +303,7 @@ async function main() {
       const body = list.map((h) => `${h.ticker} 종가 ${fmt$(h.cur)} · 목표가 ${fmt$(h.target)} 이하`).join("\n");
       let ok = false;
       for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, { title, body, tag: "mopick-price-alert", url: "./#max" })) || ok;
-      // 알림 켠 기기가 없으면 hit 를 남기지 않아, 나중에 알림을 켰을 때 놓치지 않게 한다
+      // 알림 켠 기기로 실제로 보낸 경우에만 notified_at 을 남긴다 (오늘 다시 보내지 않게)
       if (ok) for (const h of list) {
         try { await supabase(`price_alerts?id=eq.${h.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: true, notified_at: new Date().toISOString() }) }); } catch (err) { console.warn(`[push] hit 저장 실패: ${err.message}`); }
       }

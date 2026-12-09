@@ -3879,7 +3879,7 @@ async function pushUnsubscribe() {
 }
 // ── 원하는 매입 가격 알림 ──
 // 로그인한 회원은 Supabase price_alerts 에 저장하고, push-alerts 워크플로가 매일 아침 뉴욕 종가와 비교해
-// 목표가 이하로 내려온 날 그 회원의 알림 켠 기기로 보낸다 (도달한 날 한 번, 다시 올라갔다 내려오면 또).
+// 종가가 목표가 이하인 날마다 아침에 그 회원의 알림 켠 기기로 보낸다 (2026-12-09 부터 매일, 같은 날은 한 번).
 // 로그인 전에는 예전처럼 이 브라우저에만 저장하고, 로그인하면 계정으로 옮긴다.
 var priceAlerts = null; // (var: 위와 같은 이유) 계정 목록 [{id, ticker, target, hit}] · null 이면 아직 못 읽었거나 로그인 전
 var priceAlertsErr = "";
@@ -3919,7 +3919,7 @@ function alertsCardHtml() {
   const list = maxAlerts(), cloud = !!priceAlerts;
   const head = cloud ? "뉴욕 장 마감 15분 뒤 · 한국시간 06:15 (서머타임 05:15)" : "로그인하면 알림 발송";
   const desc = cloud
-    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하로 내려온 날</strong> 아침에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 도달한 날 한 번만 보내고, 다시 목표가 위로 올라갔다가 내려오면 또 보냅니다.`
+    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하인 날마다</strong> 장 마감 15분 뒤에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 그만 받으려면 목록에서 삭제하세요.`
     : priceAlertsErr
       ? `알림 목록을 계정에서 불러오지 못해 지금은 이 브라우저에만 저장됩니다. (${escHtml(priceAlertsErr)})`
       : `눈여겨본 종목의 목표 매입가를 등록해 두세요. <strong>로그인</strong>하면 계정에 저장되고, 뉴욕 종가가 목표가 이하로 내려온 날 아침에 알림을 보내 드립니다. 로그인 전에는 이 브라우저에만 저장됩니다.`;
