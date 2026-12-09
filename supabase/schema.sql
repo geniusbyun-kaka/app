@@ -99,7 +99,8 @@ grant select, insert, update, delete on public.push_subscriptions to service_rol
 -- ── 원하는 매입 가격 알림 (2026-12-07) ─────────────────────────────
 -- 매수 가격 따라가기 화면의 "원하는 매입 가격 알림"에 등록한 티커·목표가. 계정에 저장해 기기를 바꿔도 유지되고,
 -- push-alerts 워크플로가 service_role 키로 매일 아침 뉴욕 종가와 비교해 목표가 이하면 그 회원의 기기로 알림을 보냅니다.
--- hit: 마지막 확인 때 목표가 이하였는지. 도달한 날 한 번만 알리고, 목표가 위로 올라갔다가 다시 내려오면 또 알립니다.
+-- 종가가 목표가 이하인 날마다 아침에 한 번 알립니다 (2026-12-09 부터). notified_at: 마지막으로 보낸 시각(같은 날 두 번 안 보냄).
+-- hit: 마지막 확인 때 목표가 이하였는지 (기록용). 테이블 구조는 그대로라 다시 실행할 필요 없습니다.
 -- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
 create table if not exists public.price_alerts (
   id uuid primary key default gen_random_uuid(),
