@@ -250,7 +250,7 @@ async function main() {
     const anyStrong = picks.some((p) => p.strong);
     const title = `모픽 ${anyStrong ? "★ 매수 적정" : "매수 고려"} · ${day} 뉴욕 종가 기준`;
     const body = picks.map((p) => `[${p.strong ? "★ 매수 적정" : "매수 고려"}] ${p.ticker} 종가 ${fmt$(p.cur)} · ${p.guru} 최근 매수가 ${fmt$(p.mid)} 대비 ${p.rel > 0 ? "+" : ""}${(p.rel * 100).toFixed(1)}%`).join("\n");
-    strongMsg = { title, body, tag: "mopick-strong-buy", url: "./#max" };
+    strongMsg = { title, body, tag: "mopick-strong-buy", url: "./?go=prices" };
     console.log(`[push] ${title}\n${body}`);
   } else if (!TEST && !dup) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
 
@@ -302,7 +302,7 @@ async function main() {
       const title = `모픽 매입 가격 도달 · ${day} 뉴욕 종가 기준`;
       const body = list.map((h) => `${h.ticker} 종가 ${fmt$(h.cur)} · 목표가 ${fmt$(h.target)} 이하`).join("\n");
       let ok = false;
-      for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, { title, body, tag: "mopick-price-alert", url: "./#max" })) || ok;
+      for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, { title, body, tag: "mopick-price-alert", url: "./?go=alerts" })) || ok;
       // 알림 켠 기기로 실제로 보낸 경우에만 notified_at 을 남긴다 (오늘 다시 보내지 않게)
       if (ok) for (const h of list) {
         try { await supabase(`price_alerts?id=eq.${h.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: true, notified_at: new Date().toISOString() }) }); } catch (err) { console.warn(`[push] hit 저장 실패: ${err.message}`); }
