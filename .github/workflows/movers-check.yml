@@ -1,0 +1,51 @@
+name: Movers publish check
+
+# 매일 주요 종목 뉴스 발행 확인 (2026-12-08).
+# 화~토 아침 8:05 KST 에 Claude 예약 작업 '모픽 주요 종목 뉴스 발행 확인'이 이 작업을 직접 실행한다
+# (GitHub 자체 예약은 몇 시간씩 밀려서, 아래 schedule 은 그 예약 작업이 돌지 않았을 때의 백업).
+# 직전 뉴욕 거래일 정리가 movers 브랜치에 없으면 관리자 계정의 알림 켠 기기로 푸시를 보내고 실패로 끝난다.
+# 수동 실행에서 force_alert 를 켜면 정상이어도 시험 알림을 보낸다.
+#
+# 시크릿은 push-alerts 와 같다: VAPID_PRIVATE_KEY, VAPID_SUBJECT, SUPABASE_SERVICE_ROLE
+on:
+  schedule:
+    - cron: "15 0 * * 2-6" # 09:15 KST 화~토 (백업)
+  workflow_dispatch:
+    inputs:
+      force_alert:
+        description: "정상이어도 시험 알림 보내기"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: movers-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install web-push
+        run: npm install --no-save --no-audit --no-fund web-push@4
+
+      - name: Check today's movers issue
+        env:
+          VAPID_PUBLIC_KEY: "BBnYA41yeJeuE7v-oUUqzSCYlWno4B_rMg3Wq8b-XBgERq-vLmO47UHSmBCDKec7ziJTJjvhhuoal0se_OHut1c"
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHECK_FORCE_ALERT: ${{ inputs.force_alert }}
+        run: node scripts/check-movers.mjs
