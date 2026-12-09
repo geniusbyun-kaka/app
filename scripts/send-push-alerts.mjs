@@ -120,9 +120,9 @@ function applyPricedEvents(rec, events) {
   return { period: lastDate, mid: sh > 0 ? cost / sh : sum / newer.length };
 }
 
-// ── 06:10 KST 발송용 종가 (2026-12-09) ──
-// 종가 스냅샷(stocks 브랜치)은 06:25 KST 에 시작해 06:40 쯤 끝나므로, 06:10 발송은 그걸 기다리지 않고
-// 알림에 필요한 종목만 야후에서 직접 직전 거래일 종가를 받는다. 못 받은 종목은 스냅샷 가격으로 대신한다.
+// ── 뉴욕 장 마감 15분 뒤 발송용 종가 (2026-12-09) ──
+// 뉴욕 오후 4:15(한국 06:15, 서머타임 05:15)에 발송한다. 종가 스냅샷(stocks 브랜치)은 06:25 KST 에 시작해 06:40 쯤 끝나므로
+// 그걸 기다리지 않고, 알림에 필요한 종목만 야후에서 방금 마감한 거래일의 종가를 직접 받는다. 못 받은 종목은 스냅샷 가격으로 대신한다.
 const nyDate = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
 const nyMinutes = (ms) => {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
@@ -214,7 +214,7 @@ async function priceAlertHits(alerts) {
 }
 
 // 같은 아침에 이미 매수 추천 알림을 보낸 실행이 있으면 건너뛴다.
-// 06:10 Claude 예약 작업 실행과 GitHub 자체 예약(몇 시간씩 늦게 도는 백업)이 둘 다 돌 수 있어서. 시험 실행은 세지 않는다
+// 뉴욕 마감 15분 뒤 Claude 예약 작업 실행과 GitHub 자체 예약(몇 시간씩 늦게 도는 백업)이 둘 다 돌 수 있어서. 시험 실행은 세지 않는다
 async function alreadySentToday() {
   if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_RUN_ID) return false;
   try {
