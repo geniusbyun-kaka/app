@@ -1,11 +1,14 @@
 name: Strong-buy push alerts
+run-name: ${{ inputs.test && '시험 알림' || '매수 알림' }}
 
-# 매일 아침 7시 30분(KST = 22:30 UTC, 뉴욕 장 마감과 종가 스냅샷 뒤) 종가 기준으로
+# 뉴욕 장 마감 15분 뒤(뉴욕 오후 4:15 = 한국 06:15, 서머타임 05:15) 방금 마감한 거래일 종가 기준으로 (2026-12-09 07:30 에서 변경)
 # 레전드 픽 따라 사기 판단을 다시 계산해, 매수 적정(최근 매수가 이하)이나 매수 고려(+10% 이내)가
 # 있으면 알림을 켠 기기들로 웹 푸시를 보냅니다.
 # 회원이 등록한 "원하는 매입 가격 알림"(Supabase price_alerts)도 종가가 목표가 이하로 내려오면 그 회원의 기기로 보냅니다.
 # 수동 실행(Run workflow)에서 test 를 켜면 시험 알림 한 통만 보냅니다.
-# 종가 데이터는 stocks-data 워크플로(21:20 UTC 시작)가 올린 stocks 브랜치 스냅샷을 씁니다.
+# Claude 예약 작업 '모픽 매수 알림 (뉴욕 마감 15분 뒤)'(뉴욕 월~금 16:15)이 이 작업을 직접 실행합니다.
+# 아래 GitHub 자체 예약은 몇 시간씩 밀려 백업으로만 두고, 같은 아침에 이미 보냈으면 매수 추천은 건너뜁니다.
+# 종가는 야후에서 알림에 필요한 종목만 직접 받습니다 (종가 스냅샷은 06:25 KST 시작이라 기다리지 않음).
 #
 # 필요한 저장소 Secrets (없으면 계산만 하고 발송은 건너뜁니다):
 #   VAPID_PRIVATE_KEY      웹 푸시 서명 비밀키 (공개키는 invest/index.html 의 PUSH_VAPID_PUBLIC_KEY 와 아래 VAPID_PUBLIC_KEY, 둘이 같아야 함. 2026-12-07 새로 발급)
@@ -23,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # 같은 아침 중복 발송 확인
 
 concurrency:
   group: push-alerts
@@ -50,4 +54,5 @@ jobs:
           SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
           PUSH_TEST: ${{ inputs.test }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/send-push-alerts.mjs

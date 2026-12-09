@@ -15,6 +15,7 @@
 // 테스트: PUSH_TEST=true 면 모든 구독 기기로 시험 알림 한 통만 보낸다. DRY_RUN=1 이면 발송하지 않고 메시지만 출력. RAW_BASE 로 데이터 소스 교체 가능.
 
 import { readFile } from "node:fs/promises";
+import { yahooChart } from "./yahoo.mjs";
 // web-push 는 실제 발송 때만 동적 로드 (DRY_RUN·시크릿 미설정이면 설치 없이도 계산까지 돌아가게)
 
 const REPO = process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app";
@@ -119,9 +120,37 @@ function applyPricedEvents(rec, events) {
   return { period: lastDate, mid: sh > 0 ? cost / sh : sum / newer.length };
 }
 
+// ── 뉴욕 장 마감 15분 뒤 발송용 종가 (2026-12-09) ──
+// 뉴욕 오후 4:15(한국 06:15, 서머타임 05:15)에 발송한다. 종가 스냅샷(stocks 브랜치)은 06:25 KST 에 시작해 06:40 쯤 끝나므로
+// 그걸 기다리지 않고, 알림에 필요한 종목만 야후에서 방금 마감한 거래일의 종가를 직접 받는다. 못 받은 종목은 스냅샷 가격으로 대신한다.
+const nyDate = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+const nyMinutes = (ms) => {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
+  return Number(p.find((x) => x.type === "hour").value) * 60 + Number(p.find((x) => x.type === "minute").value);
+};
+// 뉴욕 16:05 전이면 오늘 장은 아직 확정 전으로 본다 (종가 정정이 몇 분 걸림)
+const closedDate = (now = Date.now()) => (nyMinutes(now) >= 16 * 60 + 5 ? nyDate(now) : nyDate(now - 86400e3));
+let tradeDate = null; // 이번 알림의 기준 거래일 (야후 S&P 500 마지막 확정 일봉)
+const closeCache = new Map();
+async function yahooClose(t) {
+  if (!closeCache.has(t)) closeCache.set(t, (async () => {
+    try {
+      const { rows } = await yahooChart(t, { range: "5d", interval: "1d" });
+      const last = rows.filter((r) => nyDate(r.t * 1000) <= closedDate()).at(-1);
+      return last ? { price: last.c, date: nyDate(last.t * 1000) } : null;
+    } catch { return null; }
+  })());
+  return closeCache.get(t);
+}
+let snapIdx = null;
+async function curPrice(t) {
+  if (!snapIdx) snapIdx = await getJson(`${RAW}/stocks/index.json`).catch(() => ({ items: [] }));
+  const y = await yahooClose(t);
+  if (y && (!tradeDate || y.date === tradeDate)) return y.price;
+  return snapIdx.items.find((x) => x.symbol === t)?.price ?? null;
+}
+
 async function strongPicks() {
-  const idx = await getJson(`${RAW}/stocks/index.json`);
-  const priceOf = (t) => idx.items.find((x) => x.symbol === t)?.price ?? null;
   const auto = (await getJson(`${RAW}/filings/events.json`).catch(() => ({ events: [] }))).events || [];
   let manual = [];
   try { manual = JSON.parse(await readFile("invest/guru-news.json", "utf8")).items || []; } catch {}
@@ -148,7 +177,7 @@ async function strongPicks() {
       for (const b of buys) { const mid = quarterBuyEst(stock, b.period); if (mid != null) recent = { period: b.period, mid }; }
       if (!recent) continue;
       recent = applyPricedEvents(recent, pricedBuyEvents(evs, g, h.ticker));
-      const cur = priceOf(h.ticker) ?? stock.close.at(-1);
+      const cur = (await curPrice(h.ticker)) ?? stock.close.at(-1);
       if (cur == null || !(recent.mid > 0)) continue;
       const rel = cur / recent.mid - 1;
       if (rel > 0.10) continue; // 매수 적정(최근 매수가 이하)과 매수 고려(+10% 이내)만 알림
@@ -173,11 +202,9 @@ async function supabase(pathPart, init = {}) {
 // ── 원하는 매입 가격 알림: 회원별 목표가와 종가 비교 ──
 // 목표가 이하로 내려온 날 한 번 알리고(hit=true), 종가가 다시 목표가 위로 올라가면 hit=false 로 되돌려 다음 도달 때 또 알린다.
 async function priceAlertHits(alerts) {
-  const idx = await getJson(`${RAW}/stocks/index.json`);
-  const priceOf = (t) => idx.items.find((x) => x.symbol === t)?.price ?? null;
   const hits = [], resets = [];
   for (const a of alerts) {
-    const cur = priceOf(a.ticker);
+    const cur = await curPrice(a.ticker);
     if (cur == null) continue; // 종가를 모르는 종목은 판단하지 않는다
     const below = cur <= Number(a.target);
     if (below && !a.hit) hits.push({ ...a, cur });
@@ -186,13 +213,35 @@ async function priceAlertHits(alerts) {
   return { hits, resets };
 }
 
+// 같은 아침에 이미 매수 추천 알림을 보낸 실행이 있으면 건너뛴다.
+// 뉴욕 마감 15분 뒤 Claude 예약 작업 실행과 GitHub 자체 예약(몇 시간씩 늦게 도는 백업)이 둘 다 돌 수 있어서. 시험 실행은 세지 않는다
+async function alreadySentToday() {
+  if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_RUN_ID) return false;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/push-alerts.yml/runs?per_page=15`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20000) });
+    const runs = (await r.json()).workflow_runs || [];
+    const kstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+    const today = kstDay(Date.now());
+    return runs.some((x) => String(x.id) !== process.env.GITHUB_RUN_ID && x.conclusion === "success" && !/시험/.test(x.display_title || "") && kstDay(Date.parse(x.run_started_at || x.created_at)) === today);
+  } catch { return false; }
+}
+
 async function main() {
-  const kst = new Date(Date.now() + 9 * 3600000);
-  const day = `${kst.getUTCMonth() + 1}/${kst.getUTCDate()}`;
+  if (!TEST) {
+    try {
+      const { rows } = await yahooChart("^GSPC", { range: "10d", interval: "1d" });
+      tradeDate = [...new Set(rows.map((r) => nyDate(r.t * 1000)))].filter((d) => d <= closedDate()).sort().at(-1) || null;
+    } catch (err) { console.warn(`[push] 야후 S&P 500 조회 실패, 종가 스냅샷 가격으로 계산: ${err.message}`); }
+    console.log(`[push] 기준 거래일 ${tradeDate || "(스냅샷 기준)"}`);
+  }
+  const td = tradeDate ? new Date(tradeDate + "T12:00:00Z") : new Date(Date.now() - 15 * 3600e3);
+  const day = `${td.getUTCMonth() + 1}/${td.getUTCDate()}`;
   const fmt$ = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // 1) 매수 추천 (모든 구독 기기)
-  const picks = TEST ? [] : await strongPicks();
+  const dup = !TEST && (await alreadySentToday());
+  if (dup) console.log("[push] 오늘 아침 이미 매수 추천 알림을 보낸 실행이 있어 매수 추천은 건너뜀 (매입 가격 알림은 도달 기록으로 중복이 걸러짐)");
+  const picks = TEST || dup ? [] : await strongPicks();
   let strongMsg = null;
   if (picks.length) {
     const anyStrong = picks.some((p) => p.strong);
@@ -200,7 +249,7 @@ async function main() {
     const body = picks.map((p) => `[${p.strong ? "★ 매수 적정" : "매수 고려"}] ${p.ticker} 종가 ${fmt$(p.cur)} · ${p.guru} 최근 매수가 ${fmt$(p.mid)} 대비 ${p.rel > 0 ? "+" : ""}${(p.rel * 100).toFixed(1)}%`).join("\n");
     strongMsg = { title, body, tag: "mopick-strong-buy", url: "./#max" };
     console.log(`[push] ${title}\n${body}`);
-  } else if (!TEST) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
+  } else if (!TEST && !dup) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
 
   if (DRY) { console.log("[push] DRY_RUN → 발송 생략 (매입 가격 알림은 Supabase 목록이 있어야 계산)"); return; }
   for (const k of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE"]) {
