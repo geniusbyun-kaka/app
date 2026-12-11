@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // CNBC 월드 메인 페이지(https://www.cnbc.com/world/)의 상위 3개 기사를 받아
 // 제목·핵심 포인트·본문을 한국어로 번역해 `news` 브랜치에 저장한다.
+// 번역은 Claude(scripts/claude-translate.mjs)로 하고, 시크릿이 없거나 실패한 문장만 무료 번역기로 한다.
 // GitHub Actions 에서 하루 4회(한국시간 0시·6시·12시·18시)에 실행된다.
 //
 // 결과물 (출력 폴더 기준):
@@ -11,6 +12,7 @@
 //   NEWS_PARAS=12  기사당 번역할 최대 문단 수 (기본 12. 전문 재게시는 저작권 문제가 있어 일부만)
 
 import { mkdir, writeFile } from "node:fs/promises";
+import { claudeReady, translateWithClaude } from "./claude-translate.mjs";
 import path from "node:path";
 
 const OUT_DIR = process.argv[2] || "news-out";
@@ -180,26 +182,47 @@ async function main() {
   const links = await topLinks(debug);
   if (!links.length) throw new Error("기사 링크를 하나도 찾지 못했습니다");
   console.log(`[news] 후보 기사 ${links.length}개:\n  ${links.join("\n  ")}`);
-  const articles = [];
+  // 1) 기사부터 모두 받아 두고  2) Claude 로 한 번에 번역  3) Claude 가 못 한 문장만 무료 번역기로
+  const parsed = [];
+  const failed = [];
   for (const url of links) {
-    if (articles.length >= COUNT) break;
+    if (parsed.length >= COUNT) break;
     try {
       const a = parseArticle(await fetchText(url), url, debug);
       if (a.premium) { console.log(`[news] 유료 기사 건너뜀: ${url}`); continue; }
       let note = null;
       if (!a.paras.length) { note = "본문을 가져오지 못해 요약만 표시합니다"; if (a.desc) a.paras = [a.desc]; else continue; }
-      const titleKo = (await toKorean(a.title)) || a.title;
-      const keyPointsKo = [];
-      for (const k of a.keyPoints) keyPointsKo.push((await toKorean(k)) || k);
-      const bodyKo = [];
-      for (const p of a.paras) bodyKo.push((await toKorean(p)) || p);
-      articles.push({ url, title: a.title, titleKo, image: a.image, published: a.published, keyPointsKo, bodyKo, note });
-      console.log(`[news] 완료: ${a.title} (핵심 ${keyPointsKo.length} · 문단 ${bodyKo.length})`);
+      parsed.push({ url, a, note });
     } catch (err) {
       console.warn(`[news] 기사 실패 ${url}: ${err.message}`);
-      articles.push({ url, title: url, titleKo: null, image: null, published: null, keyPointsKo: [], bodyKo: [], note: `기사를 가져오지 못했습니다 (${err.message})` });
+      failed.push({ url, title: url, titleKo: null, image: null, published: null, keyPointsKo: [], bodyKo: [], note: `기사를 가져오지 못했습니다 (${err.message})` });
     }
   }
+  let ko = new Map();
+  if (claudeReady()) {
+    const items = [];
+    parsed.forEach(({ a }, i) => {
+      items.push({ id: `${i}:t`, kind: "title", text: a.title });
+      a.keyPoints.forEach((t, j) => items.push({ id: `${i}:k${j}`, kind: "point", text: t }));
+      a.paras.forEach((t, j) => items.push({ id: `${i}:p${j}`, kind: "para", text: t }));
+    });
+    ko = await translateWithClaude(items);
+    console.log(`[news] Claude 번역 ${ko.size}/${items.length}개`);
+  } else {
+    console.warn("[news] ANTHROPIC_API_KEY 도 CLAUDE_CODE_OAUTH_TOKEN 도 없어 무료 번역기로 번역합니다");
+  }
+  const tr = async (id, text) => ko.get(id) || (await toKorean(text)) || text;
+  const articles = [];
+  for (const [i, { url, a, note }] of parsed.entries()) {
+    const titleKo = await tr(`${i}:t`, a.title);
+    const keyPointsKo = [];
+    for (const [j, k] of a.keyPoints.entries()) keyPointsKo.push(await tr(`${i}:k${j}`, k));
+    const bodyKo = [];
+    for (const [j, p] of a.paras.entries()) bodyKo.push(await tr(`${i}:p${j}`, p));
+    articles.push({ url, title: a.title, titleKo, image: a.image, published: a.published, keyPointsKo, bodyKo, note });
+    console.log(`[news] 완료: ${a.title} (핵심 ${keyPointsKo.length} · 문단 ${bodyKo.length})`);
+  }
+  articles.push(...failed);
   const out = { updated: new Date().toISOString(), source: "CNBC World", home: HOME, maxParas: MAX_PARAS, articles };
   await mkdir(OUT_DIR, { recursive: true });
   await writeFile(path.join(OUT_DIR, "news.json"), JSON.stringify(out, null, 1));
