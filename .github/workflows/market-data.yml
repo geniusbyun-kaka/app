@@ -2,14 +2,30 @@ name: Market data snapshot
 
 # 10분마다 나스닥 선물 · 원달러 시세와 일봉 히스토리를 받아 `data` 브랜치에 저장합니다.
 # 앱(invest/index.html)은 raw.githubusercontent.com 의 `data` 브랜치 파일을 읽습니다.
-# 예약 실행은 저장소의 기본 브랜치에 있는 워크플로만 동작합니다.
+#
+# GitHub 는 10분 간격 예약(cron)을 부하가 많을 때 건너뛰어, 실제로는 몇 시간에 한 번만
+# 도는 날이 많았습니다(2026-12-11 확인: 실행 간격 6~10시간). 그래서 한 번 실행되면
+# 작업 안에서 10분마다 6번(약 50분) 받아 올리고, 끝날 때 자기 자신을 workflow_dispatch 로
+# 다시 실행해 이어 갑니다. cron 은 이어짐이 끊겼을 때 다시 살리는 역할만 합니다.
+# concurrency 로 한 번에 하나만 돌고, 대기 중인 실행은 하나만 남으므로 중복으로 늘지 않습니다.
+# 이어 가기를 멈추려면 Actions 에서 이 워크플로를 Disable 하면 됩니다.
+# 공개 저장소라 Actions 사용 시간은 무료입니다.
 on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      rounds:
+        description: "이번 실행에서 받을 횟수 (10분 간격)"
+        default: "6"
+      chain:
+        description: "끝나면 다음 실행을 이어서 시작"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: market-data
@@ -18,7 +34,7 @@ concurrency:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
 
@@ -26,17 +42,39 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Fetch quotes and history
-        run: node scripts/fetch-market-data.mjs out
-
-      - name: Publish to data branch
+      - name: Fetch and publish every 10 minutes
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ROUNDS: ${{ inputs.rounds || '6' }}
         run: |
-          cd out
-          git init -q -b data
-          git config user.name "market-data-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add .
-          git commit -q -m "Market data snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+          git config --global user.name "market-data-bot"
+          git config --global user.email "actions@users.noreply.github.com"
+          ok=0
+          for i in $(seq 1 "$ROUNDS"); do
+            start=$(date +%s)
+            rm -rf out
+            if node scripts/fetch-market-data.mjs out; then
+              (
+                cd out
+                git init -q -b data
+                git add .
+                git commit -q -m "Market data snapshot $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+                git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+              ) && ok=$((ok+1)) || echo "::warning::round $i publish failed"
+            else
+              echo "::warning::round $i fetch failed"
+            fi
+            if [ "$i" -lt "$ROUNDS" ]; then
+              wait=$(( 600 - ($(date +%s) - start) ))
+              [ "$wait" -gt 0 ] && sleep "$wait"
+            fi
+          done
+          echo "published $ok of $ROUNDS rounds"
+          [ "$ok" -gt 0 ]
+
+      - name: Start the next run
+        # 취소했을 때는 이어 가지 않음. 받기가 실패해도 다음 실행은 시작.
+        if: (success() || failure()) && (github.event_name != 'workflow_dispatch' || inputs.chain)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run market-data.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
