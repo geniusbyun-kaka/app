@@ -1515,8 +1515,12 @@ function initAuth() {
   $("#auth-modal").addEventListener("click", async (e) => {
     if (e.target === e.currentTarget) return closeAuth();
     if (e.target.closest("#auth-logout")) {
+      // 계정에 저장된 나의 포트폴리오 기록은 이 기기에서 지운다 (같은 기기에서 다른 계정이 로그인해도 보이거나 옮겨 가지 않게).
+      // 계정 저장 칸(favorites)이 없는 환경이면 이 기기가 유일한 사본이라 남겨 둔다.
+      const pfInCloud = !!(auth.profile && "favorites" in auth.profile);
       const error = await authCall(() => sb.auth.signOut());
       if (error) { setAuthMsg(authErrText(error), true); renderAuth(); }
+      else if (pfInCloud) try { localStorage.removeItem("md:myPf"); } catch {}
     }
     if (auth.busy) return;
     if (e.target.closest("#auth-del")) { auth.delAsk = true; setAuthMsg(""); renderAuth(); }
@@ -4897,6 +4901,9 @@ function applyCloudFavs() {
   // 배당 대시보드 보유 종목: 계정에 있으면 내려받고, 없는데 이 기기에 있으면 올린다
   if (cf?.divi && Array.isArray(cf.divi.list)) { cacheSet("md:diviList", cf.divi.list); cacheSet("md:diviQty", cf.divi.qty || {}); }
   else if (Array.isArray(cacheGet("md:diviList"))) saveCloudFavs();
+  // 나의 포트폴리오 기록(보유 종목·주식 수·현금성 자산)도 같은 방식: 계정에 있으면 내려받고, 없는데 이 기기에 있으면 올린다
+  if (cf?.myPf && Array.isArray(cf.myPf.holdings)) cacheSet("md:myPf", { cash: Number(cf.myPf.cash) || 0, holdings: cf.myPf.holdings });
+  else if (cacheGet("md:myPf")) saveCloudFavs();
   if (!$("#max-page").hidden && $("#max-body").dataset.screen === "divi") renderDiviScreen(cacheGet("md:diviMode") || "my");
   updateFavButtons();
   if (!$("#panel-my").hidden) renderMyPage();
@@ -4904,9 +4911,9 @@ function applyCloudFavs() {
 }
 function saveCloudFavs() {
   if (!sb || !auth.user || !favSynced) return; // 클라우드 값을 아직 못 받았으면 덮어쓰지 않는다
-  // 배당 대시보드 보유 종목도 같은 칸에 함께 저장한다 (열 추가 없이 PC·모바일 동기화)
-  const dl = cacheGet("md:diviList");
-  const favorites = { stocks: favStocks(), gurus: favGurus(), ...(Array.isArray(dl) ? { divi: { list: dl, qty: diviQty() } } : {}) };
+  // 배당 대시보드 보유 종목과 나의 포트폴리오 기록도 같은 칸에 함께 저장한다 (열 추가 없이 PC·모바일 동기화)
+  const dl = cacheGet("md:diviList"), pf = cacheGet("md:myPf");
+  const favorites = { stocks: favStocks(), gurus: favGurus(), ...(Array.isArray(dl) ? { divi: { list: dl, qty: diviQty() } } : {}), ...(pf ? { myPf: pf } : {}) };
   sb.from("profiles").update({ favorites }).eq("id", auth.user.id)
     .then(({ error }) => { if (error) console.warn(`관심 목록을 계정에 저장하지 못했습니다 (Supabase 에서 supabase/schema.sql 최신본을 실행했는지 확인): ${error.message}`); });
 }
@@ -5128,7 +5135,8 @@ function freshGuruCardHtml(fresh) {
   return `<div class="card fresh-card"><div class="card-head"><h3>🔔 관심 레전드 새 소식</h3><span class="small faint">최근 ${GURU_FRESH_DAYS}일 매수·매도</span></div>
     ${fresh.map((x) => `<div class="fresh-item"><span class="d">${escHtml(x.date.slice(5))}</span><span class="fresh-badge">NEW</span><span style="min-width:0">${x.html}${x.url ? ` · <a href="${escHtml(x.url)}" target="_blank" rel="noopener">보기</a>` : ""}</span></div>`).join("")}</div>`;
 }
-// ── 나의 포트폴리오 기록: 실제 보유 종목·주식 수·현금성 자산을 이 브라우저에 저장 ──
+// ── 나의 포트폴리오 기록: 실제 보유 종목·주식 수·현금성 자산 ──
+// 이 기기(md:myPf)에 저장하고, 로그인 계정이 있으면 profiles.favorites.myPf 에도 저장해 다른 기기에서 로그인해도 그대로 보인다 (2026-12-11)
 // Max 라운지 "버핏식 매월 월급 관리 방식"의 버크셔 비교하기가 이 기록을 읽는다.
 const myPf = () => cacheGet("md:myPf") || { cash: 0, holdings: [] };
 const myPfRowHtml = (h = { sym: "", sh: "" }) => `<div class="cmp-row mypf-row" style="margin-top:8px">
@@ -5139,7 +5147,7 @@ const myPfRowHtml = (h = { sym: "", sh: "" }) => `<div class="cmp-row mypf-row" 
 function myPfCardHtml() {
   const pf = myPf();
   return `<div class="card" id="mypf-card">
-    <div class="card-head"><h3>나의 포트폴리오 기록하기</h3><span class="small faint">이 브라우저에 저장</span></div>
+    <div class="card-head"><h3>나의 포트폴리오 기록하기</h3><span class="small faint">${sb && auth.user && auth.profile && "favorites" in auth.profile ? "계정에 저장 · PC·모바일 동기화" : "이 브라우저에 저장"}</span></div>
     <p class="desc">지금 실제로 들고 있는 <strong>종목과 주식 수</strong>, 그리고 <strong>현금성 자산</strong>(증권 예수금 · 예금 · 단기 자금)을 적어 두세요. 평가액은 종목 스냅샷의 현재가로 자동 계산되니 <strong>주식 수만 관리하면 됩니다</strong>. Max 라운지의 <strong>버핏식 매월 월급 관리 방식</strong> 화면에서 "나의 포트폴리오와 버크셔 비교하기"가 이 기록을 사용합니다.</p>
     <div id="mypf-rows">${(pf.holdings.length ? pf.holdings : [{ sym: "", sh: "" }]).map(myPfRowHtml).join("")}</div>
     <div class="form-actions"><button class="btn" type="button" id="mypf-add">+ 종목 추가</button></div>
@@ -5157,6 +5165,7 @@ function saveMyPf() {
   })).filter((h) => h.sym && h.sh > 0);
   const cash = numVal("#mypf-cash");
   cacheSet("md:myPf", { cash, holdings });
+  saveCloudFavs();
   const st = $("#mypf-status");
   if (st) st.textContent = `저장됨 · ${holdings.length}종목${cash ? ` + 현금 ${bhWon(cash)}` : ""}`;
 }
