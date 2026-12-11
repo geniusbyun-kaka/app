@@ -100,6 +100,10 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .strip-item .v{color:var(--ink);font-weight:600}
 .strip-item .d{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
 .strip-item .d.up{color:var(--up)}.strip-item .d.down{color:var(--down)}
+/* 시세가 1시간 넘게 안 바뀌면 값이 흐려지고 오른쪽에 '몇 시 기준' 표시 (2026-12-11) */
+.strip.stale .strip-item .v,.strip.stale .strip-item .d{opacity:.55}
+.strip-stale{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#B07F00;background:color-mix(in srgb,#D9A400 14%,transparent);border-radius:999px;padding:2px 9px}
+.strip-stale[hidden]{display:none}
 .chg{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:14px;font-weight:600;padding:3px 9px;border-radius:999px;margin-top:8px;font-variant-numeric:tabular-nums}
 .chg.up{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent)}
 .chg.down{color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent)}
@@ -314,6 +318,18 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 .fav-btn.on{color:#DA9E00;border-color:color-mix(in srgb,#DA9E00 50%,var(--line));background:color-mix(in srgb,#DA9E00 8%,var(--surface))}
 .fav-btn.sm{padding:2px 8px;font-size:14px}
 .my-news-item{display:block;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+/* My Page 받은 알림 · 데이터 업데이트 시각 (2026-12-11) */
+.my-alert{padding:9px 0;border-bottom:1px dashed var(--line-2)}
+.my-alert:last-child{border-bottom:0}
+.my-alert .t{font-size:14px;font-weight:600;color:var(--ink);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.my-alert .t .when{font-size:11.5px;font-weight:500;color:var(--ink-3)}
+.my-alert .b{font-size:12.5px;color:var(--ink-2);white-space:pre-line;margin-top:3px;line-height:1.55;font-family:var(--mono)}
+.ds-row{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line-2);font-size:13.5px}
+.ds-row:last-child{border-bottom:0}
+.ds-row .nm{flex:1;min-width:0;color:var(--ink)}
+.ds-row .sc{font-size:11.5px;color:var(--ink-3)}
+.ds-row .at{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);white-space:nowrap;text-align:right}
+.ds-row.late .at{color:#B07F00;font-weight:600}
 .my-news-item:last-child{border-bottom:0}
 .my-news-item .t{font-size:14px;line-height:1.5}
 .my-news-item .t a{color:var(--ink);text-decoration:none;font-weight:600}
@@ -421,6 +437,15 @@ html.gated,html.gated body{overflow:hidden}
 .gate-input.code{font-family:var(--mono);letter-spacing:.25em;text-align:center}
 .gate-input.code::placeholder{font-family:var(--font);letter-spacing:normal}
 .gate-note{margin:0;font-size:13px;line-height:1.55;color:var(--gate-ink-2)}
+/* 로그인 없이 둘러보기 (2026-12-11): 첫 화면에서 소개·뉴스만 먼저 볼 수 있게 */
+.gate-intro{margin:0 0 4px;font-size:15px;line-height:1.65;color:var(--gate-ink-2)}
+.gate-intro b{color:var(--gate-ink)}
+.gate-guest{background:none;border:1px solid var(--gate-field-line);color:var(--gate-ink);height:52px;border-radius:26px;font-size:16px;font-weight:600;font-family:inherit;width:100%}
+.gate-guest:hover{border-color:var(--gate-ink-2)}
+.guest-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:14px;line-height:1.55;color:var(--ink-2)}
+.guest-bar[hidden]{display:none}
+.guest-bar span{flex:1;min-width:200px}
+html.guest .tab[data-tab]:not([data-tab="intro"]):not([data-tab="news"]),html.guest .bottom-nav [data-bn]:not([data-bn="intro"]):not([data-bn="news"]){opacity:.5}
 /* 카카오 로그인: 카카오 디자인 가이드 색 (노랑 #FEE500 · 검정 라벨) */
 .gate-or{display:flex;align-items:center;gap:12px;color:var(--gate-ink-2);font-size:13px}
 .gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--gate-field-line)}
@@ -675,7 +700,8 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-3);line-height:1.6}
 </div>
 <script>
 // 저장된 로그인이 없으면 첫 화면을 바로 덮어 둠 (메인 화면이 잠깐 비치지 않게)
-try { if (localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token")) document.getElementById("gate").hidden = true; else document.documentElement.classList.add("gated"); } catch (e) { document.documentElement.classList.add("gated"); }
+// 로그인 없이 둘러보기를 고른 기기(md:guest)도 첫 화면을 덮지 않는다
+try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (tk || localStorage.getItem("md:guest") === "1") document.getElementById("gate").hidden = true; else document.documentElement.classList.add("gated"); if (!tk && localStorage.getItem("md:guest") === "1") document.documentElement.classList.add("guest"); } catch (e) { document.documentElement.classList.add("gated"); }
 </script>
 <div class="wrap">
   <header class="top">
@@ -705,10 +731,12 @@ try { if (localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token")) document.g
   </header>
 
   <div id="notice" class="notice" hidden></div>
+  <div class="guest-bar" id="guest-bar" hidden><span>로그인 없이 둘러보는 중입니다. 지금은 <b>홈</b>과 <b>뉴스</b>만 볼 수 있어요. 레전드 포트폴리오·매수 가격·알림은 무료 가입 후 이용할 수 있습니다.</span><button class="btn primary" type="button" id="guest-login">로그인 · 무료 가입</button></div>
 
   <div class="strip" id="strip">
     <span class="strip-item" id="strip-nq"><span class="k">나스닥 선물</span><span class="v num">–</span></span>
     <span class="strip-item" id="strip-fx"><span class="k">USD/KRW</span><span class="v num">–</span></span>
+    <span class="strip-stale" id="strip-stale" hidden></span>
   </div>
 
   <!-- 기본 탭 5개 + 더보기. 더보기를 누르면 아래 줄에 나머지 탭이 펼쳐진다 -->
@@ -1233,11 +1261,30 @@ function setAuthMsg(text, error) { auth.msg = text || ""; auth.msgError = !!erro
 // 프로필을 못 읽으면(테이블 없음 등) 막지 않는다.
 const userName = () => auth.profile?.display_name || auth.user?.user_metadata?.display_name || "";
 const needName = () => !!(auth.user && auth.profile && !userName());
+// ── 로그인 없이 둘러보기 (2026-12-11) ──
+// 첫 화면에서 '로그인 없이 둘러보기'를 누르면 이 기기에 md:guest 를 기억하고 홈(소개)·뉴스 탭만 연다.
+// 다른 탭·My Page·라운지·요금제를 누르면 그때 로그인 화면을 띄우고(auth.gateAsk), '둘러보기로 돌아가기'로 닫을 수 있다.
+// 로그인하면 md:guest 를 지워, 나중에 로그아웃하면 다시 처음 로그인 화면이 보인다.
+const GUEST_TABS = ["intro", "news"];
+const AUTH_TOKEN_KEY = "sb-hzzmzpsjuovijtananmf-auth-token";
+function guestOn() { try { return localStorage.getItem("md:guest") === "1" && !localStorage.getItem(AUTH_TOKEN_KEY); } catch { return false; } }
+const isGuest = () => !!sb && !auth.user && guestOn();
+function askLogin() { auth.gateAsk = true; updateGate(); }
+function startGuest() {
+  try { localStorage.setItem("md:guest", "1"); } catch {}
+  auth.gateAsk = false; setAuthMsg(""); auth.step = "email";
+  updateGate();
+  if (!GUEST_TABS.includes(state.curTab)) selectTab("intro");
+  window.scrollTo({ top: 0 });
+}
 function updateGate() {
-  const show = !!sb && (!auth.user || needName());
+  if (auth.user) { auth.gateAsk = false; try { localStorage.removeItem("md:guest"); } catch {} }
+  const show = !!sb && ((!auth.user && (!guestOn() || auth.gateAsk)) || needName());
   const g = $("#gate"), was = !g.hidden;
   g.hidden = !show;
   document.documentElement.classList.toggle("gated", show);
+  document.documentElement.classList.toggle("guest", isGuest());
+  $("#guest-bar").hidden = !isGuest();
   if (show) { renderGate(); if (!was) $("#gate input")?.focus(); }
 }
 function renderGate() {
@@ -1284,7 +1331,11 @@ function renderGate() {
       <div class="gate-links"><button type="button" id="gate-resend" ${dis}>메일 다시 받기</button><button type="button" id="gate-back" ${dis}>다른 이메일로</button></div>`;
     return;
   }
+  const guestBack = auth.gateAsk && guestOn();
   $("#gate-body").innerHTML = `
+    ${guestBack
+      ? `<p class="gate-intro">이 기능은 <b>무료 가입</b> 후 이용할 수 있어요.<br>이메일만 있으면 30초면 끝납니다.</p>`
+      : `<p class="gate-intro"><b>버핏·애크먼 같은 투자 레전드가 산 가격</b>과 지금 주가를 비교해<br>매수 타이밍을 알려 드리는 앱입니다.</p>`}
     <p class="gate-label">로그인 또는 계정 만들기</p>
     <form id="gate-email-form" style="display:grid;gap:14px">
       <input class="gate-input" id="gate-email" type="email" inputmode="email" autocomplete="email" required placeholder="example@gmail.com" aria-label="이메일" value="${escHtml(auth.email)}" ${dis}>
@@ -1298,6 +1349,7 @@ function renderGate() {
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.75 3 2.5 6.36 2.5 10.5c0 2.64 1.73 4.96 4.35 6.3l-.9 3.37c-.08.3.26.54.52.37l3.97-2.64c.5.06 1.02.1 1.56.1 5.25 0 9.5-3.36 9.5-7.5S17.25 3 12 3Z"/></svg>
       카카오로 계속하기
     </button>
+    <button class="gate-guest" type="button" id="gate-guest" ${dis}>${guestBack ? "둘러보기로 돌아가기" : "로그인 없이 둘러보기"}</button>
     <div class="gate-links"><button type="button" id="gate-pw-open" ${dis}>비밀번호로 로그인</button></div>`;
 }
 // 카카오 OAuth: Supabase 의 카카오 공급자를 쓴다. 성공하면 카카오 동의 화면으로 이동했다가
@@ -1314,7 +1366,7 @@ async function signInKakao() {
 }
 function openAuth() {
   if (!sb) return alert("로그인 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
-  if (!auth.user) return updateGate();
+  if (!auth.user) return askLogin();
   setAuthMsg(""); $("#auth-modal").hidden = false; document.body.style.overflow = "hidden"; renderAuth();
 }
 function closeAuth() { auth.delAsk = false; $("#auth-modal").hidden = true; document.body.style.overflow = ""; }
@@ -1437,6 +1489,7 @@ function initAuth() {
   });
   $("#gate").addEventListener("click", (e) => {
     if (auth.busy) return;
+    if (e.target.closest("#gate-guest")) return startGuest();
     if (e.target.closest("#gate-pw-open")) { auth.step = "pw"; setAuthMsg(""); renderGate(); return $("#gate-pw-email")?.focus(); }
     if (e.target.closest("#gate-back")) { auth.step = "email"; setAuthMsg(""); renderGate(); return $("#gate-email")?.focus(); }
     if (e.target.closest("#gate-resend")) return sendAuthCode();
@@ -1529,8 +1582,20 @@ function renderQuotes() {
   const nq = q["NQ=F"], fx = q["KRW=X"];
   const strip = (el, q, unit) => { if (!q) return; const dir = q.change > 0 ? "up" : q.change < 0 ? "down" : ""; el.innerHTML = `<span class="k">${el.id === "strip-nq" ? "나스닥 선물" : "USD/KRW"}</span><span class="v num">${fmt.n(q.price)}${unit}</span><span class="d ${dir}">${dir === "up" ? "▲" : dir === "down" ? "▼" : ""}${fmt.n(Math.abs(q.change ?? 0))} (${fmt.signed(q.changePercent)}%)</span>`; };
   strip($("#strip-nq"), nq, ""); strip($("#strip-fx"), fx, "원");
+  markStripStale();
   if (!$("#panel-crypto").hidden) { renderCoinTiles(); renderKimchi(); }
 }
+// 시세 스냅샷이 1시간 넘게 그대로면 맨 위 시세 줄에 '몇 시 기준'을 붙여, 멈춘 값을 지금 값으로 오해하지 않게 한다.
+// (GitHub 10분 예약이 몇 시간씩 건너뛰는 일이 있어 2026-12-11 추가. 1분마다 다시 확인)
+const STRIP_STALE_MS = 60 * 60e3;
+function markStripStale() {
+  const el = $("#strip-stale"), at = state.latest?.updated;
+  const stale = !!at && Date.now() - new Date(at) > STRIP_STALE_MS;
+  $("#strip").classList.toggle("stale", stale);
+  el.hidden = !stale;
+  if (stale) { el.textContent = `${fmt.time(at)} 기준 · 1시간 넘게 갱신 안 됨`; el.title = `마지막 시세 ${fmt.ago(at)}`; }
+}
+setInterval(markStripStale, 60e3);
 // ───────────────────────── Chart.js 공통 ─────────────────────────
 const crosshair = {
   id: "crosshair",
@@ -2212,7 +2277,7 @@ updateLoungeBtn();
 // focus: 잠긴 기능에서 열면 { need: "pro", feat: "기능 이름", key: "prices" } → 그 요금제를 강조하고, 고르면 그 기능으로 바로 간다.
 // 이벤트 리스너에 그대로 물려 있으면 Event 가 들어오므로 need 가 있을 때만 쓴다
 let planFocus = null;
-function openGuruModal(focus) { planFocus = focus && focus.need ? focus : null; $("#gu-modal").hidden = false; document.body.style.overflow = "hidden"; renderPlanMenu(); $("#gu-modal").scrollTop = 0; }
+function openGuruModal(focus) { if (isGuest()) return askLogin(); planFocus = focus && focus.need ? focus : null; $("#gu-modal").hidden = false; document.body.style.overflow = "hidden"; renderPlanMenu(); $("#gu-modal").scrollTop = 0; }
 function closeGuruModal() { $("#gu-modal").hidden = true; document.body.style.overflow = $("#max-page").hidden ? "" : "hidden"; }
 const lockedFocus = (btn) => ({ need: featPlan(btn.dataset.maxfeat), key: btn.dataset.maxfeat, feat: btn.querySelector(".t")?.textContent || "" });
 const won = (n) => n.toLocaleString("ko-KR") + "원";
@@ -2340,7 +2405,7 @@ function maxShow(k, fromPop) {
   fn();
   if (!fromPop) maxPush(k);
 }
-function openMaxPage(fromPop) { $("#max-page").hidden = false; document.body.style.overflow = "hidden"; renderMaxHome(); $("#max-page").scrollTop = 0; if (!fromPop) maxPush("home"); }
+function openMaxPage(fromPop) { if (isGuest()) return askLogin(); $("#max-page").hidden = false; document.body.style.overflow = "hidden"; renderMaxHome(); $("#max-page").scrollTop = 0; if (!fromPop) maxPush("home"); }
 function closeMaxPage() { restoreGuruPanel(); $("#max-page").hidden = true; document.body.style.overflow = ""; }
 // 휴대폰 알림을 눌러 들어오면 (sw.js 가 ?go=prices 또는 ?go=alerts 로 앱을 연다) 라운지의 그 화면으로 바로 간다 (2026-12-10).
 // prices: 레전드 픽 매수 가격 따라가기 맨 위 · alerts: 같은 화면의 원하는 매입 가격 알림 카드.
@@ -2587,12 +2652,23 @@ const RECO_MIN_BUY = 10e6; // 추천 종목은 대가 한 명당 이번 분기 �
 const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", loeb: "러브", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글" };
 // 13F 밖 매매 소식: filings 브랜치의 events.json (SEC Form 4 · 13D/G 자동 수집) + guru-news.json (수기 등록)
 let guruEventsPromise = null;
+// 같은 Form 4 가 공동 제출자(예: 퍼싱스퀘어 두 법인) CIK 마다 한 번씩 잡혀 같은 매매가 두 줄로 나오던 문제 (2026-12-11).
+// 공시 번호(주소 끝)·레전드·종목·방향·주식 수·날짜가 같으면 한 줄만 남긴다.
+function dedupeGuruEvents(list) {
+  const seen = new Set();
+  return list.filter((e) => {
+    const acc = String(e.url || "").split("/").filter(Boolean).pop() || "";
+    const k = [e.guru, acc, e.ticker, e.side, e.shares, e.from, e.to].join("|");
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+}
 function ensureGuruEvents() {
   if (!guruEventsPromise) guruEventsPromise = Promise.allSettled([
     fetch(`${FILINGS_BASE}events.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { events: [] })),
     fetch(`guru-news.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { items: [] })),
   ]).then(([a, m]) => ({
-    auto: (a.status === "fulfilled" && a.value.events) || [],
+    auto: dedupeGuruEvents((a.status === "fulfilled" && a.value.events) || []),
     manual: (m.status === "fulfilled" && m.value.items) || [],
   }));
   return guruEventsPromise;
@@ -4028,6 +4104,7 @@ $("#sub-open").addEventListener("click", openGuruModal);
 $("#lounge-open").addEventListener("click", () => openMaxPage());
 $("#upg-open").addEventListener("click", () => openGuruModal());
 $("#login").addEventListener("click", openAuth);
+$("#guest-login").addEventListener("click", askLogin);
 $("#gu-close").addEventListener("click", closeGuruModal);
 $("#gu-modal").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) return closeGuruModal();
@@ -4081,6 +4158,11 @@ function gotoStock(sym) {
   ensureStockIndex().then(() => selectStock(sym)).then(() => { $("#stock-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }); }).catch(() => {});
 }
 function selectTab(name, fromPop) {
+  // 둘러보기 중에는 홈·뉴스만. 다른 탭을 누르면 로그인 화면을 띄우고 지금 화면에 머문다 (처음 열 때는 홈으로)
+  if (isGuest() && !GUEST_TABS.includes(name)) {
+    if (state.curTab && GUEST_TABS.includes(state.curTab)) { askLogin(); if (fromPop) { try { history.replaceState({ tab: state.curTab }, "", "#" + state.curTab); } catch {} } return; }
+    name = "intro";
+  }
   $$(".tab[data-tab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
   $$("#bottom-nav [data-bn]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.bn === name)));
   if (EXTRA_TABS.includes(name) && $("#tabs-extra").hidden) toggleMoreTabs(true);
@@ -4977,12 +5059,12 @@ async function myNewsHtml(stocks, guruObjs) {
         ...evs.manual.filter((e) => String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name)).map((e) => ({ date: e.date, url: e.url, html: `${e.ticker ? `<strong>${escHtml(String(e.ticker))}</strong> ` : ""}${escHtml(e.title || "")}` })),
       ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
       return `<div class="my-news-group"><div class="hd"><span class="nm" style="font-weight:700;color:var(--ink);font-size:14px">${g.name}</span><span class="nm">${g.org} · 포트폴리오 매수·매도 소식</span></div>
-        ${rows.length ? rows.map((r) => `<div class="my-news-item"><div class="t">${r.html}</div><div class="src">${String(r.date).slice(0, 10)}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</div></div>`).join("") : `<div class="my-news-item"><div class="src">최근 수집된 공시가 없습니다 (SEC Form 4 · 13D/G · 매주 월요일 갱신)</div></div>`}
+        ${rows.length ? rows.map((r) => `<div class="my-news-item"><div class="t">${r.html}</div><div class="src">${String(r.date).slice(0, 10)}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</div></div>`).join("") : `<div class="my-news-item"><div class="src">최근 수집된 공시가 없습니다 (SEC Form 4 · 13D/G · 매일 아침 갱신)</div></div>`}
       </div>`;
     });
     parts.push(`<div class="eyebrow" style="margin-top:${stocks.length ? "14px" : "0"}">관심 레전드 매수·매도 공시</div>${groups.join("")}`);
   }
-  parts.push(`<p class="small faint" style="margin-top:10px">종목 뉴스는 하루 4회(한국시간 0시·6시·12시·18시) 수집되고, 레전드 공시(SEC Form 4 · 13D/G)는 매주 월요일 갱신됩니다.</p>`);
+  parts.push(`<p class="small faint" style="margin-top:10px">종목 뉴스는 하루 4회(한국시간 0시·6시·12시·18시) 수집되고, 레전드 공시(SEC Form 4 · 13D/G)는 매일 아침 갱신됩니다.</p>`);
   return parts.join("");
 }
 // ── 관심 레전드 새 소식: 최근 7일 안의 매수·매도 이벤트(SEC 자동 수집 + 뉴스 등록)가 있으면
@@ -5082,6 +5164,37 @@ function saveMyPf() {
   const st = $("#mypf-status");
   if (st) st.textContent = `저장됨 · ${holdings.length}종목${cash ? ` + 현금 ${bhWon(cash)}` : ""}`;
 }
+// ── My Page: 받은 알림 기록 · 데이터 업데이트 시각 (2026-12-11) ──
+// 받은 알림: push-alerts 워크플로가 실제로 보낸 매수 추천·매입 가격 알림을 Supabase push_log 에 남긴 것 (본인 것만, 최근 30건).
+// 데이터 업데이트 시각: status-data 워크플로가 모든 데이터의 마지막 갱신 시각을 모은 status 브랜치의 status.json.
+const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/status/status.json`;
+function myExtraCardsHtml() {
+  return `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 알림</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card" id="my-status"><div class="card-head"><h3>데이터 업데이트 시각</h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>`;
+}
+async function myAlertsHtml() {
+  if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
+  const { data, error } = await sb.from("push_log").select("kind,title,body,url,sent_at").order("sent_at", { ascending: false }).limit(30);
+  if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
+  if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달을 알려 드립니다.</div>`;
+  return data.map((a) => `<div class="my-alert"><div class="t">${a.kind === "price" ? "🎯" : "★"} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>${a.body ? `<div class="b">${escHtml(a.body)}</div>` : ""}</div>`).join("");
+}
+async function loadDataStatus() {
+  const r = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+function dataStatusHtml(st) {
+  const rows = (st.datasets || []).map((d) => `<div class="ds-row${d.late ? " late" : ""}"><span class="nm">${escHtml(d.name)}<br><span class="sc">${escHtml(d.schedule || "")}</span></span><span class="at">${d.updated ? `${fmt.time(d.updated)}<br>${fmt.ago(d.updated)}` : "기록 없음"}${d.late ? "<br>늦어지는 중" : ""}</span></div>`);
+  return rows.join("") || `<div class="empty">아직 기록이 없습니다.</div>`;
+}
+async function fillMyExtras(alive) {
+  const [alertsHtml, st] = await Promise.all([myAlertsHtml().catch(() => `<div class="empty">알림 기록을 불러오지 못했습니다.</div>`), loadDataStatus().catch(() => null)]);
+  if (!alive()) return;
+  if ($("#my-alerts-body")) $("#my-alerts-body").innerHTML = alertsHtml;
+  if ($("#my-status-body")) $("#my-status-body").innerHTML = st ? dataStatusHtml(st) : `<div class="empty">데이터 상태 파일이 아직 없습니다. 다음 데이터 갱신부터 표시됩니다.</div>`;
+  if (st && $("#my-status-when")) $("#my-status-when").textContent = `${fmt.ago(st.updated)} 확인`;
+}
 async function renderMyPage() {
   const p = $("#panel-my");
   const seq = (state.mySeq = (state.mySeq || 0) + 1);
@@ -5092,8 +5205,9 @@ async function renderMyPage() {
     <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆</strong>를 누르면 관심 종목으로, 레전드 포트폴리오 탭이나 레전드 화면에서 <strong>☆</strong>를 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
   if (!stocks.length && !gurus.length) {
     p.innerHTML = head + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
-      <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + myPfCardHtml();
+      <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + myPfCardHtml() + myExtraCardsHtml();
     initCommaInputs(p);
+    fillMyExtras(alive);
     return;
   }
   p.innerHTML = [
@@ -5103,8 +5217,10 @@ async function renderMyPage() {
     guruObjs.map((g) => `<div class="card" id="my-guru-${g.id}"><div class="card-head"><h3>${guruTitle(g)}</h3></div><div class="empty">13F 데이터를 불러오는 중…</div></div>`).join(""),
     `<div class="card"><div class="card-head"><h3>뉴스 및 공시</h3><span class="small faint">하루 4회 갱신</span></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
     myPfCardHtml(),
+    myExtraCardsHtml(),
   ].join("");
   initCommaInputs(p);
+  fillMyExtras(alive);
   // 관심 레전드의 최근 7일 매수·매도 이벤트가 있으면 맨 위에 하이라이트 카드를 띄우고 '본 것'으로 기록
   if (gurus.length) ensureGuruEvents().then((evs) => {
     if (!alive()) return;

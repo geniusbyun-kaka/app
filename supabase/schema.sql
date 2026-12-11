@@ -132,6 +132,32 @@ grant select, insert, delete on public.price_alerts to authenticated;
 -- push-alerts 워크플로가 service_role 키로 읽고 도달 여부(hit, notified_at)를 고침
 grant select, update on public.price_alerts to service_role;
 
+-- ── 받은 알림 기록 ────────────────────────────────────────────────
+-- push-alerts 워크플로가 매수 추천·매입 가격 알림을 실제로 보낸 회원마다 한 줄씩 남깁니다 (2026-12-11).
+-- My Page '받은 알림' 카드가 본인 기록만 최근 순으로 읽습니다. 회원은 읽기만 할 수 있습니다.
+create table if not exists public.push_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('buy', 'price')),
+  title text not null,
+  body text not null default '',
+  url text,
+  trade_date date,
+  sent_at timestamptz not null default now()
+);
+create index if not exists push_log_user_idx on public.push_log (user_id, sent_at desc);
+
+alter table public.push_log enable row level security;
+
+drop policy if exists "read own push log" on public.push_log;
+create policy "read own push log" on public.push_log
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+revoke all on public.push_log from anon, authenticated;
+grant select on public.push_log to authenticated;
+-- push-alerts 워크플로가 service_role 키로 기록을 남김
+grant select, insert on public.push_log to service_role;
+
 -- ── 문의 및 건의사항 ──────────────────────────────────────────────
 -- 문의 탭에서 보낸 글. 회원은 자기 문의만 보고 쓸 수 있고,
 -- 답변(answer)과 상태(status)는 관리자가 대시보드 Table Editor 에서 적습니다.

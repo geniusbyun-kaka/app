@@ -2,6 +2,8 @@ name: CNBC news snapshot
 
 # 하루 4회, 한국시간 0시·6시·12시·18시(15:00·21:00·03:00·09:00 UTC)에 CNBC 월드 메인
 # 상위 3개 기사를 받아 한국어로 번역해 `news` 브랜치에 저장합니다. 앱의 뉴스 탭이 이 파일을 읽습니다.
+# 번역은 간밤 주요 종목과 같이 Claude 로 합니다 (시크릿 ANTHROPIC_API_KEY 또는 CLAUDE_CODE_OAUTH_TOKEN,
+# 둘 다 있으면 API 키 우선). 둘 다 없거나 Claude 가 실패하면 예전 무료 번역기로 번역합니다.
 # GitHub 예약 실행은 몇 분에서 몇 시간까지 늦을 수 있어, 한 번 밀려도 다음 회차가 따라잡습니다.
 on:
   schedule:
@@ -33,14 +35,32 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install Anthropic SDK and Claude Code CLI
+        run: |
+          npm install --no-save --no-audit --no-fund @anthropic-ai/sdk
+          npm install -g --no-audit --no-fund @anthropic-ai/claude-code
+          claude --version
+
+      # 지난 결과: 종목 뉴스 제목 중 지난번과 같은 것은 지난 Claude 번역을 다시 써서 호출을 줄인다
+      - name: Restore previous news (translation cache)
+        run: |
+          git clone -q --depth 1 --branch news "https://github.com/${GITHUB_REPOSITORY}.git" prev 2>/dev/null || mkdir -p prev
+          rm -rf prev/.git
+
       - name: Fetch and translate top stories
         env:
           NEWS_DEBUG: ${{ inputs.debug }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: node scripts/fetch-news.mjs out
 
       # 마이 페이지의 관심 종목 뉴스. 실패해도 헤드라인 뉴스 발행은 막지 않는다.
       - name: Fetch per-ticker stock news (My Page)
         continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          STOCKNEWS_PREV: prev/stock-news.json
         run: node scripts/fetch-stock-news.mjs out
 
       - name: Publish to news branch
