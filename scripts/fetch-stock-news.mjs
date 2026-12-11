@@ -2,17 +2,22 @@
 // 마이 페이지의 '뉴스 및 공시'용 종목별 뉴스 스냅샷.
 // 대가들의 13F 보유 종목(filings 브랜치) + 인기 종목/ETF 목록을 모아
 // Yahoo Finance 검색 API 에서 종목당 최신 기사 2개씩 받아 제목을 한국어로 번역해 저장한다.
+// 제목 번역은 Claude(scripts/claude-translate.mjs)로 하고, 지난번과 같은 제목은 지난 번역을 다시 쓴다.
+// 시크릿이 없거나 Claude 가 실패한 제목만 무료 번역기로 한다.
 // 기존 CNBC 뉴스 워크플로(news-data.yml)에서 하루 4회(한국시간 0시·6시·12시·18시)에 함께 실행된다.
 //
 // 결과물 (출력 폴더 기준):
-//   stock-news.json  { updated, count, items: { TICKER: [{ title, titleKo, url, publisher, published }] } }
+//   stock-news.json  { updated, count, items: { TICKER: [{ title, titleKo, aiKo, url, publisher, published }] } }
+//   aiKo: true 면 Claude 번역 (다음 실행이 같은 제목에 다시 씀)
 //
 // 사용법: node scripts/fetch-stock-news.mjs [출력폴더]
 //   STOCKNEWS_PER=2    종목당 기사 수 (기본 2)
 //   STOCKNEWS_MAX=250  최대 종목 수 (기본 250)
+//   STOCKNEWS_PREV=prev/stock-news.json  지난 결과 (같은 제목의 번역을 다시 쓴다. 없으면 무시)
 
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
+import { claudeReady, translateWithClaude } from "./claude-translate.mjs";
 
 const OUT_DIR = process.argv[2] || "news-out";
 const REPO = process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app";
@@ -127,9 +132,23 @@ async function main() {
     } catch (err) { fail++; console.warn(`[stock-news] ${sym} 실패: ${err.message}`); }
   }
   console.log(`[stock-news] 기사 수집: ${ok}종목 성공 · ${fail}종목 실패. 제목 번역 중…`);
-  for (const sym of Object.keys(items)) {
-    for (const n of items[sym]) n.titleKo = await toKorean(n.title);
+  // 지난번에 Claude 로 번역한 같은 제목은 다시 쓴다 (aiKo 표시가 없는 옛 무료 번역은 새로 번역)
+  const known = new Map();
+  try {
+    const prev = JSON.parse(await readFile(process.env.STOCKNEWS_PREV || path.join("prev", "stock-news.json"), "utf8"));
+    for (const list of Object.values(prev.items || {})) for (const n of list) if (n.aiKo && n.title && n.titleKo) known.set(n.title, n.titleKo);
+  } catch {}
+  const all = Object.values(items).flat();
+  for (const n of all) if (known.has(n.title)) { n.titleKo = known.get(n.title); n.aiKo = true; }
+  const titles = [...new Set(all.filter((n) => !n.titleKo).map((n) => n.title))];
+  console.log(`[stock-news] 제목 ${all.length}개 · 지난 번역 재사용 ${all.length - all.filter((n) => !n.titleKo).length}개 · 새로 번역 ${titles.length}개`);
+  if (titles.length && claudeReady()) {
+    const ko = await translateWithClaude(titles.map((t, i) => ({ id: String(i), kind: "title", text: t })));
+    const byTitle = new Map(titles.map((t, i) => [t, ko.get(String(i))]));
+    for (const n of all) if (!n.titleKo && byTitle.get(n.title)) { n.titleKo = byTitle.get(n.title); n.aiKo = true; }
+    console.log(`[stock-news] Claude 번역 ${ko.size}/${titles.length}개`);
   }
+  for (const n of all) if (!n.titleKo) n.titleKo = await toKorean(n.title);
   const out = { updated: new Date().toISOString(), source: "Yahoo Finance", count: Object.keys(items).length, perTicker: PER, items };
   await mkdir(OUT_DIR, { recursive: true });
   await writeFile(path.join(OUT_DIR, "stock-news.json"), JSON.stringify(out));

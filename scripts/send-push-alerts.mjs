@@ -287,7 +287,15 @@ async function main() {
     return;
   }
 
-  if (strongMsg) for (const s of subs) await send(s, strongMsg);
+  // 받은 알림 기록 (My Page '받은 알림'): 회원 기기로 실제로 보낸 경우에만 회원당 한 줄
+  const logRows = [];
+  const logFor = (uid, kind, msg) => { if (uid) logRows.push({ user_id: uid, kind, title: msg.title, body: msg.body, url: msg.url, trade_date: tradeDate }); };
+
+  if (strongMsg) {
+    const got = new Set();
+    for (const s of subs) if ((await send(s, strongMsg)) && s.user_id) got.add(s.user_id);
+    for (const uid of got) logFor(uid, "buy", strongMsg);
+  }
 
   // 2) 원하는 매입 가격 알림 (회원별, 그 회원의 기기로만)
   let alerts = [];
@@ -301,8 +309,10 @@ async function main() {
     for (const [uid, list] of byUser) {
       const title = `모픽 매입 가격 도달 · ${day} 뉴욕 종가 기준`;
       const body = list.map((h) => `${h.ticker} 종가 ${fmt$(h.cur)} · 목표가 ${fmt$(h.target)} 이하`).join("\n");
+      const msg = { title, body, tag: "mopick-price-alert", url: "./?go=alerts" };
       let ok = false;
-      for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, { title, body, tag: "mopick-price-alert", url: "./?go=alerts" })) || ok;
+      for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, msg)) || ok;
+      if (ok) logFor(uid, "price", msg);
       // 알림 켠 기기로 실제로 보낸 경우에만 notified_at 을 남긴다 (오늘 다시 보내지 않게)
       if (ok) for (const h of list) {
         try { await supabase(`price_alerts?id=eq.${h.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: true, notified_at: new Date().toISOString() }) }); } catch (err) { console.warn(`[push] hit 저장 실패: ${err.message}`); }
@@ -311,6 +321,12 @@ async function main() {
     for (const r of resets) {
       try { await supabase(`price_alerts?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: false }) }); } catch {}
     }
+  }
+  if (logRows.length) {
+    try {
+      await supabase("push_log", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(logRows) });
+      console.log(`[push] 받은 알림 기록 ${logRows.length}건 저장`);
+    } catch (err) { console.warn(`[push] 받은 알림 기록 저장 실패 (Supabase 에 schema.sql 최신본을 실행했는지 확인): ${err.message}`); }
   }
   console.log(`[push] 발송 ${sent}건, 만료 정리 ${dead}건, 실패 ${failed}건`);
 }

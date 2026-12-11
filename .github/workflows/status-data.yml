@@ -1,0 +1,56 @@
+name: Data status
+
+# 데이터마다 마지막 갱신 시각을 status.json 한 파일로 모아 `status` 브랜치에 올립니다.
+# 매일 아침 점검과 앱의 My Page '데이터 업데이트 시각' 카드가 이 파일을 읽습니다.
+# 데이터 워크플로가 끝날 때마다 바로 갱신하고, 혹시 놓치는 경우를 위해 1시간마다도 한 번 돕니다.
+# (GitHub 예약은 몇 시간씩 밀릴 수 있어, 1시간마다 실행은 보조 수단입니다)
+on:
+  workflow_run:
+    workflows:
+      - "Market data snapshot"
+      - "CNBC news snapshot"
+      - "Stock history snapshot"
+      - "Daily US movers"
+      - "Berkshire 13F snapshot"
+      - "Joker picks (Buffett-style KR screen)"
+      - "Strong-buy push alerts"
+    types: [completed]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: data-status
+  cancel-in-progress: true
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Collect last update time of each dataset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/build-status.mjs out
+
+      - name: Publish to status branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b status
+          git config user.name "status-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add .
+          git commit -q -m "Data status $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" status
