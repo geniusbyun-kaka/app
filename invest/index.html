@@ -1335,7 +1335,7 @@ function renderGate() {
   $("#gate-body").innerHTML = `
     ${guestBack
       ? `<p class="gate-intro">이 기능은 <b>무료 가입</b> 후 이용할 수 있어요.<br>이메일만 있으면 30초면 끝납니다.</p>`
-      : `<p class="gate-intro"><b>버핏·애크먼 같은 투자 레전드가 산 가격</b>과 지금 주가를 비교해<br>매수 타이밍을 알려 드리는 앱입니다.</p>`}
+      : ""}
     <p class="gate-label">로그인 또는 계정 만들기</p>
     <form id="gate-email-form" style="display:grid;gap:14px">
       <input class="gate-input" id="gate-email" type="email" inputmode="email" autocomplete="email" required placeholder="example@gmail.com" aria-label="이메일" value="${escHtml(auth.email)}" ${dis}>
