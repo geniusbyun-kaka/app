@@ -150,11 +150,21 @@ async function curPrice(t) {
   return snapIdx.items.find((x) => x.symbol === t)?.price ?? null;
 }
 
+const filingsCache = new Map();
+const loadFilings = (file) => { if (!filingsCache.has(file)) filingsCache.set(file, getJson(`${RAW}/filings/${file}`)); return filingsCache.get(file); };
+let evsCache = null;
+async function loadEvents() {
+  if (!evsCache) evsCache = (async () => {
+    const auto = (await getJson(`${RAW}/filings/events.json`).catch(() => ({ events: [] }))).events || [];
+    let manual = [];
+    try { manual = JSON.parse(await readFile("invest/guru-news.json", "utf8")).items || []; } catch {}
+    return { auto, manual };
+  })();
+  return evsCache;
+}
+
 async function strongPicks() {
-  const auto = (await getJson(`${RAW}/filings/events.json`).catch(() => ({ events: [] }))).events || [];
-  let manual = [];
-  try { manual = JSON.parse(await readFile("invest/guru-news.json", "utf8")).items || []; } catch {}
-  const evs = { auto, manual };
+  const evs = await loadEvents();
   const stockCache = new Map();
   const loadStock = async (t) => {
     if (!stockCache.has(t)) stockCache.set(t, getJson(`${RAW}/stocks/stocks/${t}.json`).then((s) => unpackDaily(s.daily)).catch(() => null));
@@ -163,7 +173,7 @@ async function strongPicks() {
   const best = new Map(); // alias 티커 → 가장 할인 폭이 큰 매수 적정
   for (const g of GURUS) {
     let f;
-    try { f = analyzeFilings(await getJson(`${RAW}/filings/${g.file}`)); } catch (err) { console.warn(`[push] ${g.file} 실패: ${err.message}`); continue; }
+    try { f = analyzeFilings(structuredClone(await loadFilings(g.file))); } catch (err) { console.warn(`[push] ${g.file} 실패: ${err.message}`); continue; }
     const totalValue = f.latest.totalValue || f.latest.holdings.reduce((s, h) => s + h.value, 0);
     for (const h of f.latest.holdings) {
       if (!(h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))) continue;
@@ -217,6 +227,85 @@ async function priceAlertHits(alerts) {
   return { hits, resets };
 }
 
+// ── 관심 종목 레전드 매도 알림 (2026-12-12) ──
+// 회원이 My Page 에 관심 종목(☆)으로 등록한 종목을, 추적 중인 레전드가 팔았다는 소식이 나오면 그 회원의 기기로 알린다.
+// 소식 네 가지:
+//   13F      새 분기 보고서(제출 14일 이내)에서 직전 분기보다 보유 주식이 5% 이상 줄었거나 전량 매도
+//   Form 4   매도 공시 (공시일 7일 이내)
+//   13D/G    수정 공시(/A)의 지분율이 같은 회사의 직전 공시보다 낮아졌거나, 직전 공시 없이 5% 미만으로 내려감 (공시일 7일 이내)
+//   뉴스     invest/guru-news.json 에 side: "sell" 로 등록한 매도 뉴스 (뉴스 날짜 7일 이내)
+// 이미 보낸 소식은 push_log.refs 에 남긴 키로 걸러 회원마다 한 번만 보낸다. push_log.refs 를 읽지 못하면
+// (Supabase 에 schema.sql 최신본을 아직 실행하지 않았으면) 매일 같은 소식을 다시 보내지 않도록 이 알림은 통째로 건너뛴다.
+// 문구는 공시 사실만 적는다 (매도 권유가 아님 · 유사투자자문 원칙).
+const SELL_RECENT_DAYS = 7;
+const SELL_13F_DAYS = 14;
+const SELL_13F_MIN_CUT = 0.05; // 5% 미만 소폭 축소는 알리지 않는다
+const daysAgoDay = (n) => kstDay(Date.now() - n * 86400e3);
+const firstTicker = (t) => { const x = String(t || "").split(/[,\s]+/).find(Boolean); return x ? alias(x.replace(/\./g, "-").toUpperCase()) : null; };
+const monthEnd = (period) => `${Number(String(period).slice(5, 7))}월 말`;
+const mmdd = (d) => { const s = String(d || ""); return s.length >= 10 ? `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}` : s; };
+const fmtSh = (n) => Number(n || 0).toLocaleString("en-US");
+const NAME_STOP = new Set(["INC", "INCORPORATED", "CORP", "CORPORATION", "CO", "COMPANY", "PLC", "LTD", "LIMITED", "THE", "HOLDINGS", "HOLDING", "NEW", "COM", "CL", "CLASS", "SA", "NV", "AG", "SPA", "GROUP", "DEL"]);
+const normName = (s) => String(s || "").toUpperCase().replace(/&/g, " AND ").replace(/[^A-Z0-9 ]+/g, " ").split(/\s+/).filter((w) => w && !NAME_STOP.has(w)).join(" ");
+// 13D/G 는 티커 없이 발행사 이름만 올 때가 많아, 그 레전드의 최근 13F 보유 종목 이름으로 티커를 찾는다
+function issuerTicker(issuer, qs) {
+  const n = normName(issuer); if (n.length < 3) return null;
+  for (const q of [...qs].reverse().slice(0, 3)) for (const h of q.holdings) {
+    if (!h.ticker) continue;
+    const m = normName(h.name);
+    if (m && (m === n || (Math.min(m.length, n.length) >= 4 && (m.startsWith(n) || n.startsWith(m))))) return alias(h.ticker);
+  }
+  return null;
+}
+async function legendSellEvents() {
+  const evs = await loadEvents();
+  const out = [];
+  const recent = daysAgoDay(SELL_RECENT_DAYS), recent13f = daysAgoDay(SELL_13F_DAYS);
+  for (const g of GURUS) {
+    let qs = [];
+    try { qs = analyzeFilings(structuredClone(await loadFilings(g.file))).quarters; } catch (err) { console.warn(`[sell] ${g.file} 실패: ${err.message}`); }
+    // 13F: 최신 분기와 직전 분기 비교
+    const q = qs.at(-1), prev = qs.at(-2);
+    if (q && prev && String(q.filed || "") >= recent13f) {
+      for (const p of prev.holdings) {
+        if (!p.ticker) continue;
+        const c = q.map.get(p.cusip);
+        if (!c) out.push({ key: `13f|${g.id}|${q.period}|${p.cusip}`, ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 전량 매도` });
+        else if (c.change === "dec" && c.shares / p.shares - 1 <= -SELL_13F_MIN_CUT) out.push({ key: `13f|${g.id}|${q.period}|${p.cusip}`, ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${((1 - c.shares / p.shares) * 100).toFixed(0)}% 줄임` });
+      }
+    }
+    // Form 4 매도
+    for (const e of evs.auto) {
+      if (e.guru !== g.file || e.side !== "sell" || String(e.filed || "") < recent) continue;
+      const t = firstTicker(e.ticker); if (!t) continue;
+      const price = e.priceLow != null ? ` · 단가 $${Number(e.priceLow).toFixed(2)}${e.priceHigh > e.priceLow ? `~$${Number(e.priceHigh).toFixed(2)}` : ""}` : "";
+      out.push({ key: `f4|${e.url || e.filed}|${t}`, ticker: t, date: e.filed, line: `${g.short} ${fmtSh(e.shares)}주 매도${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
+    }
+    // 13D/G 수정 공시의 지분율 하락
+    const stakes = evs.auto.filter((e) => e.guru === g.file && e.side === "stake" && e.percent != null);
+    for (const e of stakes) {
+      if (!/\/A/.test(e.form || "") || String(e.filed || "") < recent) continue;
+      const n = normName(e.issuer);
+      const before = stakes.filter((x) => x !== e && normName(x.issuer) === n && String(x.filed || "") < String(e.filed || "")).sort((a, b) => String(b.filed).localeCompare(String(a.filed)))[0];
+      let line = null;
+      if (before && Number(e.percent) < Number(before.percent)) line = `${g.short} 지분 ${before.percent}% → ${e.percent}% (${e.form.replace(/^SCHEDULE\s+/i, "")} 공시)`;
+      else if (!before && Number(e.percent) < 5) line = `${g.short} 지분 ${e.percent}%로 5% 미만 (${e.form.replace(/^SCHEDULE\s+/i, "")} 공시)`;
+      if (!line) continue;
+      const t = firstTicker(e.ticker) || issuerTicker(e.issuer, qs); if (!t) continue;
+      out.push({ key: `13dg|${e.url || `${e.filed}|${n}`}`, ticker: t, date: e.filed, line });
+    }
+    // 수기 등록 매도 뉴스
+    for (const e of evs.manual) {
+      if (e.side !== "sell" || String(e.date || "") < recent) continue;
+      if (!(String(e.guru || "").includes(g.short) || String(e.guru || "").includes(g.name))) continue;
+      const t = firstTicker(e.ticker); if (!t) continue;
+      out.push({ key: `news|${e.date}|${g.id}|${t}`, ticker: t, date: e.date, line: `${g.short} 매도 소식: ${String(e.title || "").slice(0, 80)} (${mmdd(e.date)})` });
+    }
+  }
+  const seen = new Set();
+  return out.filter((x) => !seen.has(x.key) && seen.add(x.key)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
 // 같은 아침에 이미 매수 추천 알림을 보낸 실행이 있으면 건너뛴다.
 // 뉴욕 마감 15분 뒤 Claude 예약 작업 실행과 GitHub 자체 예약(몇 시간씩 늦게 도는 백업)이 둘 다 돌 수 있어서. 시험 실행은 세지 않는다
 async function alreadySentToday() {
@@ -227,6 +316,39 @@ async function alreadySentToday() {
     const today = kstDay(Date.now());
     return runs.some((x) => String(x.id) !== process.env.GITHUB_RUN_ID && x.conclusion === "success" && !/시험/.test(x.display_title || "") && kstDay(Date.parse(x.run_started_at || x.created_at)) === today);
   } catch { return false; }
+}
+
+const SELL_PLANS = new Set(["pro", "max"]); // 레전드 매도 알림을 받는 계정 등급
+async function sendSellAlerts(subs, send, logRows, day) {
+  const events = await legendSellEvents();
+  console.log(`[sell] 최근 레전드 매도 소식 ${events.length}건`);
+  if (!events.length) return;
+  // 이미 보낸 소식 (회원별). refs 열이 없으면 여기서 실패해 통째로 건너뛴다
+  const since = new Date(Date.now() - 45 * 86400e3).toISOString();
+  const sentRows = await supabase(`push_log?select=user_id,refs&kind=eq.sell&sent_at=gte.${since}`);
+  const sent = new Map();
+  for (const r of sentRows) { if (!sent.has(r.user_id)) sent.set(r.user_id, new Set()); for (const k of r.refs || []) sent.get(r.user_id).add(k); }
+  // Pro 이상 전용 (2026-12-12 데이빗 결정): 계정 등급(profiles.plan)이 pro·max 이거나 관리자인 회원만.
+  // 정식 출시 전에는 요금제 창에서 고른 등급이 그 기기에만 저장되므로, 서버는 관리자가 지정한 계정 등급만 본다
+  const profiles = await supabase("profiles?select=id,favorites,plan,is_admin&favorites=not.is.null");
+  const subUsers = new Set(subs.map((s) => s.user_id).filter(Boolean));
+  let users = 0;
+  for (const p of profiles) {
+    if (!subUsers.has(p.id)) continue; // 알림 켠 기기가 없는 회원
+    if (!SELL_PLANS.has(p.plan) && !p.is_admin) continue; // Pro 미만 회원
+    const favs = new Set((Array.isArray(p.favorites?.stocks) ? p.favorites.stocks : []).map((t) => alias(String(t).replace(/\./g, "-").toUpperCase())));
+    if (!favs.size) continue;
+    const mine = events.filter((e) => favs.has(e.ticker) && !sent.get(p.id)?.has(e.key));
+    if (!mine.length) continue;
+    const shown = mine.slice(0, 5);
+    const title = `모픽 관심 종목 · 레전드 매도 소식 ${mine.length}건`;
+    const body = shown.map((e) => `${e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
+    const msg = { title, body, tag: "mopick-legend-sell", url: "./?go=my" };
+    let ok = false;
+    for (const s of subs.filter((x) => x.user_id === p.id)) ok = (await send(s, msg)) || ok;
+    if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
+  }
+  console.log(`[sell] ${users}명에게 레전드 매도 알림 발송 (${day})`);
 }
 
 async function main() {
@@ -254,7 +376,11 @@ async function main() {
     console.log(`[push] ${title}\n${body}`);
   } else if (!TEST && !dup) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
 
-  if (DRY) { console.log("[push] DRY_RUN → 발송 생략 (매입 가격 알림은 Supabase 목록이 있어야 계산)"); return; }
+  if (DRY) {
+    const sells = TEST ? [] : await legendSellEvents();
+    console.log(`[sell] 최근 레전드 매도 소식 ${sells.length}건${sells.length ? "\n" + sells.map((x) => `  ${x.ticker} · ${x.line}`).join("\n") : ""}`);
+    console.log("[push] DRY_RUN → 발송 생략 (매입 가격 알림·매도 알림 대상 회원은 Supabase 목록이 있어야 계산)"); return;
+  }
   for (const k of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE"]) {
     if (!process.env[k]) { console.log(`[push] ${k} 미설정 → 발송 생략 (저장소 Secrets 에 등록하면 켜집니다)`); return; }
   }
@@ -290,6 +416,7 @@ async function main() {
   // 받은 알림 기록 (My Page '받은 알림'): 회원 기기로 실제로 보낸 경우에만 회원당 한 줄
   const logRows = [];
   const logFor = (uid, kind, msg) => { if (uid) logRows.push({ user_id: uid, kind, title: msg.title, body: msg.body, url: msg.url, trade_date: tradeDate }); };
+  // refs 열은 매도 알림 줄에만 넣는다: 열을 아직 안 만든 DB 에서도 매수·매입 가격 기록은 그대로 저장되게 (매도 알림은 refs 를 못 읽으면 아예 안 보냄)
 
   if (strongMsg) {
     const got = new Set();
@@ -322,7 +449,13 @@ async function main() {
       try { await supabase(`price_alerts?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: false }) }); } catch {}
     }
   }
+  // 3) 관심 종목 레전드 매도 알림 (회원별, 그 회원의 기기로만)
+  try { await sendSellAlerts(subs, send, logRows, day); }
+  catch (err) { console.warn(`[sell] 레전드 매도 알림 건너뜀: ${err.message}`); }
+
   if (logRows.length) {
+    // 한 번에 넣는 줄들은 열 이름이 모두 같아야 해서, 매도 알림 줄(refs)이 섞이면 다른 줄에도 refs: null 을 채운다
+    if (logRows.some((r) => "refs" in r)) for (const r of logRows) if (!("refs" in r)) r.refs = null;
     try {
       await supabase("push_log", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(logRows) });
       console.log(`[push] 받은 알림 기록 ${logRows.length}건 저장`);
