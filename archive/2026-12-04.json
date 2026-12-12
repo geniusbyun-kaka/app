@@ -1,0 +1,1349 @@
+{
+ "sample": false,
+ "tradeDate": "2026-12-04",
+ "publishAt": "2026-12-06T12:15:01.069Z",
+ "model": "claude-opus-5-5",
+ "market": {
+  "indices": [
+   {
+    "name": "S&P 500",
+    "chg": -1.47,
+    "close": "7,297.07"
+   },
+   {
+    "name": "나스닥 100 (QQQ)",
+    "chg": -2.64
+   },
+   {
+    "name": "다우 (DIA)",
+    "chg": -0.81
+   }
+  ],
+  "summary": "S&P 500이 1.47% 내린 7,297.07에 마감했고 나스닥 100(QQQ)은 2.64%, 다우(DIA)는 0.81% 떨어졌습니다. AI 투자에 대한 불안으로 반도체와 AI 인프라주가 급락했고, 양자컴퓨터가 암호를 깰 수 있다는 우려에 비트코인 관련주도 크게 밀렸습니다."
+ },
+ "groups": [
+  {
+   "key": "ai",
+   "title": "AI 인프라 급락",
+   "lead": "AI 관련주 매도세가 번지며 엔비디아 7%대, AMD 8%대, 마이크로소프트 3%대, 알파벳 2%대 하락이 함께 나왔습니다."
+  },
+  {
+   "key": "crypto",
+   "title": "비트코인 급락",
+   "lead": "양자컴퓨터가 비트코인 암호를 깰 수 있다는 우려에 비트코인이 5만 달러까지 밀렸고, 비트코인 ETF에서 7억 달러 넘는 자금이 빠져나갔습니다."
+  },
+  {
+   "key": "theme",
+   "title": "테마주 약세",
+   "lead": "양자컴퓨터와 원전 테마주도 큰 폭으로 내렸습니다."
+  },
+  {
+   "key": "good",
+   "title": "개별 호재 급등",
+   "lead": "하락장에서도 실적과 경쟁사 소식으로 크게 오른 종목이 있었습니다."
+  },
+  {
+   "key": "etc",
+   "title": "개별 종목"
+  },
+  {
+   "key": "etc",
+   "title": "개별 종목"
+  }
+ ],
+ "free": [
+  "ORCL",
+  "MARA",
+  "DOCU"
+ ],
+ "items": [
+  {
+   "group": "ai",
+   "ticker": "ORCL",
+   "name": "오라클",
+   "chg": -9.44,
+   "price": 97.52,
+   "badges": [
+    "공시·규제",
+    "시총 상위"
+   ],
+   "lines": [
+    "부채 우려가 커지며 오라클이 9%대 급락했습니다.",
+    "오라클의 5년물 CDS(부도 위험을 보장하는 파생상품) 가격이 최고치로 올랐고 회사채 금리도 사상 최고를 기록했습니다.",
+    "주가는 2001년 이후 가장 나쁜 한 해를 향하고 있습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "MarketWatch",
+     "u": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQemR4ZmNDeWkxRnRhb2VFOVRvbTFnMklJbnhYaUppYXZSdWh2SEpDalZkclctWUdUZjYwNnFxNW5kaTg2UnIxcVRfUmxWZlJWNmZFbnd1aU5Ob2xEZmFGbE9VOVpzMlUyajJxYnktc3RFeEtkc3h6Y09ZU21tSFZMNEh4NDRnM3VmUkhKQUFmSGNwcmpfQUR5a20yRGFJWUNRQVBZZjRkWGt2d0lLNl9xOFl1T3VmUVU?oc=5"
+    },
+    {
+     "t": "Reuters",
+     "u": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNbzdNcFBMNno0ZmI5OU5lWXNKNm5ZeTRMZjFfbWRsM2h0UWpFeW9wZ25kUzlFdmwyTzU0Y0hFQUZTLUpaY0dGNFNocWtQcmVBNXNIMVhtanJYcDlEa0VvdHI5WEJXeVVBRXp1UXBiVnZDQlZiX2twUXNfMzRJeDV0dEs5Ti1iM2dxZEtDbkVBbTBFTXJXZndRVmJlN05tT1AtZmJDc2tRUTM2YXlkU0pr?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "AVGO",
+   "name": "브로드컴",
+   "chg": -7.82,
+   "price": 317.18,
+   "badges": [
+    "시총 상위",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "AI 관련주 매도세가 다시 커지며 브로드컴이 7%대 떨어져 시장보다 크게 내렸습니다.",
+    "엔비디아도 골드만삭스의 긍정적 평가에도 같은 이유로 7%대 내렸고, 마이크로소프트는 3%대 하락했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Yahoo Finance",
+     "u": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPRlY4WHdqWmVWU1JDeUhrWWJ6b0o4YWg3dW9GVmk0OHNzckJQVU1yOUlNVUZ0OG5UQ2I4RVczSGg5RmpXd3RSQ2wwQlBubHhJZnBTb3FDcmE4Tjl3X3JzN3FNeEJRVjF5cFFPbDlmc1hxdWxkUWNKbVNRYmNEM2swTG9acm9rdmxEbVpXbVUyaHFIOGU0Y1Rz?oc=5"
+    },
+    {
+     "t": "Benzinga",
+     "u": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPZjhJYmZnOWJvWUpwZXRZdlhpMVRsRVExbVlGR3hjbUFLUU4yM3lOeGVTTG0zdW1BQTd2c0JEMUtuVWFUUi0tUGQ3Vi1RNUxRc2RVY0lWMmc5Vkw1SUFwc3ZtU0twdG90Wm1YVmdLU2NKUUdIbFFUV1lvakRuUFZLNjFBazVUeUQ1bC11R1EtdVRhZEZ1VDl3NHVPLXJ2Mlg0Unc?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "CRWV",
+   "name": "코어위브",
+   "chg": -12.23,
+   "price": 47.939998626708984,
+   "badges": [
+    "테마"
+   ],
+   "lines": [
+    "오픈AI가 매출 목표에 20% 못 미쳤다는 보도에 AI 데이터센터 업체 코어위브가 12%대 급락했습니다.",
+    "오픈AI와 손잡은 AMD도 같은 이유로 8%대 내렸고 알파벳은 2%대 하락에 그쳤습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Motley Fool",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/openai-reportedly-20-behind-revenue-221746894.html"
+    },
+    {
+     "t": "The Wall Street Journal",
+     "u": "https://finance.yahoo.com/m/4edec85d-a7d9-37e1-b2de-f6a955f50897/stocks-to-watch-recap%3A.html"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "MU",
+   "name": "마이크론",
+   "chg": -4.47,
+   "price": 727.08,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "새로운 메모리 경쟁사가 미국 증시에 상장한다는 소식에 마이크론이 4%대 내렸습니다.",
+    "마이크론은 12월 17일 실적 발표를 앞두고 있습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Barron's",
+     "u": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1FSDc2S0pBZDE1dTNfZjF6TUVmaUVqUDVNdFVDRzliakZFTkhjUVZ0WEN5djRCNEUzOHhOazhSSFBNX1NxeW10RGxtRnQ3X0JYSm1UYlFPUE0xZS1LelZLeEJVX2xER1NnMGxUbnZGaDdhdlRUaDUzNWZfTVlOTVU?oc=5"
+    },
+    {
+     "t": "Yahoo Finance",
+     "u": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPUTNsOHdYaXVKV3VKUXJrTjNLelJNQVhtU3JaSHVBVHJNX0VRaWJReURLdG9VMnl3RXM3aGJkamhwbDBfZ0JNWmphaUJmYXJtS2tkR1JVTnFlU0dwdHp4ZEJNR2FTcl9ONkd1R0hEYm1oSnlOblVKb0N5ZER3UzNmTG1hOHhYcGxQdjdhQkVzX1hIUFpwMzRRQWV1V1VjV0U?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "SOXL",
+   "name": "반도체 3배 레버리지 ETF",
+   "chg": -19.78,
+   "price": 38.2,
+   "badges": [
+    "레버리지"
+   ],
+   "lines": [
+    "엔비디아를 비롯한 AI 관련주 매도로 반도체주가 일제히 밀리며 19.8% 급락했습니다.",
+    "지수 하루 변동의 3배를 따라가는 상품이라 낙폭이 크게 불어났습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "파이낸셜뉴스",
+     "u": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9PTHlXZklBYTAxVnJGYUZsbVk3TjJWTkhTU1ZKM3I5bmdxeC1uQnVzeTl4VGJxRzlHdTY2Wkl5cnFtUWY5VHMyVDNVYTRXWmpFOGd5UG5XUFE?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "crypto",
+   "ticker": "MARA",
+   "name": "마라 홀딩스",
+   "chg": -12.71,
+   "price": 5.079999923706055,
+   "badges": [
+    "테마"
+   ],
+   "lines": [
+    "양자컴퓨터 보안 우려로 비트코인이 밀리면서 비트코인 채굴업체 마라가 12%대 급락했습니다.",
+    "스트래티지는 세일러 회장이 위협이 아니라고 했는데도 9%대 내렸고, 비트코인 ETF(IBIT) 7%대, 코인베이스도 6%대 떨어졌습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Simply Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/mara-holdings-mara-stock-could-031632835.html"
+    },
+    {
+     "t": "24/7 Wall St.",
+     "u": "https://finance.yahoo.com/markets/crypto/articles/isn-t-credible-threat-michael-155502010.html"
+    }
+   ]
+  },
+  {
+   "group": "theme",
+   "ticker": "IONQ",
+   "name": "아이온큐",
+   "chg": -10.54,
+   "price": 30.989999771118164,
+   "badges": [
+    "테마",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "양자컴퓨터가 암호를 깰 수 있다는 우려가 시장을 흔든 날, 양자컴퓨터 대표주인 아이온큐도 10%대 내렸습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "theme",
+   "ticker": "NNE",
+   "name": "나노 뉴클리어 에너지",
+   "chg": -13.96,
+   "price": 8.569999694824219,
+   "badges": [
+    "테마"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "AI 데이터센터 전력 테마로 묶이는 소형 원전주가 함께 밀리며 13%대 내렸고, 오클로도 13%대 떨어졌습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "good",
+   "ticker": "DOCU",
+   "name": "도큐사인",
+   "chg": 15.07,
+   "price": 88.28,
+   "badges": [
+    "실적 발표"
+   ],
+   "lines": [
+    "3분기 실적이 좋게 나오며 도큐사인이 15% 올라 18개월 만의 최고가를 기록했습니다.",
+    "계약 관리 도구의 사용이 늘고 있다는 평가가 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/stocks/article/docusign-stock-soars-15-to-highest-level-in-18-months-why-one-analyst-thinks-its-a-buy-215523800.html"
+    },
+    {
+     "t": "Zacks",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/buy-spike-docusign-docu-stock-184900274.html"
+    }
+   ]
+  },
+  {
+   "group": "good",
+   "ticker": "ATRC",
+   "name": "아트리큐어",
+   "chg": 23.89,
+   "price": 66.02,
+   "badges": [
+    "제품·계약"
+   ],
+   "lines": [
+    "경쟁사 에드워즈 라이프사이언스가 ECLIPTIS 제품 출시를 멈췄다는 소식에 아트리큐어가 23%대 급등했습니다.",
+    "심방세동 수술 기기를 만드는 회사로, 이틀 연속 하락 뒤 반등했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Investing.com",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/atricure-shares-rally-edwards-lifesciences-165944923.html"
+    },
+    {
+     "t": "Seeking Alpha",
+     "u": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOYW5jR3VUN01hSWhuNnVqNVliMDF3bTNLSmstQnplcmdnOXFKNzNuVk9DS05xdER2X3pQb0dSYzAwRG5JMlV1UXVneHAtb3ZQdkptRDhjM2ZYS3pGY2wzOC1zb2xfbTllSmFFcmZHRmhNeUcwRGJXbGpTV1RMRFV5ME5VcnZQMFNNUUpvLU05czY?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "etc",
+   "ticker": "TSLA",
+   "name": "테슬라",
+   "chg": -3.32,
+   "price": 410.65,
+   "badges": [
+    "시총 상위",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "전날 스페이스X와 연내 합병 가능성 보도가 나온 가운데 기술주 약세 속에 3%대 내렸습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "etc",
+   "ticker": "BRK-B",
+   "name": "버크셔 해서웨이",
+   "chg": 1.3,
+   "price": 581.95,
+   "badges": [
+    "시총 상위",
+    "레전드"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "기술주가 크게 밀린 날 버크셔는 오히려 1%대 올라 지수와 반대로 움직였습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "etc",
+   "ticker": "CNR",
+   "name": "코어 내추럴 리소시스",
+   "chg": -4.26,
+   "price": 74.34,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "CEO의 지분 신탁 간 이동 공시가 있었지만 상속 설계 목적이어서 4%대 하락의 이유로 보기는 어렵습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "etc",
+   "ticker": "RBBN",
+   "name": "리본 커뮤니케이션즈",
+   "chg": -14.58,
+   "price": 1.23,
+   "badges": [],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "전날 데이터센터 계약 소식이 있었지만 이날은 14%대 급락했습니다."
+   ],
+   "verified": false,
+   "sources": []
+  }
+ ],
+ "selection": [
+  {
+   "ticker": "IONQ",
+   "chg": -10.54,
+   "cats": [
+    "theme",
+    "kr"
+   ],
+   "cluster": "quantum",
+   "score": 3.76,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "1 Reason IonQ Could Be the Best Quantum Computing Stock to Buy Before 2027",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/1-reason-ionq-could-best-012605457.html",
+     "published": "2026-12-05T01:26:05.000Z"
+    },
+    {
+     "title": "Is IonQ the Best Quantum Computing Stock to Hold for 10 Years?",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/ionq-best-quantum-computing-stock-002030966.html",
+     "published": "2026-12-05T00:20:30.000Z"
+    },
+    {
+     "title": "1 Reason D-Wave Could Be the Best Quantum Computing Stock to Buy Before 2027",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/1-reason-d-wave-could-204746301.html",
+     "published": "2026-12-04T20:47:46.000Z"
+    },
+    {
+     "title": "Quantum Computing Stocks Investors Are Watching As Post Quantum Security Takes Center Stage",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/technology/ai/articles/quantum-computing-stocks-investors-watching-201226203.html",
+     "published": "2026-12-04T20:12:26.000Z"
+    },
+    {
+     "title": "Rigetti Computing vs. IonQ vs. D-Wave Quantum: Which Is the Better Quantum Computing Stock to Own for the Next 5 Years?",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/rigetti-computing-vs-ionq-vs-175502923.html",
+     "published": "2026-12-04T17:55:02.000Z"
+    },
+    {
+     "title": "Why I Bought IonQ Last Month, the Quantum Pure Play I Like Best",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/why-bought-ionq-last-month-173325738.html",
+     "published": "2026-12-04T17:33:25.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MSTR",
+   "chg": -9.24,
+   "cats": [
+    "theme",
+    "kr"
+   ],
+   "cluster": "crypto",
+   "score": 3.33,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Michael Saylor Calls the Encryption Scare “Guerrilla Marketing” for Cloudflare. Its Stock Jumped 12% Anyway",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/michael-saylor-calls-encryption-scare-012747720.html",
+     "published": "2026-12-05T01:27:47.000Z"
+    },
+    {
+     "title": "Bitcoin's Perfect Storm Jolts Strategy Out Of Digital Credit Fantasy",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/0681b5e3-216d-3a88-92fd-dc2ad4529bdb/bitcoin%27s-perfect-storm-jolts.html",
+     "published": "2026-12-05T00:16:24.000Z"
+    },
+    {
+     "title": "Michael Saylor brushes off bitcoin quantum panic as Strategy's 852,500-token portfolio sinks $23 billion underwater",
+     "publisher": "Moneywise",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/michael-saylor-brushes-off-bitcoin-000000669.html",
+     "published": "2026-12-05T00:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "ORCL",
+   "chg": -9.44,
+   "cats": [
+    "mega"
+   ],
+   "cluster": null,
+   "score": 3.3,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Michael Saylor Calls the Encryption Scare “Guerrilla Marketing” for Cloudflare. Its Stock Jumped 12% Anyway",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/michael-saylor-calls-encryption-scare-012747720.html",
+     "published": "2026-12-05T01:27:47.000Z"
+    },
+    {
+     "title": "Why Oracle Stock Is Falling Today",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNMkJvb09vU3hfS25INm13YzhsWTQzcklldlVnNm42dU5zUkNxZGpySGxMeDZxTkNKZFVtZGxRWjRFbG56emhpZzRSemhqN19RS0xNdDhfc1FOMmRBV2hqTTFZT24tZkc0NDVkTGlkYUZyM0dxZl9oNi1QUVdfWTBid0FvYnJNV2xkLXB6bngxUFE5Zk5mQXBUb0tzdw?oc=5",
+     "published": "2026-12-04T17:55:02.000Z"
+    },
+    {
+     "title": "Why Is Oracle Stock Falling Friday?",
+     "publisher": "Benzinga",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQNFZHUmNZUnVyZ2hidUsyb2RYRFJMNE8zSWNJU2hWQzRZRFVGYy0tb2RabnJlcjkxN1FtUjczdnk1N3pwLXRmTTRHb1k1UVBGcnRKbko4WU9yLXg1TFQtVG8yY2dONkxCN0cyRXV0QXAtTTJyREJmQm9NQUIweWwxTVJmMUEtNTJhWnpmaUNvMUtBOWdMRXlWdDM4Q2Jza1k?oc=5",
+     "published": "2026-12-04T15:54:58.000Z"
+    },
+    {
+     "title": "Dear Oracle Stock Fans, Mark Your Calendars for December 14",
+     "publisher": "Barchart.com",
+     "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQdUU0YnFBWnFaVzZwSHJCYXBhdnc3UzM5MVdzdkUzUmt0cGdDV1J6dC1ienREeFcyZ0xOUkdPRjNlSzBmMk5WNzZKWGExV0dCR1dpTl81RFBIZUh4YTBwRHlpU2VlVS1CM0FYMm1GYkROYmNBZjRQZTlvdk43ZEZ6cU80Rk9ySjI2VDZoUlBEY3BLNTlVM0xSeGFjcWpTaEctOU5oSA?oc=5",
+     "published": "2026-12-04T15:29:46.000Z"
+    },
+    {
+     "title": "Oracle shares sink toward their worst year since 2001 as debt fears mount",
+     "publisher": "MarketWatch",
+     "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQemR4ZmNDeWkxRnRhb2VFOVRvbTFnMklJbnhYaUppYXZSdWh2SEpDalZkclctWUdUZjYwNnFxNW5kaTg2UnIxcVRfUmxWZlJWNmZFbnd1aU5Ob2xEZmFGbE9VOVpzMlUyajJxYnktc3RFeEtkc3h6Y09ZU21tSFZMNEh4NDRnM3VmUkhKQUFmSGNwcmpfQUR5a20yRGFJWUNRQVBZZjRkWGt2d0lLNl9xOFl1T3VmUVU?oc=5",
+     "published": "2026-12-04T20:16:00.000Z"
+    },
+    {
+     "title": "Oracle's five-year CDS widens to new peak, bond yield hits record high",
+     "publisher": "Reuters",
+     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNbzdNcFBMNno0ZmI5OU5lWXNKNm5ZeTRMZjFfbWRsM2h0UWpFeW9wZ25kUzlFdmwyTzU0Y0hFQUZTLUpaY0dGNFNocWtQcmVBNXNIMVhtanJYcDlEa0VvdHI5WEJXeVVBRXp1UXBiVnZDQlZiX2twUXNfMzRJeDV0dEs5Ti1iM2dxZEtDbkVBbTBFTXJXZndRVmJlN05tT1AtZmJDc2tRUTM2YXlkU0pr?oc=5",
+     "published": "2026-12-04T16:21:06.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "AVGO",
+   "chg": -7.82,
+   "cats": [
+    "mega",
+    "kr"
+   ],
+   "cluster": "semis",
+   "score": 3.01,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Here's Why Broadcom Inc. (AVGO) Fell More Than Broader Market",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPRlY4WHdqWmVWU1JDeUhrWWJ6b0o4YWg3dW9GVmk0OHNzckJQVU1yOUlNVUZ0OG5UQ2I4RVczSGg5RmpXd3RSQ2wwQlBubHhJZnBTb3FDcmE4Tjl3X3JzN3FNeEJRVjF5cFFPbDlmc1hxdWxkUWNKbVNRYmNEM2swTG9acm9rdmxEbVpXbVUyaHFIOGU0Y1Rz?oc=5",
+     "published": "2026-12-04T21:45:03.000Z"
+    },
+    {
+     "title": "Why Is Broadcom Stock Falling on Friday?",
+     "publisher": "Benzinga",
+     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPZjhJYmZnOWJvWUpwZXRZdlhpMVRsRVExbVlGR3hjbUFLUU4yM3lOeGVTTG0zdW1BQTd2c0JEMUtuVWFUUi0tUGQ3Vi1RNUxRc2RVY0lWMmc5Vkw1SUFwc3ZtU0twdG90Wm1YVmdLU2NKUUdIbFFUV1lvakRuUFZLNjFBazVUeUQ1bC11R1EtdVRhZEZ1VDl3NHVPLXJ2Mlg0Unc?oc=5",
+     "published": "2026-12-04T15:56:02.000Z"
+    },
+    {
+     "title": "Nvidia, Micron and Broadcom are driving S&P 500 profits. What could go wrong?",
+     "publisher": "CNBC",
+     "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE4xd21UbVh2c1MtY3dnNmtiM3M1ZjA3QnR6WF9ZeXlfaDQwcVUwSFZOMENaTDE5MzZERXpaNVpFdm0yVXNTNFhaVlhDZHBzeXVJWjR6YWtLQ0hMaGxZUFFNNDhKTENMRFYyVmNmTWdfOUhJQXpBRVg3TTdaMEhFUQ?oc=5",
+     "published": "2026-12-04T17:10:44.000Z"
+    },
+    {
+     "title": "Why Broadcom (AVGO) Stock Is Down Today",
+     "publisher": "Quiver Quantitative",
+     "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNLVFXeGJQX0hIVnRKWGI5OHZBa1lhWUN2eG84STZJdFBKenE2aHpuQmNHQ1F3V0g2OWxtN0FFYzJHT0N5VzlBdmdzbFhiNi00QVJ1WmlLampuSVZiM1lNc3A1SC12bFNqdENZNjB1ZnR4ZUNRLWljMnludnZwYmp6cURB?oc=5",
+     "published": "2026-12-04T15:33:00.000Z"
+    },
+    {
+     "title": "Broadcom(AVGO) Stock Price Today | Quotes & News",
+     "publisher": "Moomoo",
+     "url": "https://news.google.com/rss/articles/CBMitAJBVV95cUxNbUhtSTRUWEpTOHNFQ003SXpsMFNSZkZLLUZkNTltTDYyVnpFa1RfS0o3VVZoLVVReDQwUTZzOHVpQkdDTzE3ZUQxNnlYUHR5UG9IUS1GdDB1am85LWNaMjJQNFhOYlhSc3JPV0k2NVJQVzljbE54UHFnazZDdmYwR3NYdGNIUl92TE5lM2pJTXB6eWNzT0hJSVhvUWZ6cTJucmNXQ0RibG90U0VEOGlhZnF6eVVOQnR5MG9hLS16STRlX21MbTZyck5HYjdmZDlqcUlYUFNnMHR4WlFnRVN5TzBUX1ZXaE5PeUk3UDRsQU1GLVNMTmtPVThSLThDd3ZfMGJ5NHhoemtnSnk0cWJ0QnBJLUtzTXU0Qlk0OUg2cGJuWTUtTjRYRjgwN0FTMmcwajk3NQ?oc=5",
+     "published": "2026-12-04T21:00:00.000Z"
+    },
+    {
+     "title": "Does Broadcom (AVGO) Have More Cash Flow Upside Than Priced In?",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQdkxXZVprRkozeDRqZkdQMGlDWGg1T3hVOEtMSlFtLVI0d2ltX1hkZTJhZF9raW5vZVAzdE5OWDdjc21vWGIxRElyUFhHSHZxTHBHSDZ6NVRqbVFxMnllM1NqVmFkeGw0ckhjRnM2VFBBdm9uc1gzZHVMaEJLR09oUXN3S0RQSnJZbXhIbnFQdTliMUJNaWVwdw?oc=5",
+     "published": "2026-12-04T17:09:54.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "NVDA",
+   "chg": -7.81,
+   "cats": [
+    "mega",
+    "kr",
+    "legend"
+   ],
+   "cluster": "semis",
+   "score": 3,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Nvidia Stock (NVDA) Dives over 7% Despite Praise from Goldman Sachs",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNRkZRV2FucjBQRFc0RUpCbVRoOVFKaUltMF9RUGNEc0NtSk9ucERmQzNSLTVDYWItaGo1QWxfOFJlVnJ4R3NCXzkzVThDd0dWdi1kaWlvdkVaNmVnMmVjXzd6YTV5SVVER3k4YmpRNmpEQi1uSnEtS19Fdnh6YzI1bGJ2cThEZGY2bjlnWDhXNkRqbjhVTXY0eQ?oc=5",
+     "published": "2026-12-04T22:52:09.000Z"
+    },
+    {
+     "title": "NVDA Stock Drops After-Hours: Nvidia’s Jensen Huang On Another Capitol Hill Hot Seat Next Week",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQUVdBQVNkdG5VczdTVkdTUEF2eEFlZmdNZG1RSTVsZi1CMWZndFpIMmIwbExRNUdDbTZ0TF85bEd2dC02TjJvQU44VFN6ek5iX0VXVWdZWkpFSHJmQXdsYUFfQW1BODBhWWNBdmFnbE9FNnd6OTRpV1M4WWp3NjlObV9pUUFMWW9Ob2F0aWpJaE9fMVR5OGxMc3VB?oc=5",
+     "published": "2026-12-05T00:51:00.000Z"
+    },
+    {
+     "title": "NVDA Stock Tumbles Overnight: Morningstar Says Nvidia’s November Selloff Sent Shockwaves Through ETFs",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOOWpwcmNlaGs4TW4xN1R3OVhXN0VBcU0tQURqbTdvc3Q2SlhnT255ZEotVDFTbjZ5U3dxaFNKSjJkVE1NUlBRZTBORS1YdUlWdUZqWjB1RXNiTW9LX0hRdHF4bGxNdmFSQlQyQVlJLXNRU2NUVmdtc0U1VWE2dG1rdkZrSTh4Y21qUWh3MVRYVEVHZENFMUtlZmktSXMxVGRPV3Rnc3RvRXo?oc=5",
+     "published": "2026-12-04T07:20:00.000Z"
+    },
+    {
+     "title": "Why Nvidia Stock Just Dropped Again",
+     "publisher": "Nasdaq",
+     "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1NN3pOejdnay0tS21scFotZnpBRjBSdll0NVJrNjUyTjJNUGNVQWNMalBwVWZHMEhYMzQza1hualRjRFdWUEF6OWhCUldfblNDRkNVMnBsQzVhS0JUR0ItbU9lekFpbVNJZUdZMHJiRHpPaWpOWWc?oc=5",
+     "published": "2026-12-04T17:45:00.000Z"
+    },
+    {
+     "title": "Nvidia stock drops amid renewed AI trade jitters",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPVS1UYURrWlR3WjZ6M1hscmstNnJsQ0txYUkxUmFNZUNkelBuT2V5azBlU3BtbFRxR2RPYWtFcVY4Q0d6alQyTXlJLWY4UHJwQWd2eGg2eFY1bEFhVE1DbWppMDRrTHpDSnBEZkZlVE5Ld3pfXzVoaDNUWkZVWTlkYWhxZURNaXdHSXMtV19na0t3c2ozVXR2dzR0QmJiX1VnNHpHNmtDV080Tzd0?oc=5",
+     "published": "2026-12-04T14:54:28.000Z"
+    },
+    {
+     "title": "Goldman loves Nvidia. But don't expect the stock to beat its peers anytime soon.",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPZXdsSGViUTZsQXhxSm9FR0R2bGVqVFREeFRmT1dnMWQ0c2p0YUloZXE3RFFhM1Z6aHplY05KTV9SODcyemtIMzQ4REFqYS13N2dFVjZHYWV4VUhlbEVvaFFoSWNiLW5MX2had19ZaDlPcWJXS2VIRUVmbUdWQmhNcGNfYXdtQ1RiaHBfZV9aZEVPSGpHQ0VaNlZJdEc1UHA1aTlfaDFDRFo1bC02T09zT0Z3UFRrSHhLMS1UOHNzZDkybmNPVEYyZGQ5dlFrdWs?oc=5",
+     "published": "2026-12-04T11:49:49.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "chg": -8.02,
+   "cats": [
+    "mega"
+   ],
+   "cluster": "semis",
+   "score": 2.82,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Nvidia Stock (NVDA) Dives over 7% Despite Praise from Goldman Sachs",
+     "publisher": "TipRanks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/nvidia-stock-nvda-dives-over-225209736.html",
+     "published": "2026-12-04T22:52:09.000Z"
+    },
+    {
+     "title": "OpenAI Is Reportedly 20% Behind Its Revenue Target. Here's the Stock With the Most to Lose.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/openai-reportedly-20-behind-revenue-221746894.html",
+     "published": "2026-12-04T22:17:46.000Z"
+    },
+    {
+     "title": "Why Advanced Micro Devices Stock Is Down Today",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPejR0dTlQQUpBcGpZZDNJb1ozU1B3MUtZNkJoLUFNRWxkQVhNQlJBTU1ua0cwWGkxbFc4TWxjd3ZObFJDODRvRVNRVFFmRU4wWFRhd09sVnJkeksyemw0SzZIYzM5aTdLNGEzM1lVbkUxU2RkTzRrQno4eXpJclU5WUY2Uno0RlZHVzhjQllwU3hQc0Z5TTZnNmJRSks4UQ?oc=5",
+     "published": "2026-12-04T18:35:02.000Z"
+    },
+    {
+     "title": "AMD Stock Sinks as OpenAI Misses Q4 Targets",
+     "publisher": "Benzinga",
+     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNYUstWHNWUGJvSUdLU3puc0RxTlF2Z0ZKcnBRbW1fZDFZQlRGTkNOV2dBZnhNNTdxUkMwSXg0N2VtcEg0Z1g2eTdJaV9PSk05SG1wUGlobzdsVVg0NmxqelNOLU16aWJiQl94MFJZZlNBV2xXNjJXb2RSN2RkTTZGN1RHNTVnODEwUW40SzJTbE1HSEVhUHNkaXphQ2lyUzZFQXo3Ti1fYw?oc=5",
+     "published": "2026-12-04T16:04:38.000Z"
+    },
+    {
+     "title": "Prediction: AMD Stock Will Trade at This Price by the End of 2027",
+     "publisher": "The Motley Fool",
+     "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOMUxYVlNSc1RMM2VfVWJmZ0dpVDdPQmFmb2ZxSWxrU2JQcWZ3eTcyZUU2NlBEeENKaFBpQ1RsRXp6OUU4ZTVoVGNQdkRHR2R2QUpEckJYQl9nZ2VVZWc0eFhPWTBMWUxBSkROLXE4WnVmUF9QZkZjRWV4WkVsMFZHNjVQU01sU1A0Um9fOXVIMzFVSUFTQmdBM0xKdHZmRmNmM08zeGlaUFdOS1E?oc=5",
+     "published": "2026-12-04T14:06:02.000Z"
+    },
+    {
+     "title": "Why AMD and Intel stocks are rising today?",
+     "publisher": "TradingView",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOdXNvSWJUdTVPam52WHRWRWRGWGJuQnpxM1J4Z3liOHRSaHpManpNUjZMdjd4VVc1SkFGV01SZ2hReExqdzVvdXBLdHdUOGQzR0p4RFl3UHQzWXpMQ2prVjkySFo2OWRVdFc4VF9vU2JZWnBZbW9nOGcxb002c3MxcG54eUFMTWs3SVdBd09LeU4yUHBhbzk1ODc1RmpveXc?oc=5",
+     "published": "2026-12-03T17:43:32.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "SOXL",
+   "chg": -19.78,
+   "cats": [
+    "lev"
+   ],
+   "cluster": null,
+   "score": 2.72,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "$Direxion Daily Semiconductor Bull 3x Shares ETF (SOXL.US)$ thank you, time to run",
+     "publisher": "Moomoo",
+     "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQcUItdThYOTFzMWtqUlNRNlY2M0IydTIzWFQ4UWNBYjg0TklJT1ZrMldCczI0bEhMdGtsYXdFc1RqMWZUV1JqQjRhLUdqaGlVZzYyWEdFY0g2V1hUMWNBXzAzTUZZQy1zejV1S2lpMXZkanFHdFNVRmZHQS1FV01HLVhxRXpvQ2I1S0x5MlZnZVhuWUJRWXQ2UlFfZUctRDFubjdUTkJ2akJPOXZnNEpyNi1ZS3gyUQ?oc=5",
+     "published": "2026-12-04T08:00:00.000Z"
+    },
+    {
+     "title": "SOXL Dec 2026 33.000 call (SOXL261218C00033000) stock price, news, quote and history",
+     "publisher": "Yahoo Finance Australia",
+     "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5PWGF5SlJmR1ZRMkZKbTdIWU5GVE56WXl6ajFKQzlqTHNKTThmMUVpYWo2VU43TmVqd21XSmtDLUZ6ZElFUmpaQ0lDRjZOLWFtYmhuRzhEOGVRVS0zajA1Q2NLR0p4UQ?oc=5",
+     "published": "2026-12-04T09:53:04.000Z"
+    },
+    {
+     "title": "[New York Stocks] Slide Broadly on Nvidia and AI Selling; SOXL Down 19.8%",
+     "publisher": "파이낸셜뉴스",
+     "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9PTHlXZklBYTAxVnJGYUZsbVk3TjJWTkhTU1ZKM3I5bmdxeC1uQnVzeTl4VGJxRzlHdTY2Wkl5cnFtUWY5VHMyVDNVYTRXWmpFOGd5UG5XUFE?oc=5",
+     "published": "2026-12-04T21:34:34.000Z"
+    },
+    {
+     "title": "SOXL May 2027 32.000 put (SOXL270521P00032000) stock price, news, quote and history",
+     "publisher": "Yahoo Finance Australia",
+     "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE4wS1BwcFpQZWkzUVNvT0lfTFNGUWlRUlNvVnducGd3T2lQXzBabk9fd04zeTU2X2VLVkVESFpCMUxPTURuVm01cmNXdFFqRWhOMGFEV3VvLXFyZHdubDBJTTVKSGRNdw?oc=5",
+     "published": "2026-12-04T07:08:34.000Z"
+    },
+    {
+     "title": "QMCO Dec 2026 27.000 call (QMCO261218C00027000) stock price, news, quote and history",
+     "publisher": "Yahoo Finance Australia",
+     "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9ZRkFnTVNnajVSUU9wX3hRRjAtZG0xbFJJSGhYVUpWVmg2aU5rV1A1a3VZeTRlemV0aXJlMFhVMGIwTXlneER4dXo5UWJxb2FJVDdOWW9KOHhRVG1kVkdoM0RPWFhiQQ?oc=5",
+     "published": "2026-12-04T07:31:23.000Z"
+    },
+    {
+     "title": "TBF Dec 2026 21.000 call (TBF261218C00021000) interactive stock chart",
+     "publisher": "Yahoo Finance Australia",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE91WUFvMkx1QUxPbExhUnM4WGNhcDJfYU00MXh0NVYwblZ5a0Z6Rm16U3JzQmk0U2NxMHZyazNzbXR0M0ltS3pUcS12TnJjRWZ5bzZhTXYwVno3RnVHMjFTckxEcU1aakxNX1RRdg?oc=5",
+     "published": "2026-12-04T10:04:19.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "IBIT",
+   "chg": -7.15,
+   "cats": [
+    "kr"
+   ],
+   "cluster": "crypto",
+   "score": 2.63,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Weekly Wrap: Bitcoin Plunges As Security Concerns Intensify",
+     "publisher": "CryptoProwl",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/weekly-wrap-bitcoin-plunges-security-202800959.html",
+     "published": "2026-12-04T20:28:00.000Z"
+    },
+    {
+     "title": "BC-Most Active Stocks",
+     "publisher": "Associated Press",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/bc-most-active-stocks-153025022.html",
+     "published": "2026-12-04T15:30:25.000Z"
+    },
+    {
+     "title": "Bitcoin ETF Outflows Top $700 Million As Crypto Prices Plunge",
+     "publisher": "CryptoProwl",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/bitcoin-etf-outflows-top-700-143600299.html",
+     "published": "2026-12-04T14:36:00.000Z"
+    },
+    {
+     "title": "Bitcoin Is Falling Again. Is It Time To Buy?",
+     "publisher": "Trefis",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/bitcoin-falling-again-time-buy-110246431.html",
+     "published": "2026-12-04T11:02:46.000Z"
+    },
+    {
+     "title": "Why Bitcoin Is Down Today as the Price Falls to $50,000 and Quantum Computing Fears Turn to Satoshi Nakamoto’s Coins",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/why-bitcoin-down-today-price-105700097.html",
+     "published": "2026-12-04T10:57:00.000Z"
+    },
+    {
+     "title": "Crypto ETFs Crushed as AI Encryption Fears Hit Bitcoin",
+     "publisher": "etf.com",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/crypto-etfs-crushed-ai-encryption-025032009.html",
+     "published": "2026-12-04T02:50:32.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "COIN",
+   "chg": -6.22,
+   "cats": [
+    "theme",
+    "kr"
+   ],
+   "cluster": "crypto",
+   "score": 2.32,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Is Coinbase Stock Stronger Than It Looks?",
+     "publisher": "Trefis",
+     "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOOVBwdUJfWUhGZlZmdUlPQUJUU3g2Y1FWRXAxYm5sWUxpZWhrZFpxWDV6NmJ4LTFJWDRMS3UxeG12amJWSTdwOWVMWmd0S1E0d0JjTmtTX280cE5JTHMtaWM0TzRNWlE4X2lyeEVDWkRRWldiMENkWUlCb3J2VjR3ZXI0U0FrWTlYTDZxSVFmVzQ0cmttTkJ6WE05bTBZa3ljVFhLaC01UVctTkI2RUpKS3ZjY2k?oc=5",
+     "published": "2026-12-04T12:50:19.000Z"
+    },
+    {
+     "title": "Coinbase Global (COIN) Is Giving Investors Reasons to Worry",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOR0ZuUW1xQkdyLXRCWjcxSGk2bjRwU09qMGxCTk1iUmQ5Q1NjUU9uYlFnUUtLMWtySWJLcnVJa1RLdk9PMFg1WU9XS3IzTXR3RFBGcm5Ja0pjSVZqY19WYXotLWdnaEN0Uk9fYXpfNGFXY3pSN2Ftc05OeGxyN1J6YUpOMXlzU18wVHRfV1dNVkYza1J0cHlURGU2andtbnd4c2k5WA?oc=5",
+     "published": "2026-12-04T02:33:00.000Z"
+    },
+    {
+     "title": "Encryption Fears Hammer Coinbase Stock By 10%. How to Play COIN Amid the Turmoil.",
+     "publisher": "Barchart.com",
+     "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOa3ZiWmFCWWU4eEh3cjFZeXlCVjlTYjFGLWZQTGVobnNyc3E3aEtMSlpucmpZZlNZRzA2cm9YSG93QmVhQ2hDYWJLRmhrVWUxQzV3Ym85UFp1NEZlOGNxVlFIT08tWEFxaVFIb20yMjRmM2JmM1ZjaUtUNGs5V2JTeG9LLWZhYjhyUTRTV1RDbWRwcGl3Uk1sYWxhbjZfWno3ZmRVV0Q3QTJKVkUxMWJVZmJXSkxtMzBRaEQ4cTJscw?oc=5",
+     "published": "2026-12-04T16:07:31.000Z"
+    },
+    {
+     "title": "Ark Invest buys Coinbase (COIN), Circle (CRCL) shares as crypto market slumps",
+     "publisher": "CoinDesk",
+     "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPYk1xNllLZ0JBb3lwd1hXeTRKQjhMcDM3N1NXbk9YTmw4TFl0c1FCXzlmX280TGItZ3dOYmc5TVpNbnZ3dFNTX1B6amVtUVYzWlZvQkNzeFp0SlVRX0d1NXRmYkgybnV5RTVFTXcyNFNJV3RHRFlPZ3NoNFhYcHdxOWl1Z0NEU0tGNzhHb3pjT1A2eVUzekhFMkQ2YlpqSThOc2x4SjNMRlQ0VDFjYlEtSm9TOHZHSXBGUlE?oc=5",
+     "published": "2026-12-04T11:01:10.000Z"
+    },
+    {
+     "title": "Why Is Coinbase Global Stock Sinking Thursday?",
+     "publisher": "Benzinga",
+     "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNRW9vWW56RHU5Z3lIeEhFUU80MTB4Y2pLVGl1cW15TGU3UzZYRnRWS2RoQlF0UVdmUVM4OEVnSVZPN1lJWFNieHZyYzktWWhJWXVLaWlXOElYcUFMSV9NREFzQkRJLWxFYWxjcnVwazBfZnRXemx1Ykl4LUFjUWI5LVM1U1JVcFg4TmZmdzFaaldrektZLVMyUmVhUF9xeXB0YmNicHpnakxpdw?oc=5",
+     "published": "2026-12-03T12:44:53.000Z"
+    },
+    {
+     "title": "Monness upgrades Coinbase stock to Neutral after 295-day Sell call",
+     "publisher": "Investing.com",
+     "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNU0gySldRT0VRY1JGaVpkdTV2S1NndUlRYUZUa05NVzFGbmJkMnowYXk0V0hoUmhva3NKNm1qdEJUcDFIZ0huTFRrdnFiVzFoVXFJbHlfUlNURlVRN2hmXzZIM2dZbzNyYlB1TmRZZnhWMzJpb01FNVJVZHZCc29ZQnBZVE5Sd1g0UV9oZG54WFNRNnRvRENVaW1mcEFNWE1LQ2hhZjJ4MjR2SmtSNlozNzVBajhBZ0g0bnl4Uk5hNkpRRDQ?oc=5",
+     "published": "2026-12-04T18:21:34.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "ATRC",
+   "chg": 23.89,
+   "cats": [
+    "tail"
+   ],
+   "cluster": null,
+   "score": 1.99,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "AtriCure shares rally as Edwards Lifesciences halts ECLIPTIS rollout",
+     "publisher": "Investing.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/atricure-shares-rally-edwards-lifesciences-165944923.html",
+     "published": "2026-12-04T16:59:44.000Z"
+    },
+    {
+     "title": "AtriCure, Inc. (ATRC) Nearly Doubled in Q3: Is More Upside Ahead for the Stock?",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/atricure-inc-atrc-nearly-doubled-173651577.html",
+     "published": "2026-12-03T17:36:51.000Z"
+    },
+    {
+     "title": "AtriCure climbs 17%, rebounding after a 2-day slide (ATRC:NASDAQ)",
+     "publisher": "Seeking Alpha",
+     "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOYW5jR3VUN01hSWhuNnVqNVliMDF3bTNLSmstQnplcmdnOXFKNzNuVk9DS05xdER2X3pQb0dSYzAwRG5JMlV1UXVneHAtb3ZQdkptRDhjM2ZYS3pGY2wzOC1zb2xfbTllSmFFcmZHRmhNeUcwRGJXbGpTV1RMRFV5ME5VcnZQMFNNUUpvLU05czY?oc=5",
+     "published": "2026-12-04T16:04:52.000Z"
+    },
+    {
+     "title": "Why Is AtriCure (NASDAQ:ATRC) Up 21% After 15% Sales Growth and Raised Adjusted EBITDA Guidance?",
+     "publisher": "kalkine.ca",
+     "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQUkhZVGo4NnVvUDVsWFBMVEE3V0kxb1QwcFJwRU93NmY3ZG5vcnVQekw0M1N0OVNlUWRBWXpsRG1CZDRMXzdHSDhZVmR1TDZDb3ZFWnRHYUZ2dFVKdlBJSEZzeEZvS1d4MC1JTW8zN1lBXzQxNkpLa3RqRVY3UElqS2VHcFF6NUVib09WMVR0RXMwNFhwZHVNS0pMNTFQT1FFNXBTcVNLbmh1QUFiTThNejhJd25KckNYckl5MThUdGRhXzA?oc=5",
+     "published": "2026-12-04T19:23:00.000Z"
+    },
+    {
+     "title": "At $54.79 a share, Vinayak Doraiswamy sold 6,000 shares of AtriCure (ATRC).",
+     "publisher": "Stock Titan",
+     "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPTjJ5QUhWNS1RZ2EzZWI0aVpBVy1qMTQ2RFZLTU1IYVlmOG1qc21LY1ZlTEF3N0RaV0JpdVZEZXF1WWJoZGY5LW5ZVzJaN2FuYXJWUjdjYVJoZHVTQ296eEpZVHFiWkphY1QxTlJaWmg3d3VJYlJKRkoza0RZaE02RzFTWDJ5NmZPNFNFZUZsQ3NHenFFT1ViNnJURmRrYjE3b1lOZVAtel96ZjQ?oc=5",
+     "published": "2026-12-04T14:05:24.000Z"
+    },
+    {
+     "title": "AtriCure, ATRC: is the business worth $57, and who is paying the other $9?",
+     "publisher": "Quantisnow",
+     "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOd196NEc2b1ctU2xfZ09YTVpQeHhrZEtoXzcxV3EybzRMTFJpU0VIZ3dBa0tjR09NX2plUGkyZ3hRbk85NjI0VzFuVE5qMC1naG96aUp4Q0R1WlVSTWI1WnNzU3c2aV9KVUhTUU5ldWNFZFpFcGI5WmpCZmlvWDYwdUdhaW1nUWc3TUhKRGx1X0JHSVBhZTVjdlRGc0VpWnJaV25aenVIWlA?oc=5",
+     "published": "2026-12-05T03:44:32.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MU",
+   "chg": -4.47,
+   "cats": [
+    "mega"
+   ],
+   "cluster": "semis",
+   "score": 1.64,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "symbol__ Stock Quote Price and Forecast",
+     "publisher": "CNN",
+     "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFBtYXdmX1hybTJ0eXhISDd5U1J5N2g5bnVJZF96amJSTHI5d1dvS1M4MHo5UFBUbnFrOWwwQms0d1FXRXQxTkFvdXB5b2hUX3NfS2sw?oc=5",
+     "published": "2026-12-03T14:58:53.000Z"
+    },
+    {
+     "title": "Prediction: Micron Technology Stock Will Go Parabolic After Dec. 17",
+     "publisher": "The Motley Fool",
+     "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQUWwwTzktV3pSQThaNmcwdURjTkd2dWljYWFhX0wwZm9CY1d4VGlna2NTbmZ3RXdoOW05ekFCTWwwS0lwNE10cmZ5bUFMMWtMeHdrUWxXREZqaWZWTlMxcUFnUzZ4UjExNlFTd2I3X2VfeC1yWXZSRjNlZjQycUdBYWN5UXhJN3RSUlQzZGRVQkR5WEJkTnpoVXN0TkpUNjZBcU1GZlgxeGNVQ0lK?oc=5",
+     "published": "2026-12-03T17:39:01.000Z"
+    },
+    {
+     "title": "Micron Stock Price Forecast. Should You Buy MU?",
+     "publisher": "StockInvest.us",
+     "url": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE1jdW5qQUNSSWFaTk1lSGxrMWZzUmNlaEVkbWlYY0VFRmxTeVJOaDZJYlFBN2J6Si14SHdSSGhhNzBjWkZfTGc?oc=5",
+     "published": "2026-12-04T22:17:13.000Z"
+    },
+    {
+     "title": "Micron Stock Gets an Upgrade From Goldman. Why the Memory Boom Will Roll On.",
+     "publisher": "Barron's",
+     "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBPUzJnU0RvMVhTSi1EeGZ4WE5aVmdfQy1XX2U1Q3Z6M2FDSGozUlc4NVctVWVNc3pGcVlhQlFXcWVuM252RTNqUDBUSXJEN3VGRlZhdUF4ZDhBb2FFTC1GeEVBeE5VRl9FOTBQR1pHUXI3ZUk0ZmxZ?oc=5",
+     "published": "2026-12-03T19:06:00.000Z"
+    },
+    {
+     "title": "Should You Buy Micron Stock Before It Reports Earnings on Dec. 17?",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPUTNsOHdYaXVKV3VKUXJrTjNLelJNQVhtU3JaSHVBVHJNX0VRaWJReURLdG9VMnl3RXM3aGJkamhwbDBfZ0JNWmphaUJmYXJtS2tkR1JVTnFlU0dwdHp4ZEJNR2FTcl9ONkd1R0hEYm1oSnlOblVKb0N5ZER3UzNmTG1hOHhYcGxQdjdhQkVzX1hIUFpwMzRRQWV1V1VjV0U?oc=5",
+     "published": "2026-12-04T14:20:02.000Z"
+    },
+    {
+     "title": "Micron Stock Falls as New Memory Rival Is Listing on the U.S. Market",
+     "publisher": "Barron's",
+     "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1FSDc2S0pBZDE1dTNfZjF6TUVmaUVqUDVNdFVDRzliakZFTkhjUVZ0WEN5djRCNEUzOHhOazhSSFBNX1NxeW10RGxtRnQ3X0JYSm1UYlFPUE0xZS1LelZLeEJVX2xER1NnMGxUbnZGaDdhdlRUaDUzNWZfTVlOTVU?oc=5",
+     "published": "2026-12-04T17:21:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MSFT",
+   "chg": -3.66,
+   "cats": [
+    "mega",
+    "kr",
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.62,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Microsoft Stock Plunges: What's Going On?",
+     "publisher": "Benzinga",
+     "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNWnRYVWVWMHVfcFVuRXR5aFRnb05iQXVIRl9kTlNrUWt4cmdSQ1dkQ1hQLVlCTHY1SFBLeTFVOXhsTEFQbEItSDNtbFBUc004ZkZVTHBZUGQ5UkVKVGhiLW93M3dOLWxBS2dfcGE4WmJUaWlXOWQzOUJfYnNsLUpWampDOTZnSm5tMEFoV0kzaFcwRktJdEpPVVl5MkU1WTlr?oc=5",
+     "published": "2026-12-04T19:16:50.000Z"
+    },
+    {
+     "title": "MSFT Stock Quote Price and Forecast",
+     "publisher": "CNN",
+     "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBQX3dUSG5UYjhqVm1nRmNzS2pFY0VvMjFRVlQ0WWk0RzFlM2NQZ1lnR2M0b1JKOUlFRU1KZTllYnJfODBUd0RKQ0FzT2o2SmFJ?oc=5",
+     "published": "2026-12-03T15:43:34.000Z"
+    },
+    {
+     "title": "Microsoft Stock Was Dodging the AI Selloff. Not Anymore.",
+     "publisher": "Barron's",
+     "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOVTB2cGJnLXZTOWJZX2RESW1uenhHWERmOXV2Nl81RWU4V0U0T1RLeC05NFFsZGVOUDVsWVdfY2s0c0RPWS1UbW5mdmtjM0VfeDFqYW5qSEJ5X2pNWm1mQ3JxR19UV2p5M29KcEZUOXMtWUx0MTIzbmk2Rl9lcUhBam0wbnNYYUVuOUdj?oc=5",
+     "published": "2026-12-04T15:45:00.000Z"
+    },
+    {
+     "title": "Why is Microsoft stock sliding today?",
+     "publisher": "Investing.com",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNakpCUlZxaFFINzlwcjB6U1YwUWJiM0g1elRvdTJGSjVVYnhEX2tYcnE3R3gzeHhQMUNuSnFNd0lvaTNxNUx2Um9ndE1xZS1lM01uOTRuWHlVbEI0eGNwcjI5MmlpWGdnenNySDBDU1VUWjB5NGc5TGp6R2ROeGpZUUFIMW5kTzhmd1JfZnFLOTRmaDJPZnZLNkFaVDdZRVk?oc=5",
+     "published": "2026-12-04T15:08:10.000Z"
+    },
+    {
+     "title": "Microsoft (MSFT) Stock Sinks As Market Gains: What You Should Know",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOUmJYN2dpOVhseV8tb1puWHpzUlRkN3hsUUMxZ1FxbkZjcHluVER1Rjh0d2NwTXpVdFZYNGpyVzBQUWhYckRkSGtVTUFsa2ZFdlllWFZVT2tKcjFISDAyMUF1MVg1aU9zNjRqQk0yaktWNGxlUUFxdmtwVDF0eWl1TlRJS25GSmhsTVZkcTYwSldKRDhuRjM1NTBSbXJ6cnc?oc=5",
+     "published": "2026-12-03T21:45:03.000Z"
+    },
+    {
+     "title": "Nvidia, Microsoft, Oracle, CoreWeave, Anthropic, and More Stocks That Explain Today’s Market",
+     "publisher": "Barron's",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1ndlA0STB3SVNqQ0lrSk1LVXZxR0JTUW9SNTBzclVzTFlIVmRuYXpTanBfRGo1cEdlTTZrejgxZUxrNnhoeU5LREV0dExKenlVcXRmZ2JCLU02TWVfRkViNURPaWM?oc=5",
+     "published": "2026-12-04T16:46:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "TSLA",
+   "chg": -3.32,
+   "cats": [
+    "mega",
+    "kr"
+   ],
+   "cluster": null,
+   "score": 1.51,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Should You Buy Tesla Stock Before a Possible SpaceX Merger?",
+     "publisher": "Nasdaq",
+     "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOZWtTMXdLQUhNN3hub29jeHF1aVpQVGU5MHp5WTFtdGFrX2ltOGtxQ05Sa2hoTE83RXpwcGV6aEY2Y0k3Rl9RakhwT0ZiS2I1R0FIa1FJX29SM1Y3TkZEYTFfTERzZTdjTTlIYWxWbl9WOVNNbUFRR0dxMUZjREpPZE9hdFBfQ2xj?oc=5",
+     "published": "2026-12-04T03:09:00.000Z"
+    },
+    {
+     "title": "Tesla Stock Quotes, Company News And Chart Analysis",
+     "publisher": "Investor's Business Daily",
+     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPSzZVOXVEYXlod1RJM18wNmhteHZNVjhTVUhOb2ZXMXNDd0JHX3czT0RmS3VBeFl0UUN5ckhOZUV2ckpCby1sc0hsa3FJQzByczR3Zm45OHNRSUhnMVpfbVg2X2MtYVZwd3lRVk5WMzhPZkFERUl5UmpmNVVFTFNsNEVXd0NpVW5Lc1BFYnFLRHNydHoxbW5QNUlpOE1mT3B2RVE?oc=5",
+     "published": "2026-12-04T17:11:00.000Z"
+    },
+    {
+     "title": "How Much Should One Number Worry Tesla Stock Holders?",
+     "publisher": "Trefis",
+     "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOY3BKUUp4NlRxNzVndmg4ZDVTdTJHZ2luMnR0MW1BMjNIWVpxbHYyc2xPSXpwZUttU0FBYTd1dkxoa3ZPWlV2OWZPZ0FTQjdVQ20wWG12Skx5cGtRR3dWai1iVnpkQkVLME85TUlROWNCQ3FtcEdONVRLZzNZdWU5ME1LdkpRWjZhLWpBU0RoVmFuYlplanNrYWdseVVyeWpXNUN6MGZLZUk1bFNIRmIwZW9rRQ?oc=5",
+     "published": "2026-12-03T13:33:12.000Z"
+    },
+    {
+     "title": "A SpaceX Deal Could Reward Tesla Shareholders. Here's What to Check.",
+     "publisher": "Nasdaq",
+     "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQS3lxcC1Lbkg3RjZBNzhsZTMxbDN3Y2RiYzlIVzIwNGJFMTlTUVhDV2tVUk13ZUN2bGl0aUFBMXE1T1diaGJMNVh5czJ0Q1NXbHdQOWY1SGVTSEJTVGNaS2VRbThMckQxVHFzUTgtRDRwZlRxanNqTFJ3T2tXcEN3SFRuNDJQVWpxMllTNnVtUS1NdU1mb0ZV?oc=5",
+     "published": "2026-12-05T00:15:00.000Z"
+    },
+    {
+     "title": "What Tesla Golden Cross Means for the Stock",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNOXctclhkVWE3YWMwRnlFSTlRU0taY3JlM3QxLXBqQ0lKWEplcktsU0xBUTQwOHFnY3FSTXliNXFmc0NDZ0cxT09nS2lYOXlQNEdnZFZ3QmdMZ0kyaXB4NjBPRzJ5Z0hyZGx3ODZURmtTMVpMN0I4RDREZ0tLSmtFc29SbzdsZDF6cllOU0lxTXpRWFJJS0J0dnFiQQ?oc=5",
+     "published": "2026-12-04T20:14:08.000Z"
+    },
+    {
+     "title": "Tesla and SpaceX could merge by Christmas: Report",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOVmNMVzE1TkppcFF0T05DVE05R2VTRnFzY2Y5cXYzNkZ6QkdOWUs1cmtuUVV3MmdnTTBIb2NYNTNZaGhyeW5YTGZqQzNaanR1SDBDb3NWSGJiZmlhdjVuLUh3SXJfclNrSE94YWczd1ViQ2pQblZVR3dlaXdqV3VRUXFHNGRBN2dDUGN1UjJCLTZOVGZEak11YnhXVzNzMllRYXZVTkIxQ2h0QS1Y?oc=5",
+     "published": "2026-12-03T20:08:17.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "GOOGL",
+   "chg": -2.17,
+   "cats": [
+    "mega",
+    "kr",
+    "brkh"
+   ],
+   "cluster": null,
+   "score": 1.49,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Alphabet: Stock to Avoid or Once-in-a-Decade Buying Opportunity?",
+     "publisher": "Nasdaq",
+     "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOUXdHZ2hGV0tzMlRIbmtNbE5JTVl4NmlmVFJkR2FWaUg3ZXZXOWxPMHlib0RvLUZ6WTRYc1RCd3B4ajZfU3pmaDZjQXNpNF9ueU5xazMtYTBybG5sYl9DWUpDR0ZLbGRaMUdWQmR1YUt0VVdBSHQ3Uk9RUHY1Q0ZZdlZfbklKVXpJQldyM3c5TQ?oc=5",
+     "published": "2026-12-03T21:05:00.000Z"
+    },
+    {
+     "title": "Alphabet (GOOGL) Stock Quotes, Company News And Chart Analysis",
+     "publisher": "Investor's Business Daily",
+     "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQZ3RHcWtkOUszb3lIUjQ3ZndGU05XWDlWeU5IQVJJMEJsUjh6NnFUaFdwVGR0QjVadkFOcm9IbkVsejNxUlJieEdzekQ4TXRsQmQ0ejVZMkpHRkw4TnQwWnB5MnJDLTBrSXBzTTVzdlpOc1ZnNEZpcDdBVWhDNG5wcF9NTVZHYVcxR3hCMVpvVU9OeVJhMko0Ym1qMDNiM1R2Wk9qREoyeUVOdGcwNjh2Qg?oc=5",
+     "published": "2026-12-04T17:12:00.000Z"
+    },
+    {
+     "title": "GOOG Stock $286: Alphabet Holds as OpenAI Report Hits Chips",
+     "publisher": "FinanceFeeds",
+     "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNSUY3SzZ5UHUyXzZNNGhwdGc3SkdkRllYaWFZQ05UQ1p1Qy1oN2hpaGUxMlJiSkhUTGVITktYRkdjcW1QaWx2OWhSakpkVDBtMXlQalFlVzZ6aWRNbG95ZWFKZTktb0FIUjdsc1AyTVNnclpfVGRjVkQ4NDREOV9yVGpqd3BoREUxbnB5TEptcEFaU0dqREh6T1JpX1phTVRHOF9wSmtuWmVqWU4zOXNqWQ?oc=5",
+     "published": "2026-12-05T05:41:36.000Z"
+    },
+    {
+     "title": "Nvidia at $145 or Alphabet at $285: Which AI Stock Could Turn $1,000 Into More Money by 2036?",
+     "publisher": "The Motley Fool",
+     "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOS2V2Y0N3TWVjSFVnbHBSMnFDY2RHZnBjRGV6OEpzRkRydHRGckIyTW8tMFlmRzJDSEJ4bFRTY0d5T3hFbDVMRkMzWVc1R0lVZHp0YndrMU5mTGdXaDlzV0FTdzQ2dUtNM1Q4Ry1XOVFWdHNUYkVZb292VmxLeEhMZVJCNy1oWmpZb2U0R3duSnlGVlF3andHTnBWNW5abFFuWUhjc2hxMWFlZDRFMG9sU0RiT29iZWhRczBJMndJV09TemVZUEJIUC1WbDNUYTNRT05BQnVGVQ?oc=5",
+     "published": "2026-12-03T18:04:02.000Z"
+    },
+    {
+     "title": "Alphabet-A(GOOGL) Stock Price Today | Quotes & News",
+     "publisher": "Moomoo",
+     "url": "https://news.google.com/rss/articles/CBMi6gJBVV95cUxQZ1RocTB4UzIxVGh5aS0zQWpZYUc4dlBQdWlGM0NmTWxpMFN0UUR5OU9Ob0FkSG01QmFvMnhKdnFBRmRkWUlra0Z4SWFzemNubzZlRGo1dS10Q2hKVkRMUHhLLThqaGpmb3RZV3lzdjVPejlxelBVWjlXUTlpZ0g3MXFQMURHbXBXQUhuYVlONXUxVk1kWVljYllmNGFKd0pNblotNXhJTlFnOWpjTHplUnlzOFFSOFFjQkRjeVQzZXFvcFVyZzlfUzJhd2xfWnVlUl83Y2RwcC1tSERkYzUyd0RDUDRKUnlGU1VtQWp1NlU4QzZyWjZLai1OYVdINm9ndUppU1FxUlROQ3lKLVU5TGxsd3pja2JPYVBjRGFtU1BJWExvcFVyOHI2cWVyVzhMSWY5NWhYXzY3Vll2SjdnOXI0dmotRU9IcFhfWUpHdHNGdkRlVDRRejJVS1B5SUlVazZmaTB1RHlIUQ?oc=5",
+     "published": "2026-12-03T14:37:00.000Z"
+    },
+    {
+     "title": "Rep. William Keating Sells Alphabet Stake, Selling Up To $50,000 Of GOOGL",
+     "publisher": "Benzinga",
+     "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPWG54QzVaS1h6OXZDaDl4OGUxeGstMm1lcFl4V2ZIZ1VDMl9EdUxGTDMxWWF6MHllYV9ieDhHSFd1UDhLN1YxaThvT0FXVjV0LTdpWUt1MW5WWkNFMmlhSzRoOWlxQy1aQWNrdlRkRmxGblQ4ekRRUmlhZUJiNXpRUHhyVmNjUjc2NE5USHFMMktzZGgtLUkyZi03QlZPTmEzemZqdU9ic0NJTDh0cU1fSXpMRWVJY3Ntc3JhanRCaXI?oc=5",
+     "published": "2026-12-04T15:45:15.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "BRK-B",
+   "chg": 1.3,
+   "cats": [
+    "mega",
+    "brk"
+   ],
+   "cluster": null,
+   "score": 1.45,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Berkshire’s Stock After Buffett",
+     "publisher": "Barron's",
+     "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOZUxMcG9xU29aQ1BfRnc3T3hZdEZsT2h1R2VfdHNwdVZPQkNvUGhVc1A0MW5zZF9EM2VRQ2EyNHAwNW1objg1VURXdmRzNFoyU2tpM2ZuOUR4dEVnREQxdFEwOGxCRmE0MVg2bGRwQktBUmhPb2hZbjNJTGtmN3h4eWEwODJaQQ?oc=5",
+     "published": "2026-12-05T03:32:00.000Z"
+    },
+    {
+     "title": "Berkshire Hathaway (BRK.A) Stock Could Trade At A Discount Despite Its 102% Run",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOWHhUcGJGckRaVjBUNnhpNXNFTG1wdll1cXpsakhOaXpJdnU2WUVKb0FIOGtHQ01BUVpBSVMxdm8yc2FwYk53ekdGQzVDMFlNMFJoNGpZdXBPdlh1VFExWTFkN2lpUERLaUVsd0hqOWh0a3hzRWxETTFIMHBULTQxOGN6aXpyMmFNUXNqSWxVRkd2MHBXb2ROV0lrbzlkNjNI?oc=5",
+     "published": "2026-12-03T13:13:08.000Z"
+    },
+    {
+     "title": "Prediction: This Is What a $10,000 Investment in Berkshire Hathaway Will Be Worth in 20 Years",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPT0xFVXJpOV9IUU5yN2RHVy1oanVsaEp0NVJKWm9qQ3E0YzQ0c1NMS3ItU2I3UFU2eWFrSHhUUTdrMllIWVpBRlY5UExvMmFDRnJCdV8wWVBCU0pvWkVVN0c2ZFJMZ1diVHRyMDFSTG5NcWhhRVJyQVdHWWM5bm9EcXViRFV3aGNuMkZsOUtFWkpJeVBzdHJSTWxVTjdKRWoyNkduc3ZR?oc=5",
+     "published": "2026-12-04T15:36:02.000Z"
+    },
+    {
+     "title": "What Will Greg Abel Do With Berkshire Hathaway's $377.4 Billion Cash Pile After Warren Buffett?",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOcFFjUUZvdmJwTVkxZkVsUEJBalhfSkxydDAtYy1wMEFTVHd1Ym1heWNNVWRwX21BUENVS2R1ckZjSTltZlRaWUlTa1dCM2hWVXpkNnh0RnVSVko2cnpNTUl4WHkyNkgtQ0ZsWmVOS2lwM0hVUlpoRUlVSDZScS0xd0d4S2ZJQlMzRjdGdm51NVlDVThDODEyR0dqaWYtX3M?oc=5",
+     "published": "2026-12-03T20:35:01.000Z"
+    },
+    {
+     "title": "Warren Buffett's Successor, Greg Abel, Has 27% of Berkshire Hathaway's $359 Billion Portfolio Invested in 3 Stocks Yielding at Least 41% Annually",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNSE5zeHM0WG5rSDE0Z0tLT2Z4MDE5ZXlqdV9xeE5hb2ZDR1kzQ3lsR0ZKZlFWeVRKODRoVlNnU2JKNGFYb0NsZXgtMnp6VWFTcF9qZTdXRDctM1cxODIzUFBXWC1qSTVsR1BNS3dkUm95YU1XbEdDOV9ta3VDOTRRdkQxbWtwTU1zcl9yeExpQW12OVhORTJxUk5HMFYzSWNFcnc?oc=5",
+     "published": "2026-12-04T10:26:02.000Z"
+    },
+    {
+     "title": "Warren Buffett Said He Didn't Understand Tech. Here's How Apple Became Berkshire Hathaway's Biggest Winner of All Time.",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQNklISEhoaWM1TVEtd3NTM2VxTXNnMVFiVXVWVG11ZnN3akM0U0hFN21paDJkMlV3eVhlTXlxUThxdWdWNjVjMnItQXZVekVBRUNPQmRxZEdOb3I2Y3N6MzZRNzNNZUVjQ2lmZEJoNjg4eWVwWTN3dThiLV9yZWl1T3BqWkxvQWdrT3dBVnBmMUVwQmNGczIyZ1dkakxzRzRIazNn?oc=5",
+     "published": "2026-12-05T00:42:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CNR",
+   "chg": -4.26,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.42,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Core Natural Resources (CNR) CEO Brock reports 56,043 shares moved between trusts for estate planning.",
+     "publisher": "Stock Titan",
+     "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOaXU0OTRCYlNUNVdqMTlWaUNMZUUtYVBvcXRxWmxQZW9WZjV6LVFEVzFNREFLcmlEWmlZN0lxSkZEVTd6SkUyZXFZY251RzQ3bHlHdVdzNjVUaGx5aUZXVTlQd0FSc0dKNU9sWDh5dXJFZjRNbld2YkxtSThCQXg3OHhkSXZZYWRFMlFyeG1lVEJiVFh6dzRMempsT0FGRG5KRnJxX1ZlMDdOOVVoYkRKSEVoXzlkb0hFZWNB?oc=5",
+     "published": "2026-12-05T00:31:00.000Z"
+    },
+    {
+     "title": "Form 4 Core Natural Resources Inc: James A. Brock (Director, Executive Chair and CEO) For: 4 December",
+     "publisher": "Investing.com Australia",
+     "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxPQ3RXZlBiemE1TkpSSGpoVmszUzRhSG95QVhRakIzRU1oUVNYYzlCUTVDMzdaMWlURXROV0ZLM1ZiN1J1R0pDZTJJTmJVZlQwVnZYQ0N1Z2RwM2RxNHk1bF9IN3ZDQmFjTlJfalliMjNUTzRYSEJwc09ZMzJPblBsbjdlc2s5S3Itbm1NMm1qcnFhODNqUEQyZkowMU51Nl84dmpBUDZLcWZyRkFqczQzZDJzc3BIdk4xZGItRzB3UzM0eFNYaTlzQlN2ZUNBZ3pHLVVIZFVZSU1ESkhCNzdrVGhNM2pkQ1c1WldUWg?oc=5",
+     "published": "2026-12-04T08:00:00.000Z"
+    },
+    {
+     "title": "James Brock Reports CNR Holdings After GRAT-1 Distribution",
+     "publisher": "kalkine.com",
+     "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQWHFFX1RTcWU2QnVtdzE2UVFOYVVQSVI5U0F1OE1TQ1lLX3drR3M1TFRfVG12eEh0dFJacFdRLXVkVjhGcWs3QVpzckZYY0JBR2Nvc2IxSDVTdHlQU0ZtZTNPZy0wRnoyaDRrai1lcFR2NGpNOUR1bWxjOVlpcm1mUmpiZnZkT0l4NmpUWDlBbGV0SnhxazEtc2dKMTE3dw?oc=5",
+     "published": "2026-12-05T05:07:38.000Z"
+    },
+    {
+     "title": "Core Natural Resources Inc (CNR) Shares Fall 4.3% -- What GF Score of 77 Tells Investors",
+     "publisher": "GuruFocus",
+     "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOOXNSWmZnU0JpSnpJZjh3TDJhVWxzOTFUR1djaTNIYTJuajV0Um92Q1JtVklNejJ4b3BFSzdVdHM4SGowWkY2SHpPR01GOWRFQ1ZGbGk2cUdOZFE0U19UOWZyLTZUdldzaWVqTFNmMFZYd3YzaDQ1SkJkVFhUdlNPemZQQ2lCX01NVmpQakh6R01LcUFWQVA0TThNRFpOSU9DTl90YVRhQW5nM1RXUl9sN0IwZUZLdDg5YzdSTg?oc=5",
+     "published": "2026-12-05T00:01:23.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "NNE",
+   "chg": -13.96,
+   "cats": [
+    "theme"
+   ],
+   "cluster": "aiinfra",
+   "score": 1.4,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Why Did Nano Nuclear Energy Stock Drop on Friday?",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/why-did-nano-nuclear-energy-194417618.html",
+     "published": "2026-12-04T19:44:17.000Z"
+    },
+    {
+     "title": "Nano Nuclear Energy Inc. (NNE) Upgraded to Buy: Here's What You Should Know",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/nano-nuclear-energy-inc-nne-160003299.html",
+     "published": "2026-12-03T16:00:03.000Z"
+    },
+    {
+     "title": "The U. of I. and NANO Nuclear Complete Technical Audit Meetings with U.S. Nuclear Regulatory Commission to Advance KRONOS MMR™ Construction Permit Application Review",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/energy/articles/u-nano-nuclear-complete-technical-133000881.html",
+     "published": "2026-12-03T13:30:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "OKLO",
+   "chg": -13.03,
+   "cats": [
+    "theme"
+   ],
+   "cluster": "aiinfra",
+   "score": 1.3,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Oklo Inc. (OKLO) Take a Nasty Hit as Traders Retreat",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/oklo-inc-oklo-nasty-hit-015323371.html",
+     "published": "2026-12-05T01:53:23.000Z"
+    },
+    {
+     "title": "What Does Oklo (OKLO) Oklahoma Waste Pilot Mean For Its Nuclear Story?",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/energy/articles/does-oklo-oklo-oklahoma-waste-011528055.html",
+     "published": "2026-12-05T01:15:28.000Z"
+    },
+    {
+     "title": "Oklo Is Down About 88% From Its High. Here’s What $5,000 Invested Today Could Be Worth by 2030.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/oklo-down-88-high-5-215001087.html",
+     "published": "2026-12-04T21:50:01.000Z"
+    },
+    {
+     "title": "Oklo Built a Reactor in 229 Days. Here's Why Its Real One Is Taking Years.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/energy/articles/oklo-built-reactor-229-days-212142991.html",
+     "published": "2026-12-04T21:21:42.000Z"
+    },
+    {
+     "title": "Oklo, Deep Isolation, Occlusion and Zeeco Showcase Novel Spent Fuel Disposal Approach in Oklahoma Cold Pilot",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/energy/articles/oklo-deep-isolation-occlusion-zeeco-210000970.html",
+     "published": "2026-12-04T21:00:00.000Z"
+    },
+    {
+     "title": "Oklo Has $3.1 Billion in the Bank. Here's How Fast It Will Dry Up.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/oklo-3-1-billion-bank-190551103.html",
+     "published": "2026-12-04T19:05:51.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MARA",
+   "chg": -12.71,
+   "cats": [
+    "theme"
+   ],
+   "cluster": "crypto",
+   "score": 1.27,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "MARA Holdings (MARA) Stock Could Be Above Fair Value Despite Quantum Security Fears",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/mara-holdings-mara-stock-could-031632835.html",
+     "published": "2026-12-05T03:16:32.000Z"
+    },
+    {
+     "title": "MARA Holdings (MARA) is Losing Its Grip on Investor Confidence",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/mara-holdings-mara-losing-grip-014932018.html",
+     "published": "2026-12-05T01:49:32.000Z"
+    },
+    {
+     "title": "‘There Isn’t a Credible Threat,’ Michael Saylor Says of the Quantum Scare. Strategy Still Is Still Down 6% as Bitcoin Stocks Stay Under Pressure",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/isn-t-credible-threat-michael-155502010.html",
+     "published": "2026-12-04T15:55:02.000Z"
+    },
+    {
+     "title": "Musk Says There’s “No Immediate Risk” to Your Crypto. So Why Did Coinbase Declare a Code Red?",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/musk-says-no-immediate-risk-151101730.html",
+     "published": "2026-12-04T15:11:01.000Z"
+    },
+    {
+     "title": "MSTR's Bitcoin Treasury Expands: Is the Growth Potential Rising?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/mstrs-bitcoin-treasury-expands-growth-131600634.html",
+     "published": "2026-12-04T13:16:00.000Z"
+    },
+    {
+     "title": "Is MARA Holdings Losing Its Appeal?",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/mara-holdings-losing-appeal-022724998.html",
+     "published": "2026-12-04T02:27:24.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "DOCU",
+   "chg": 15.07,
+   "cats": [
+    "tail"
+   ],
+   "cluster": null,
+   "score": 1.26,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "DocuSign stock soars 15% to highest level in 18 months. Why one analyst thinks it's a buy.",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/stocks/article/docusign-stock-soars-15-to-highest-level-in-18-months-why-one-analyst-thinks-its-a-buy-215523800.html",
+     "published": "2026-12-04T21:55:23.000Z"
+    },
+    {
+     "title": "Docusign Stock Has Nearly Doubled From Its Low. Time to Take Profits?",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/docusign-stock-nearly-doubled-low-212249599.html",
+     "published": "2026-12-04T21:22:49.000Z"
+    },
+    {
+     "title": "DocuSign earnings analysis: questions answered and next catalysts",
+     "publisher": "Investing.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/docusign-earnings-analysis-questions-answered-204128350.html",
+     "published": "2026-12-04T20:41:28.000Z"
+    },
+    {
+     "title": "DocuSign Jumped 14% After Earnings. Here’s How Much That Move Was Worth to WCLD",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/docusign-jumped-14-earnings-much-201745734.html",
+     "published": "2026-12-04T20:17:45.000Z"
+    },
+    {
+     "title": "DocuSign’s agreement management tools gain traction, but Yorkville Ives sticks with neutral stance",
+     "publisher": "Proactive",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/docusign-agreement-management-tools-gain-194400202.html",
+     "published": "2026-12-04T19:44:00.000Z"
+    },
+    {
+     "title": "Buy the Spike in Docusign (DOCU) Stock After Strong Q3 Earnings?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/buy-spike-docusign-docu-stock-184900274.html",
+     "published": "2026-12-04T18:49:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "RBBN",
+   "chg": -14.58,
+   "cats": [
+    "tail"
+   ],
+   "cluster": null,
+   "score": 1.22,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Ribbon Communications stock lands CC Communications data center deal",
+     "publisher": "AD HOC NEWS",
+     "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQdHROcUpJd0lPSTIwenRrRkJJamQxSHBjVmlxVXhRX0gzOHV1akFMc0YxUGJaV1B5U1hWdlJEMkhwOTd3Vksza05kOFNZNWFKdkhsRTBGMnctLXNMR0x5SDVwM0U2cV94eFNxUXQ4WXFvZVRkQWhXMFpMQUMyYUZtN2RtNUswa0xXbzNqY2Z4Mi1OR0xkdmhKbE9meTZiNHoyckpfUVEyWEVjdzB5RW1MS04tTWlFU2RLdXVNeXEyNjFWYVh1Wnc?oc=5",
+     "published": "2026-12-03T23:23:09.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CRWV",
+   "chg": -12.23,
+   "cats": [
+    "theme"
+   ],
+   "cluster": "aiinfra",
+   "score": 1.22,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "CoreWeave borrows like a blue chip as its bonds trade like junk",
+     "publisher": "TheStreet",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/coreweave-borrows-blue-chip-bonds-023700275.html",
+     "published": "2026-12-05T02:37:00.000Z"
+    },
+    {
+     "title": "CoreWeave (CRWV) Faces Wall Street Reality Check",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/coreweave-crwv-faces-wall-street-014720736.html",
+     "published": "2026-12-05T01:47:20.000Z"
+    },
+    {
+     "title": "OpenAI Is Reportedly 20% Behind Its Revenue Target. Here's the Stock With the Most to Lose.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/openai-reportedly-20-behind-revenue-221746894.html",
+     "published": "2026-12-04T22:17:46.000Z"
+    },
+    {
+     "title": "Bernstein Sees SpaceX Nearly Doubling as Its First Orbital Data Center Launches in Late 2027. Here’s What It Takes",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/bernstein-sees-spacex-nearly-doubling-215422719.html",
+     "published": "2026-12-04T21:54:22.000Z"
+    },
+    {
+     "title": "Stocks to Watch Recap: Nvidia, CoreWeave, Strategy",
+     "publisher": "The Wall Street Journal",
+     "url": "https://finance.yahoo.com/m/4edec85d-a7d9-37e1-b2de-f6a955f50897/stocks-to-watch-recap%3A.html",
+     "published": "2026-12-04T21:29:13.000Z"
+    },
+    {
+     "title": "Sector Update: Tech Stocks Fall Late Afternoon",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/sector-tech-stocks-fall-afternoon-203842267.html",
+     "published": "2026-12-04T20:38:42.000Z"
+    }
+   ]
+  }
+ ]
+}

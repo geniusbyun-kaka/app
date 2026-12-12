@@ -1,0 +1,406 @@
+{
+ "sample": false,
+ "tradeDate": "2026-12-11",
+ "publishAt": "2026-12-11T21:43:14.556Z",
+ "model": "claude-opus-5-5",
+ "market": {
+  "indices": [
+   {
+    "name": "S&P 500",
+    "chg": 0.28,
+    "close": "7,066.17"
+   },
+   {
+    "name": "나스닥 100 (QQQ)",
+    "chg": 1.26
+   },
+   {
+    "name": "다우 (DIA)",
+    "chg": -0.28
+   }
+  ],
+  "summary": "S&P 500은 0.28% 오른 7,066.17, 나스닥 100은 1.26% 올랐고 다우는 0.28% 내렸습니다. 브로드컴 실적으로 반도체가 강세였고, 유가가 4개월 저점으로 떨어지면서 에너지주는 내리고 항공주는 올랐습니다."
+ },
+ "groups": [
+  {
+   "key": "aichip",
+   "title": "AI 반도체 강세",
+   "lead": "브로드컴의 AI 매출 급증과 메모리 가격 인상 보도에 반도체주가 올랐습니다."
+  },
+  {
+   "key": "oil",
+   "title": "유가 급락",
+   "lead": "네타냐후 총리 교체로 중동 긴장이 누그러지며 유가가 4개월 저점으로 떨어졌습니다."
+  },
+  {
+   "key": "shock",
+   "title": "실적·등급 충격",
+   "lead": "실적 부진과 신용등급 강등으로 급락한 종목들입니다."
+  },
+  {
+   "key": "bigtech",
+   "title": "빅테크 개별 호재"
+  },
+  {
+   "key": "crypto",
+   "title": "가상자산 약세",
+   "lead": "비트코인 하락과 네오클라우드 매도세로 관련주가 내렸습니다."
+  },
+  {
+   "key": "etc",
+   "title": "개별 종목"
+  }
+ ],
+ "free": [
+  "AVGO",
+  "META",
+  "MSTR"
+ ],
+ "items": [
+  {
+   "group": "aichip",
+   "ticker": "AVGO",
+   "name": "브로드컴",
+   "chg": 8.72,
+   "price": 350.8,
+   "badges": [
+    "실적 발표",
+    "시총 상위",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "AI 반도체 매출이 전년보다 245% 늘었다고 밝히고 전망을 높이면서 8%대 올랐습니다.",
+    "이번 주 실적 시즌에서 AI 인프라 기업이 강세를 보였다는 평가가 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Simply Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/broadcom-stock-gains-attention-ai-211430212.html"
+    },
+    {
+     "t": "Investing.com",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/week-earnings-ai-infrastructure-wins-210615811.html"
+    }
+   ]
+  },
+  {
+   "group": "aichip",
+   "ticker": "MU",
+   "name": "마이크론",
+   "chg": 6.62,
+   "price": 756.75,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "삼성전자가 4분기 D램 계약 가격을 약 20% 올렸다는 보도가 나오며 6%대 올랐습니다.",
+    "메모리 가격 강세로 번스타인의 메모리 고점 판단이 이르다는 시각이 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/samsung-reportedly-lifted-q4-dram-202121869.html"
+    }
+   ]
+  },
+  {
+   "group": "aichip",
+   "ticker": "SOXL",
+   "name": "반도체 3배 레버리지 ETF",
+   "chg": 10.37,
+   "price": 33.73,
+   "badges": [
+    "레버리지"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "브로드컴이 8%대, 마이크론이 6%대 오르는 등 반도체주가 강세인 날 10%대 올랐습니다.",
+    "반도체 지수를 하루 3배로 따라가는 상품이라 변동폭이 컸습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "oil",
+   "ticker": "CVX",
+   "name": "셰브론",
+   "chg": -5.53,
+   "price": 198.47,
+   "badges": [
+    "시총 상위",
+    "버크셔 보유"
+   ],
+   "lines": [
+    "이스라엘 네타냐후 총리 교체 소식에 유가가 4개월 저점으로 떨어지며 5%대 내렸습니다.",
+    "엑손모빌과 임페리얼 오일도 5%대, 옥시덴탈은 4%대 하락했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Barrons.com",
+     "u": "https://finance.yahoo.com/m/fd07bf03-0de9-3b26-a301-6133693e9062/netanyahu%E2%80%99s-ouster-sends-oil.html"
+    },
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/delta-soars-7-oil-falls-195300419.html"
+    }
+   ]
+  },
+  {
+   "group": "oil",
+   "ticker": "UAL",
+   "name": "유나이티드항공",
+   "chg": 10.81,
+   "price": 113.19,
+   "badges": [],
+   "lines": [
+    "유가가 8월 이후 최저로 떨어지자 연료비 부담이 줄어든 항공주가 일제히 올랐습니다.",
+    "유나이티드항공은 10%대 상승했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/stocks/article/airline-stocks-surge-as-oil-prices-fall-to-lowest-point-since-august-183231062.html"
+    },
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/latam-airlines-soars-10-united-194116323.html"
+    }
+   ]
+  },
+  {
+   "group": "shock",
+   "ticker": "BHF",
+   "name": "브라이트하우스 파이낸셜",
+   "chg": -15.9,
+   "price": 26.835,
+   "badges": [
+    "공시·규제",
+    "레전드 보유"
+   ],
+   "lines": [
+    "애퀘리언과의 합병이 무산된 뒤 무디스가 신용등급을 Ba1로 낮추면서 15%대 급락했습니다.",
+    "전날에도 메트라이프 등 생명보험주가 함께 약세를 보였습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "GuruFocus",
+     "u": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOSXZDd1pmbnNFUmI0bjJIM3pZMEhKY0JJcTZqTm8wTWEydzRFelJXc1oyNDJTTFRDa1VjNV96aENNMGU5bXo0bXNQT3ZWQnlwd0xQalYxVGhzSUdRTy1uWUtnVlhacEFzd1gxZExqWkFuMEFxaUkwZ0pzN1l5TTJ4ckxTNjNROUR6WnRlUWxlU0FaRGRWbXVTSGJlWm5jUXhBQ0dPS2REZFJPbjlVMFFWRzgyMVY?oc=5"
+    },
+    {
+     "t": "GuruFocus",
+     "u": "https://news.google.com/rss/articles/CBMitwFBVV95cUxOZkV4MWV5dS1rWjlpUmRGR0VMQXhVLThJM3lOZnNTQjk1eW9FZEVzaEdvZkZxWWZlc1VyeS13ZXQzNWQ5RkJUTWJheDZDME43emN3U2pOejlzTUpsSXFmNk5NWERSVWtSdXhacmg5Yk50UUZzSVNlYTN2UXFsaXdxVEl1RzRyNEpsc2d4R2dlVXptd3NYYUpTbXRhM1dQVDlhOXdfYUNobjczLVRxV29mTHk4TjZOM0U?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "shock",
+   "ticker": "RH",
+   "name": "RH",
+   "chg": -22.61,
+   "price": 64.46,
+   "badges": [
+    "실적 발표"
+   ],
+   "lines": [
+    "게리 프리드먼 CEO가 '급격하고 갑작스러운 침체'를 경고하면서 22%대 급락했습니다.",
+    "모기지 금리 탓에 매출이 줄었다고 밝혔고 주가는 9년여 만의 최저로 떨어졌습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "24/7 Wall St.",
+     "u": "https://finance.yahoo.com/real-estate/articles/rh-stock-plunges-12-gary-161227986.html"
+    },
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/article/luxury-furniture-retailer-rh-blames-mortgage-rates-for-sales-drop-153921371.html"
+    }
+   ]
+  },
+  {
+   "group": "shock",
+   "ticker": "JOUT",
+   "name": "존슨 아웃도어스",
+   "chg": -27.8,
+   "price": 30.375,
+   "badges": [
+    "실적 발표"
+   ],
+   "lines": [
+    "4분기 실적이 예상을 크게 밑돌면서 27%대 폭락했습니다.",
+    "연간 매출은 6% 늘고 연간 흑자로 돌아섰지만 분기 부진이 더 크게 반영됐습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Proactive",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/johnson-outdoors-steep-fourth-quarter-150500423.html"
+    },
+    {
+     "t": "GuruFocus.com",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/johnson-outdoors-inc-jout-q4-172023033.html"
+    }
+   ]
+  },
+  {
+   "group": "bigtech",
+   "ticker": "META",
+   "name": "메타",
+   "chg": 5.85,
+   "price": 687.34,
+   "badges": [
+    "투자의견 변경",
+    "시총 상위",
+    "한국인 보유 상위",
+    "레전드 보유"
+   ],
+   "lines": [
+    "JP모건이 2027년 최선호주로 꼽으면서 5%대 올랐습니다.",
+    "2027년이 투자 비용 부담이 가장 큰 정점이 될 것이라는 분석이 함께 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/meta-soars-5-jpmorgan-top-194624497.html"
+    }
+   ]
+  },
+  {
+   "group": "bigtech",
+   "ticker": "NFLX",
+   "name": "넷플릭스",
+   "chg": 3.17,
+   "price": 61.89,
+   "badges": [
+    "제품·계약",
+    "시총 상위",
+    "레전드 보유"
+   ],
+   "lines": [
+    "폭스와 아마존을 제치고 2030년, 2034년 월드컵 중계권을 따냈다는 보도에 3%대 올랐습니다.",
+    "같은 날 시청 참여 둔화를 이유로 투자의견 하향도 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "The Wall Street Journal",
+     "u": "https://finance.yahoo.com/m/fc08d28d-d663-3894-a079-39dd6d210bfc/netflix-nabs-world-cup-rights.html"
+    },
+    {
+     "t": "Investor's Business Daily",
+     "u": "https://finance.yahoo.com/m/1713d8ad-7031-3165-aec4-168207a1ccdf/netflix-stock-downgraded-as.html"
+    }
+   ]
+  },
+  {
+   "group": "crypto",
+   "ticker": "MSTR",
+   "name": "스트래티지",
+   "chg": -6.48,
+   "price": 60.16,
+   "badges": [
+    "테마",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "매파적인 연준 이후 비트코인 하락이 이어지면서 6%대 내렸습니다.",
+    "TD코웬은 비트코인 전망과 가상자산 보유 기업 목표가를 낮췄습니다. 코인베이스도 3%대 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/mara-sinks-7-bitcoin-extends-163255705.html"
+    },
+    {
+     "t": "CryptoProwl",
+     "u": "https://finance.yahoo.com/markets/crypto/articles/td-cowen-trims-bitcoin-ether-205200240.html"
+    }
+   ]
+  },
+  {
+   "group": "crypto",
+   "ticker": "IREN",
+   "name": "아이렌",
+   "chg": -12.23,
+   "price": 12.0600004196167,
+   "badges": [
+    "테마"
+   ],
+   "lines": [
+    "브로드컴이 네오클라우드에 관심이 없다고 밝힌 뒤 네오클라우드 매도세가 번지며 12%대 급락했습니다.",
+    "네오클라우드 투자 축소가 시작됐다는 지적도 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/iren-sinks-8-broadcom-snubs-162414795.html"
+    },
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/neocloud-capex-cuts-first-shoe-163638523.html"
+    }
+   ]
+  },
+  {
+   "group": "etc",
+   "ticker": "NOW",
+   "name": "서비스나우",
+   "chg": -5.5,
+   "price": 75.55,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "AI가 기존 소프트웨어를 대체할 수 있다는 우려로 소프트웨어주가 약세인 가운데 5%대 내렸습니다."
+   ],
+   "verified": false,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/adobe-poster-child-ai-disruption-143650018.html"
+    }
+   ]
+  },
+  {
+   "group": "etc",
+   "ticker": "PDD",
+   "name": "핀둬둬(PDD 홀딩스)",
+   "chg": 4.64,
+   "price": 91.52,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "주가가 올랐다는 보도는 있었지만 상승 이유를 설명하는 기사 제목은 없었고 4%대 올랐습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "etc",
+   "ticker": "DCH",
+   "name": "다우치",
+   "chg": 5.91,
+   "price": 4.12,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "관련 기사가 없는 가운데 5%대 올랐습니다."
+   ],
+   "verified": false,
+   "sources": []
+  }
+ ]
+}

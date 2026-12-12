@@ -1,0 +1,1031 @@
+{
+ "sample": false,
+ "tradeDate": "2026-12-08",
+ "publishAt": "2026-12-08T21:41:46.770Z",
+ "model": "claude-opus-5-5",
+ "market": {
+  "indices": [
+   {
+    "name": "S&P 500",
+    "chg": 0.48,
+    "close": "7,257.08"
+   },
+   {
+    "name": "나스닥 100 (QQQ)",
+    "chg": 0.86
+   },
+   {
+    "name": "다우 (DIA)",
+    "chg": 0.61
+   }
+  ],
+  "summary": "S&P 500이 0.48% 오른 7,257.08에 마감했고 나스닥 100(QQQ)은 0.86%, 다우(DIA)는 0.61% 올랐습니다. IBM, 시스코 같은 기술주와 차터, 컴캐스트 같은 케이블주가 강세를 이끌었습니다."
+ },
+ "groups": [
+  {
+   "key": "techown",
+   "title": "기술주 개별 호재",
+   "lead": "IBM과 인튜이트가 각자의 보안·AI 소식으로 올랐습니다."
+  },
+  {
+   "key": "cable",
+   "title": "케이블주 급등",
+   "lead": "AT&T 최고경영자의 발언 뒤 케이블 업체들이 함께 뛰었습니다."
+  },
+  {
+   "key": "techrally",
+   "title": "기술주 동반 강세",
+   "lead": "기술주 전반이 오르며 시장을 끌어올렸습니다. 마이크로소프트, 팔란티어, 서비스나우도 3%대 올랐습니다."
+  },
+  {
+   "key": "analyst",
+   "title": "증권사 의견 변화",
+   "lead": "증권사의 최선호주 선정과 목표가 하향이 종목별 등락으로 이어졌습니다."
+  },
+  {
+   "key": "other",
+   "title": "개별 종목"
+  }
+ ],
+ "free": [
+  "IBM",
+  "CHTR",
+  "APP"
+ ],
+ "items": [
+  {
+   "group": "techown",
+   "ticker": "IBM",
+   "name": "IBM",
+   "chg": 6.76,
+   "price": 286.19,
+   "badges": [
+    "제품·계약",
+    "시총 상위"
+   ],
+   "lines": [
+    "IBM은 암호화 체계를 전면 개편한다는 소식에 6%대 올랐습니다.",
+    "한 애널리스트는 기업들이 가장 먼저 IBM을 찾을 것이라고 평가했습니다.",
+    "RBC는 IBM이 양자컴퓨팅 전략과 사업 기회를 구체적으로 밝힐 것으로 봤습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/ibm-soars-6-encryption-overhaul-195042369.html"
+    },
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/technology/ai/articles/ibm-seen-detailing-quantum-strategy-161201022.html"
+    }
+   ]
+  },
+  {
+   "group": "techown",
+   "ticker": "INTU",
+   "name": "인튜이트",
+   "chg": 3.37,
+   "price": 283,
+   "badges": [
+    "제품·계약",
+    "시총 상위"
+   ],
+   "lines": [
+    "인튜이트는 퀵북스 장부 도구를 앤트로픽의 클로드 AI와 연동했다는 소식에 3%대 올랐습니다.",
+    "클로드 플러그인 확장이 투자자들의 관심을 모았습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Investing.com",
+     "u": "https://finance.yahoo.com/technology/ai/articles/intuit-shares-gain-integrating-quickbooks-172701545.html"
+    },
+    {
+     "t": "Simply Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/claude-plugin-expansion-require-action-181228628.html"
+    }
+   ]
+  },
+  {
+   "group": "cable",
+   "ticker": "CHTR",
+   "name": "차터 커뮤니케이션스",
+   "chg": 11.48,
+   "price": 178.39,
+   "badges": [],
+   "lines": [
+    "차터는 AT&T 최고경영자가 4분기는 원래 초고속인터넷에 좋은 분기가 아니라고 말한 뒤 11%대 뛰었습니다.",
+    "AT&T 최고경영자가 업계 인수합병을 예상하면서 케이블 업체들이 주목받았습니다.",
+    "컴캐스트도 같은 이유로 8%대 올랐습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/charter-soars-13-comcast-7-170511878.html"
+    },
+    {
+     "t": "Investor's Business Daily",
+     "u": "https://finance.yahoo.com/m/32dfdab2-3433-3de8-afba-c3008856367a/at%26t-chief-executive-stankey.html"
+    }
+   ]
+  },
+  {
+   "group": "techrally",
+   "ticker": "CSCO",
+   "name": "시스코",
+   "chg": 5.76,
+   "price": 117.01,
+   "badges": [
+    "시총 상위"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "다만 이날 기술주 전반이 오르며 시장을 끌어올렸다는 보도가 나왔고, 시스코는 5%대 올랐습니다.",
+    "마이크로소프트, 팔란티어, 서비스나우도 3%대 올랐습니다."
+   ],
+   "verified": false,
+   "sources": [
+    {
+     "t": "Barrons.com",
+     "u": "https://finance.yahoo.com/m/66369562-f04b-3d46-9e0a-c195a8c65fa0/a-tech-stock-rally-is.html"
+    }
+   ]
+  },
+  {
+   "group": "analyst",
+   "ticker": "APP",
+   "name": "앱러빈",
+   "chg": 11.4,
+   "price": 433.38,
+   "badges": [
+    "투자의견 변경"
+   ],
+   "lines": [
+    "앱러빈은 스티펠이 목표가 550달러와 함께 최선호주로 꼽자 11%대 올랐습니다.",
+    "같은 날 공매도 업체 컬퍼 리서치가 사기성 판매처 의혹을 제기해 주가가 크게 출렁였습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/applovin-soars-10-stifel-top-200826648.html"
+    },
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/applovin-shorted-culper-research-over-190943886.html"
+    }
+   ]
+  },
+  {
+   "group": "analyst",
+   "ticker": "PS",
+   "name": "퍼싱스퀘어",
+   "chg": -4.97,
+   "price": 34.04,
+   "badges": [
+    "투자의견 변경",
+    "레전드 보유"
+   ],
+   "lines": [
+    "빌 애크먼이 이끄는 퍼싱스퀘어는 4%대 내렸습니다.",
+    "BofA증권이 목표가를 38달러에서 37달러로 낮췄습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/bofa-securities-adjusts-pershing-square-133435268.html"
+    }
+   ]
+  },
+  {
+   "group": "analyst",
+   "ticker": "DCH",
+   "name": "다우치",
+   "chg": -4.15,
+   "price": 3.93,
+   "badges": [
+    "투자의견 변경",
+    "레전드 보유"
+   ],
+   "lines": [
+    "다우치는 4%대 내렸습니다.",
+    "스티펠이 보유 의견을 유지하면서 목표가를 5달러에서 4.5달러로 낮췄습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TradingView",
+     "u": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPUDhiN0U3VHBDdE84SmxDSzlGWFU2TUtzdmRPTkU1Rm9qbzBKMWg3cmtBMnFPLWZGT1ZwdWJkTGxLMnlMZDJrY1g4TzhwLWVGX3RhWlJZbWtKZmhlcnd0SlpwcjlBVHZoeWdVRzNJYnNfV3NlbWl0R3pYc3g2NjBHVkRjWkgzMHc1VzRjTmQ5UmR3TUV2UV95dWlNazRINDBXUjh4MzJGUmR6RVB3eHJXaW9mdm43M3loczF4cXlaVGxsVW9NdFE?oc=5"
+    },
+    {
+     "t": "GuruFocus",
+     "u": "https://news.google.com/rss/articles/CBMihwFBVV95cUxNSDhQUHhiLWNSSE9ING54akRwNHNuYV9sUW5QZ3RSQlF2THlGNEx0ZkpZVmhoYVRQby1wRUdVb2JOZi1lSEttM0VLeFlPS0NfbkJ5TDNwT2FKS0JKU0JxQi13cVE3ZjBJTGUyeGZmXzVrWXNhNUdJQWgwWmRYdmxMUG1TLUJlMkU?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "analyst",
+   "ticker": "CNR",
+   "name": "코어 내추럴 리소시스",
+   "chg": -3.06,
+   "price": 70.7,
+   "badges": [
+    "투자의견 변경",
+    "레전드 보유"
+   ],
+   "lines": [
+    "B. 라일리가 매수 의견은 유지했지만 목표가를 122달러에서 110달러로 낮췄고, 주가는 3%대 내렸습니다.",
+    "웨스트버지니아 석탄 광산에서 재가동 1년 만에 다시 연소가 발생해 가동을 멈췄습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/b-riley-lowers-price-target-125012758.html"
+    },
+    {
+     "t": "Yahoo Finance",
+     "u": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNZDFrM3J2T0kyTXRqZ1o3bFpKMTRYQjJ0Tlg4Qm5Nc2Vzb2lzNXlrQldoZ3UtbFBKRmJXelRUSXJiaDU0NEJ0SkFvOGtTaGRHQlREUWxBeGFOOXA2Q013dWJVRy1OekpCZWQzaS16M3Q2YVcyZkhEM2NtSkJqNXJwMWpfWUIxUE81ellWOGdUWEViekVW?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "other",
+   "ticker": "CYH",
+   "name": "커뮤니티 헬스 시스템즈",
+   "chg": -12.8,
+   "price": 1.09,
+   "badges": [],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "병원 운영사인 이 회사 주가는 12%대 내려 1달러 근처까지 떨어졌습니다.",
+    "같은 의료시설 운영사인 아카디아 헬스케어도 3%대 내렸습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "other",
+   "ticker": "BHF",
+   "name": "브라이트하우스 파이낸셜",
+   "chg": 3.78,
+   "price": 37.11,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "전날 아쿠아리안 캐피털과의 거래가 무산돼 5년 최저치로 급락한 뒤 이날 3%대 반등했습니다."
+   ],
+   "verified": false,
+   "sources": [
+    {
+     "t": "Business Wire",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/aquarian-capital-comments-termination-brighthouse-224500998.html"
+    },
+    {
+     "t": "Insider Monkey",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/brighthouse-financial-bhf-falls-5-032257665.html"
+    }
+   ]
+  },
+  {
+   "group": "other",
+   "ticker": "QXO",
+   "name": "QXO",
+   "chg": -4.28,
+   "price": 11.4,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "옵션 시세 자료 외에 관련 기사는 없었고, 주가는 4%대 내렸습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "other",
+   "ticker": "KVHI",
+   "name": "KVH 인더스트리즈",
+   "chg": 12.87,
+   "price": 7.54,
+   "badges": [],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "관련 기사 없이 주가는 12%대 올랐습니다."
+   ],
+   "verified": false,
+   "sources": []
+  }
+ ],
+ "selection": [
+  {
+   "ticker": "IBM",
+   "chg": 6.76,
+   "cats": [
+    "mega"
+   ],
+   "cluster": null,
+   "score": 2.4,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Optical Character Recognition (OCR) Market Forecast to Grow from $16.8 Billion (2025) to $56.8 Billion by 2032, Profiling ABBYY, Adobe, Google, IBM, Microsoft & Other Key Players",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/optical-character-recognition-ocr-market-210100468.html",
+     "published": "2026-12-08T21:01:00.000Z"
+    },
+    {
+     "title": "Is the Market Overestimating Bitcoin’s Quantum Risk? Claude AI Answers Anthony Pompliano",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/market-overestimating-bitcoin-quantum-risk-201712728.html",
+     "published": "2026-12-08T20:17:12.000Z"
+    },
+    {
+     "title": "A 65-Year-Old Who Bought 1,000 IBM Shares at $102 Five Years Ago Just Watched It Rise 6% in a Day. Here’s How Much His Gain Has Grown",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/65-old-bought-1-000-195633335.html",
+     "published": "2026-12-08T19:56:33.000Z"
+    },
+    {
+     "title": "IBM Soars 6% on Encryption Overhaul: “The First Call Enterprises Will Make Is to IBM” per Analyst",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/ibm-soars-6-encryption-overhaul-195042369.html",
+     "published": "2026-12-08T19:50:42.000Z"
+    },
+    {
+     "title": "A Tech Stock Rally Is Boosting the Market",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/66369562-f04b-3d46-9e0a-c195a8c65fa0/a-tech-stock-rally-is.html",
+     "published": "2026-12-08T19:44:01.000Z"
+    },
+    {
+     "title": "IBM Seen Detailing Quantum Strategy, Commercial Opportunity, RBC Says",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/technology/ai/articles/ibm-seen-detailing-quantum-strategy-161201022.html",
+     "published": "2026-12-08T16:12:01.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CSCO",
+   "chg": 5.76,
+   "cats": [
+    "mega"
+   ],
+   "cluster": null,
+   "score": 2.07,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Industrial Power over Ethernet Market Forecast to Grow from $4.1 Billion (2025) to $8.2 Billion by 2032, Profiling Cisco, Broadcom, Microchip, Texas Instruments & Other Key Players",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/technology/articles/industrial-power-over-ethernet-market-210200478.html",
+     "published": "2026-12-08T21:02:00.000Z"
+    },
+    {
+     "title": "A Tech Stock Rally Is Boosting the Market",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/66369562-f04b-3d46-9e0a-c195a8c65fa0/a-tech-stock-rally-is.html",
+     "published": "2026-12-08T19:44:01.000Z"
+    },
+    {
+     "title": "Dow Jones Networking Giant Cisco Systems, CrowdStrike Near Buy Points",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/491cf18b-ffd7-34b1-b93e-234819b35bf8/dow-jones-networking-giant.html",
+     "published": "2026-12-08T18:26:23.000Z"
+    },
+    {
+     "title": "Okta Soars 11% as SailPoint Results Show Identity Security Is “A Key Pillar of AI Security”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/okta-soars-11-sailpoint-results-173938434.html",
+     "published": "2026-12-08T17:39:38.000Z"
+    },
+    {
+     "title": "Stock Market Midday, Dec. 8: Tesla Extends 10% Rout as Nasdaq Struggles Ahead of Fed Decision",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-midday-dec-8-173012409.html",
+     "published": "2026-12-08T17:30:12.000Z"
+    },
+    {
+     "title": "40+ organizations partner with IWBI to improve indoor air testing",
+     "publisher": "Facilities Dive",
+     "url": "https://finance.yahoo.com/healthcare/articles/40-organizations-partner-iwbi-improve-165742661.html",
+     "published": "2026-12-08T16:57:42.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MSFT",
+   "chg": 3.99,
+   "cats": [
+    "mega",
+    "kr",
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.73,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Microsoft Pays Its Next Dividend on Dec. 10. Here's What $10,000 in the Stock Pays a Year.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/microsoft-pays-next-dividend-dec-210702631.html",
+     "published": "2026-12-08T21:07:02.000Z"
+    },
+    {
+     "title": "How a Tech Rally Drove the Stock Market Higher Without AI",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/c5fa0209-7a05-35c5-9ec7-3272dbad421b/how-a-tech-rally-drove-the.html",
+     "published": "2026-12-08T21:03:33.000Z"
+    },
+    {
+     "title": "Optical Character Recognition (OCR) Market Forecast to Grow from $16.8 Billion (2025) to $56.8 Billion by 2032, Profiling ABBYY, Adobe, Google, IBM, Microsoft & Other Key Players",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/optical-character-recognition-ocr-market-210100468.html",
+     "published": "2026-12-08T21:01:00.000Z"
+    },
+    {
+     "title": "Microsoft's Expanding AI Ecosystem to Drive Long-Term Growth, Tigress Says",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/technology/ai/articles/microsoft-apos-expanding-ai-ecosystem-210054028.html",
+     "published": "2026-12-08T21:00:54.000Z"
+    },
+    {
+     "title": "Machine Translation Market Forecast to Grow from $1.1 Billion (2025) to $2.5 Billion by 2032, Profiling Google, Microsoft, AWS, DeepL & Other Key Players",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/machine-translation-market-forecast-grow-210000642.html",
+     "published": "2026-12-08T21:00:00.000Z"
+    },
+    {
+     "title": "Billionaires Are Quietly Buying These 5 AI Stocks With a Little-Known Options Trick",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/options/articles/billionaires-quietly-buying-5-ai-204633499.html",
+     "published": "2026-12-08T20:46:33.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "PLTR",
+   "chg": 3.86,
+   "cats": [
+    "mega",
+    "kr"
+   ],
+   "cluster": null,
+   "score": 1.69,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Dow Jones Futures: Stocks Bounce But Watch These Levels With Fed Rate Hike, Nvidia 10-Q Ahead",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/07fba4a0-6912-3eae-ac22-c1448333b503/dow-jones-futures%3A-stocks.html",
+     "published": "2026-12-08T21:20:23.000Z"
+    },
+    {
+     "title": "Billionaires Are Quietly Buying These 10 AI Stocks With a Little-Known Options Trick",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/options/articles/billionaires-quietly-buying-10-ai-205940120.html",
+     "published": "2026-12-08T20:59:40.000Z"
+    },
+    {
+     "title": "Update: US Equity Indexes Rise as Technology Gains Ahead of Nvidia's Quarterly Filing Deadline",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/us-equity-indexes-rise-technology-205332548.html",
+     "published": "2026-12-08T20:53:32.000Z"
+    },
+    {
+     "title": "Palantir Stocks Edge Lower as ARK Invest Extends Its Selling Streak",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/palantir-stocks-edge-lower-ark-181650820.html",
+     "published": "2026-12-08T18:16:50.000Z"
+    },
+    {
+     "title": "What's Going On With Palantir Stock Tuesday",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/whats-going-palantir-stock-tuesday-175017860.html",
+     "published": "2026-12-08T17:50:17.000Z"
+    },
+    {
+     "title": "DocuSign vs. Palantir Technologies: If I Could Only Buy One Stock, It Would Be This.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/docusign-vs-palantir-technologies-could-163947842.html",
+     "published": "2026-12-08T16:39:47.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "PS",
+   "chg": -4.97,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.66,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "BofA Securities Adjusts Pershing Square Price Target to $37 From $38",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/bofa-securities-adjusts-pershing-square-133435268.html",
+     "published": "2026-12-08T13:34:35.000Z"
+    },
+    {
+     "title": "Warren Buffett made 99.9% of his fortune after age 50. Here's the investing lesson for your 2027 New Year's resolutions.",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/warren-buffett-made-999-of-his-fortune-after-age-50-heres-the-investing-lesson-for-your-2027-new-years-resolutions-130631147.html",
+     "published": "2026-12-07T13:06:31.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CHTR",
+   "chg": 11.48,
+   "cats": [
+    "sp"
+   ],
+   "cluster": null,
+   "score": 1.44,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Cable vs. Fiber: Why Charter, Comcast Are Suddenly Winning Over Wall Street",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/f68ff2c8-d0f0-3b66-82af-0ea5d4f0a6ff/cable-vs.-fiber%3A-why-charter%2C.html",
+     "published": "2026-12-08T20:39:00.000Z"
+    },
+    {
+     "title": "Charter Soars 13%, Comcast Up 7% as AT&T CEO Calls Q4 “Typically Just Not a Great Broadband Quarter”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/charter-soars-13-comcast-7-170511878.html",
+     "published": "2026-12-08T17:05:11.000Z"
+    },
+    {
+     "title": "AT&T Chief Executive Stankey Predicts Industry M&A. Could Comcast Be In Play?",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/32dfdab2-3433-3de8-afba-c3008856367a/at%26t-chief-executive-stankey.html",
+     "published": "2026-12-08T16:22:17.000Z"
+    },
+    {
+     "title": "Is Charter Stock A Buy Right Now, Despite Debt?",
+     "publisher": "Trefis",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/charter-stock-buy-now-despite-151414999.html",
+     "published": "2026-12-08T15:14:14.000Z"
+    },
+    {
+     "title": "Charter Communications Targets $2 Billion in Cuts to Revive Internet Growth",
+     "publisher": "MarketBeat",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/charter-communications-targets-2-billion-091214654.html",
+     "published": "2026-12-08T09:12:14.000Z"
+    },
+    {
+     "title": "CHTR Stock Jumps 6% At Close: Charter CEO Sees No ‘Material Impact’ From SpaceX’s Starlink Yet, Touts $3B In Cox Merger Savings",
+     "publisher": "Stocktwits",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/chtr-stock-jumps-6-close-042245681.html",
+     "published": "2026-12-08T04:22:45.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "APP",
+   "chg": 11.4,
+   "cats": [
+    "sp"
+   ],
+   "cluster": null,
+   "score": 1.43,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Stifel’s $550 Target Says AppLovin’s Selloff Went Too Far. A Short Seller Disagrees",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/stifel-550-target-says-applovin-203337809.html",
+     "published": "2026-12-08T20:33:37.000Z"
+    },
+    {
+     "title": "AppLovin Soars 10% on Stifel Top-Pick Call as CEO Touts Model Update: “A New Period of Prosperity”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/applovin-soars-10-stifel-top-200826648.html",
+     "published": "2026-12-08T20:08:26.000Z"
+    },
+    {
+     "title": "AppLovin Shorted by Culper Research Over Alleged Scam Storefront Activity",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/applovin-shorted-culper-research-over-190943886.html",
+     "published": "2026-12-08T19:09:43.000Z"
+    },
+    {
+     "title": "AppLovin shares volatile after Culper Research short report",
+     "publisher": "Investing.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/applovin-shares-volatile-culper-research-190739927.html",
+     "published": "2026-12-08T19:07:39.000Z"
+    },
+    {
+     "title": "AppLovin vs. Pinterest: Here's the Stock I'd Rather Own",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/applovin-vs-pinterest-heres-stock-181031617.html",
+     "published": "2026-12-08T18:10:31.000Z"
+    },
+    {
+     "title": "Mission Produce And 2 More Insider Backed Growth Stocks",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/mission-produce-2-more-insider-171321954.html",
+     "published": "2026-12-08T17:13:21.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "QXO",
+   "chg": -4.28,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.43,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "QXO Dec 2026 11.500 put (QXO261211P00011500) stock price, news, quote and history",
+     "publisher": "Yahoo Finance UK",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE12M3ZWZ3p0QWRvVXc3R1pBWExURmpoNHdjVEV1d1h6RGR6a1poMWVfb0ZoRjQzNVR1YnE5eUZPOHZMbklicEE3OHd0dEJXdkw5VEF4RlZWN1p6RkcyVXk4cVlVTXo?oc=5",
+     "published": "2026-12-08T14:54:22.000Z"
+    },
+    {
+     "title": "QXO Dec 2026 9.500 call (QXO261211C00009500) stock price, news, quote and history",
+     "publisher": "Yahoo Finance UK",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1lN05QVG9SY1hfY3JtNDJlU2x6ZmVFTGNqRlhGYWVxcjdhRjhEaHJOVnRiWUJtMHhUZGxMQVpwYktPOGFNd3VIWk81c0FENkp5QTBuVlc2VTY3Mm9XUXk2ZG5tNzk?oc=5",
+     "published": "2026-12-08T14:39:15.000Z"
+    },
+    {
+     "title": "QXO261204C00013500 Interactive Stock Chart | QXO Dec 2026 13.500 call Stock",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBlWlBoQWNfSnFZaFFHQWJmTW1Fdk9CdzgtdWxoQlJpZ09nR1JEX2pPTl83cVA1Y0hSdHROVXlZYnBla1hEaGRGZTJRZjRZd0I1aEtKVXcyTVU5TWY1Z1hj?oc=5",
+     "published": "2026-12-08T12:46:27.000Z"
+    },
+    {
+     "title": "QXO270521C00009000 Interactive Stock Chart | QXO May 2027 9.000 call Stock",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5DOTRWelBRc1dWRDhLNTJvSVRremt4eDk2TGI5SGc1bmxCNGQ1RmRYQ3BPelFBQWRhcGlsNmJqSzYwYWlqVFlwZEdKLXduaU1mdnRWcE1XNUpxdDUwUFlN?oc=5",
+     "published": "2026-12-08T13:11:22.000Z"
+    },
+    {
+     "title": "QXO Jan 2029 10.000 call (QXO290119C00010000) interactive stock chart",
+     "publisher": "Yahoo Finance UK",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE13WDBmZ1FCcVk2NEhudWQwZzBzRWpHOGlIOGRmNlpwbjhyMWlKY01CblN3cUVsLWczYk1TVDdVN0kyby1hLS1rTlZiY2s1U0VyM1JfRGg3RFVTSWY0czRGX0ZJMVhnVUFZOU9pMg?oc=5",
+     "published": "2026-12-08T09:48:17.000Z"
+    },
+    {
+     "title": "QXO Dec 2026 12.500 put (QXO261211P00012500) Interactive Stock Chart - Yahoo Finance",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE04cmVab214bG1mOW1qX3hiSG1Fa1ZoT0k4M2VYVHVhbUpNbUdwaFFTWHhWcjc1b1dNZnJoRUVhd1c2bjhoZTVGUVB4VXU4anJmdVFuTUk0U0hGTnZBVXVwWnFEQk5pdFE0RWRORg?oc=5",
+     "published": "2026-12-08T08:00:34.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "DCH",
+   "chg": -4.15,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.38,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Stifel maintains Dauch at Hold, lowers price target to $4.50 from $5",
+     "publisher": "TradingView",
+     "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPUDhiN0U3VHBDdE84SmxDSzlGWFU2TUtzdmRPTkU1Rm9qbzBKMWg3cmtBMnFPLWZGT1ZwdWJkTGxLMnlMZDJrY1g4TzhwLWVGX3RhWlJZbWtKZmhlcnd0SlpwcjlBVHZoeWdVRzNJYnNfV3NlbWl0R3pYc3g2NjBHVkRjWkgzMHc1VzRjTmQ5UmR3TUV2UV95dWlNazRINDBXUjh4MzJGUmR6RVB3eHJXaW9mdm43M3loczF4cXlaVGxsVW9NdFE?oc=5",
+     "published": "2026-12-08T17:14:29.000Z"
+    },
+    {
+     "title": "Dauch Corp. Company & People | DCH",
+     "publisher": "Barron's",
+     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPOFBjZlpnZDQ3T3ZjUlluTTFQaV9FcFU2dUgxbU5mVlprM1VrSFBWWjlQZFBWUUJqelR6Ty1TcEN5VGFjaUktNTV6aVhuejhBd09oeXlQUDAwQ3dQYkZlQ2F2WW9RcWZGMFVWWnJtLV84SHFNZVlVMEI0anBNaDA0dUt0SENBSGhNcVQzbzNsWk1iREVKbG02Vg?oc=5",
+     "published": "2026-12-07T18:26:00.000Z"
+    },
+    {
+     "title": "DCH Price Target Lowered by Stifel to $4.50",
+     "publisher": "GuruFocus",
+     "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxNSDhQUHhiLWNSSE9ING54akRwNHNuYV9sUW5QZ3RSQlF2THlGNEx0ZkpZVmhoYVRQby1wRUdVb2JOZi1lSEttM0VLeFlPS0NfbkJ5TDNwT2FKS0JKU0JxQi13cVE3ZjBJTGUyeGZmXzVrWXNhNUdJQWgwWmRYdmxMUG1TLUJlMkU?oc=5",
+     "published": "2026-12-08T18:11:29.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "INTU",
+   "chg": 3.37,
+   "cats": [
+    "mega"
+   ],
+   "cluster": "software",
+   "score": 1.27,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Why Intuit Stock Popped Today",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/why-intuit-stock-popped-today-204705435.html",
+     "published": "2026-12-08T20:47:05.000Z"
+    },
+    {
+     "title": "Fintech stock picks: Intuit, Visa and Mastercard compared on fundamentals",
+     "publisher": "Investing.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/fintech-stock-picks-intuit-visa-201109346.html",
+     "published": "2026-12-08T20:11:09.000Z"
+    },
+    {
+     "title": "Should Claude Plugin Expansion Require Action From Intuit (INTU) Investors?",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/claude-plugin-expansion-require-action-181228628.html",
+     "published": "2026-12-08T18:12:28.000Z"
+    },
+    {
+     "title": "Intuit shares gain after integrating QuickBooks ledger tools with Claude AI",
+     "publisher": "Investing.com",
+     "url": "https://finance.yahoo.com/technology/ai/articles/intuit-shares-gain-integrating-quickbooks-172701545.html",
+     "published": "2026-12-08T17:27:01.000Z"
+    },
+    {
+     "title": "Can Anthropic Save Intuit? Why I'm Not Buying the Stock Yet.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/anthropic-save-intuit-why-im-163539205.html",
+     "published": "2026-12-08T16:35:39.000Z"
+    },
+    {
+     "title": "What Has To Happen Before Intuit Stock Is A Buy?",
+     "publisher": "Trefis",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/happen-intuit-stock-buy-160328775.html",
+     "published": "2026-12-08T16:03:28.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "BHF",
+   "chg": 3.78,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.26,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Brighthouse Financial (BHF) Falls to 5-Year Low After This Painful Surprise",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/brighthouse-financial-bhf-falls-5-032257665.html",
+     "published": "2026-12-08T03:22:57.000Z"
+    },
+    {
+     "title": "Brighthouse Financial (BHF) Stock Looks Discounted After A 45% Slide",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/brighthouse-financial-bhf-stock-looks-001740086.html",
+     "published": "2026-12-08T00:17:40.000Z"
+    },
+    {
+     "title": "Aquarian Capital Comments on Termination of Brighthouse Financial Transaction",
+     "publisher": "Business Wire",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/aquarian-capital-comments-termination-brighthouse-224500998.html",
+     "published": "2026-12-07T22:45:00.000Z"
+    },
+    {
+     "title": "Brighthouse Financial (BHF) Deal Collapse Raises The Question As Fair Value Stays In View",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/brighthouse-financial-bhf-deal-collapse-220847691.html",
+     "published": "2026-12-07T22:08:47.000Z"
+    },
+    {
+     "title": "Brighthouse Financial (BHF) Stock Fair Value Moves Lower On Aquarian Deal Risk",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/brighthouse-financial-bhf-stock-fair-211012706.html",
+     "published": "2026-12-07T21:10:12.000Z"
+    },
+    {
+     "title": "Why Brighthouse Financial Plunged Today",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/why-brighthouse-financial-plunged-today-205400321.html",
+     "published": "2026-12-07T20:54:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "NOW",
+   "chg": 3.21,
+   "cats": [
+    "mega"
+   ],
+   "cluster": "software",
+   "score": 1.22,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Cryptographic resilience becomes a governed enterprise workflow with the ServiceNow Super Intelligence Control Tower",
+     "publisher": "Business Wire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/cryptographic-resilience-becomes-governed-enterprise-212100060.html",
+     "published": "2026-12-08T21:21:00.000Z"
+    },
+    {
+     "title": "RapDev Named to Inc.'s 2026 Best in Business List for Best Growth Strategy",
+     "publisher": "PR Newswire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/rapdev-named-inc-2026-best-193400621.html",
+     "published": "2026-12-08T19:34:00.000Z"
+    },
+    {
+     "title": "5 Stocks Jim Cramer Couldn’t Stop Talking About This Year",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/5-stocks-jim-cramer-couldn-183951768.html",
+     "published": "2026-12-08T18:39:51.000Z"
+    },
+    {
+     "title": "Freshworks gets BofA backing as AI tools and employee services drive growth",
+     "publisher": "Proactive",
+     "url": "https://finance.yahoo.com/technology/ai/articles/bank-america-reinstates-freshworks-buy-183000554.html",
+     "published": "2026-12-08T18:30:00.000Z"
+    },
+    {
+     "title": "DocuSign vs. Palantir Technologies: If I Could Only Buy One Stock, It Would Be This.",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/docusign-vs-palantir-technologies-could-163947842.html",
+     "published": "2026-12-08T16:39:47.000Z"
+    },
+    {
+     "title": "How Much Could You Make if Palantir Reached a $1 Trillion Market Cap?",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/much-could-palantir-reached-1-160317638.html",
+     "published": "2026-12-08T16:03:17.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "ACHC",
+   "chg": -3.48,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.16,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Encompass Health Corporation (EHC) stock price, news, quote and history",
+     "publisher": "Yahoo Finance Singapore",
+     "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5fcjQ0aTU3MlI5dlB6TWJTNzA2Wk9PRGxQbWZjZDlGTGNUVjZUZU14ZDZfTEE1dDlyYkhfOXZ0X21WNjFnMU5wS0JzWHdIR3Y0?oc=5",
+     "published": "2026-12-07T17:22:01.000Z"
+    },
+    {
+     "title": "Avicanna CEO Aras Azadian will present at the L...",
+     "publisher": "Pluang",
+     "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPdnNpbWt3ZFBPbC1XODhIOXdWY0Y1WGVuU1hLSkhJNDNLZXNQdmktajZwMDhnUFBwVUVOajZ0SkZPbXlKY0toOVV4YktDNF9LamVHc3ZTTUszaXFXZktkWDhFTHYzOTZ0QVA4SGIxVnozMXlkNWtsbXNSWDRKeFhYdUNJMV9iZDJvM0pTS3Bn?oc=5",
+     "published": "2026-12-08T14:04:28.000Z"
+    },
+    {
+     "title": "ACU-Serve and Aeries partner to launch a Hydera...",
+     "publisher": "Pluang",
+     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPZHk3V2hmR2ktUEM3Ni1jeVBDckRiNm1NTUpfR1BSUmtYWXBoM0wzZVQ4bmpHNUJ6MF9vOWEzcV9fYzFiRUJRdXJ1RDJwT0QteWR3TDVCSUplRWtSNjBFVEtMM1ZVcHBzSTRTZGtEdTB0aUZrREIwNmYwcUhnUHliTUprMmdIUld2Wi1xajdzM3JtZXBvY2cxTUZMczBGLXgycnc?oc=5",
+     "published": "2026-12-08T13:13:59.000Z"
+    },
+    {
+     "title": "Neldaleucel showed a 67% response rate in a Pha...",
+     "publisher": "Pluang",
+     "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQZXNWdHBORjhmMG02R0d0VXFrUlVwel9qNURSdGk5eFhQYmhoVVZCMWhhdHRWR1dfOTdRUkpPaW5vMnFCb1ZGYmhKMHA0ZWMyWkQ3VWp0UmxpN3JySVVpaXZ6TnFfcVpqdkZISVA0TnFNY2I0RERCTXZoWHAtckdtQ0d2cDR6UHFKUFFCb3dsZHdFdw?oc=5",
+     "published": "2026-12-08T12:14:31.000Z"
+    },
+    {
+     "title": "Acadia Healthcare Co (ACHC)'s True Value: Is It Overpriced? An In-Depth Exploration",
+     "publisher": "GuruFocus",
+     "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxONGwtbHVPVVRwem16SWN1MWl2M0hKVzQ0SXNpNE5LVkFQVnJRREFTUlRScUdUak85RmIyMjhHUGV3Z0FyUlRkUlNFMmpwd0NRNEY4WnBUUjFla3RKTHg0S0NSbjVTaC1CcGNXajJZSnZPak5Mb3UxV0M0SzBNWmJkb21UTkpmNTRVY282VDU2cWtocUFHdTNvREpYbXBfQ2lrdWJrelZ4TUNOT2R2TzlpVDRzWUpOaVE?oc=5",
+     "published": "2026-12-08T15:16:36.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CMCSA",
+   "chg": 8.55,
+   "cats": [
+    "sp"
+   ],
+   "cluster": null,
+   "score": 1.07,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Cable vs. Fiber: Why Charter, Comcast Are Suddenly Winning Over Wall Street",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/f68ff2c8-d0f0-3b66-82af-0ea5d4f0a6ff/cable-vs.-fiber%3A-why-charter%2C.html",
+     "published": "2026-12-08T20:39:00.000Z"
+    },
+    {
+     "title": "Comcast Pays a Higher Dividend Yield, but T-Mobile Just Raised Its Payout 15%",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/comcast-pays-higher-dividend-yield-181732124.html",
+     "published": "2026-12-08T18:17:32.000Z"
+    },
+    {
+     "title": "Stock Market Midday, Dec. 8: Tesla Extends 10% Rout as Nasdaq Struggles Ahead of Fed Decision",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-midday-dec-8-173012409.html",
+     "published": "2026-12-08T17:30:12.000Z"
+    },
+    {
+     "title": "Charter Soars 13%, Comcast Up 7% as AT&T CEO Calls Q4 “Typically Just Not a Great Broadband Quarter”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/charter-soars-13-comcast-7-170511878.html",
+     "published": "2026-12-08T17:05:11.000Z"
+    },
+    {
+     "title": "AT&T Chief Executive Stankey Predicts Industry M&A. Could Comcast Be In Play?",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/32dfdab2-3433-3de8-afba-c3008856367a/at%26t-chief-executive-stankey.html",
+     "published": "2026-12-08T16:22:17.000Z"
+    },
+    {
+     "title": "Comcast Business Named Cisco’s Global Service Provider Partner of the Year as Analysts Recognize Its Leadership in Managed Services and Secure Networking",
+     "publisher": "Business Wire",
+     "url": "https://finance.yahoo.com/technology/articles/comcast-business-named-cisco-global-150000398.html",
+     "published": "2026-12-08T15:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CYH",
+   "chg": -12.8,
+   "cats": [
+    "tail"
+   ],
+   "cluster": null,
+   "score": 1.07,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Coral AI Automates Patient Access Across the Southeast for Med-South",
+     "publisher": "PR Newswire",
+     "url": "https://finance.yahoo.com/healthcare/articles/coral-ai-automates-patient-access-140400980.html",
+     "published": "2026-12-08T14:04:00.000Z"
+    },
+    {
+     "title": "Universal Health Services, Inc. (UHS) Stock Price, News, Quote & History",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE9qMXNNWXhmRmE4N2RQVEFGMnV5X1RDdXVBeHI1WnBlcVpqbWlLNVhDdUJwODFEWUFOOGZhdFJTQ19CXzZFSUxvVHVPd0hmN0No?oc=5",
+     "published": "2026-12-07T14:04:08.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "KVHI",
+   "chg": 12.87,
+   "cats": [
+    "tail"
+   ],
+   "cluster": null,
+   "score": 1.07,
+   "kept": true,
+   "headlines": []
+  },
+  {
+   "ticker": "CNR",
+   "chg": -3.06,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.02,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "B. Riley Lowers Price Target on Core Natural Resources to $110 From $122, Keeps Buy Rating",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/b-riley-lowers-price-target-125012758.html",
+     "published": "2026-12-08T12:50:12.000Z"
+    },
+    {
+     "title": "Core Natural Resources (NYSE:CNR) Stock Price Target Cut by B. Riley Financial",
+     "publisher": "MarketBeat",
+     "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPOHktS202ckJ5enNaLWlWb05EcXZUQkFMOGFkRDRKRDNRSFZPV0pHdjF6WmxYLWZ2OTVyODRtbFl2NWp1UXV3b2xucFI0WG5xRVRIaGZvNDZaYUVjT0h2Tnp1d19TRFhyd2FHNGM4bldTMGNpNHBEWjNWMWk4b3pYRjMwU1dtVUV1bXRHcDZYM2JiYVlYc2IxU2VzVGRzOTZCVEpnbUtZc2trYmVrblY3VlA1TFYtLUtUcTJqSTFMUmoxbHZsT2ltOEQ3eE45Z2EyYmpr?oc=5",
+     "published": "2026-12-08T16:02:59.000Z"
+    },
+    {
+     "title": "CNR stock hits 52-week low at 73.08 USD By Investing.com",
+     "publisher": "Investing.com Canada",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQZ0I0dk1pXzVneWJXb3ZsRFM2Z0FrNXp4Tkw1RDFNazc5Zk9FRDJGVlJfVXhtWE90Ty02LU5aS2ZrY1dYZlRWZGpRRUUtQ21zTjFIQ0FfTEhXVUZUMF9JUGM4UVgwZzNzT3A5dnhORWlsMXUwOWg1SzF5WUNhZnRYV0xBZEJUUkhTQTBtNS14dUhfX1FwX2Zxc3hEOHdoRmc?oc=5",
+     "published": "2026-12-07T14:55:11.000Z"
+    },
+    {
+     "title": "Core Natural Resources idles West Virginia coal mine after combustion returns a year after restart",
+     "publisher": "Yahoo Finance",
+     "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNZDFrM3J2T0kyTXRqZ1o3bFpKMTRYQjJ0Tlg4Qm5Nc2Vzb2lzNXlrQldoZ3UtbFBKRmJXelRUSXJiaDU0NEJ0SkFvOGtTaGRHQlREUWxBeGFOOXA2Q013dWJVRy1OekpCZWQzaS16M3Q2YVcyZkhEM2NtSkJqNXJwMWpfWUIxUE81ellWOGdUWEViekVW?oc=5",
+     "published": "2026-12-08T14:58:23.000Z"
+    },
+    {
+     "title": "Core Natural Resources (NYSE:CNR) Hits New 1-Year Low - Should You Sell?",
+     "publisher": "MarketBeat",
+     "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOdmRuT213emM4blVHeFBVeVB1VVg5RXhhN1dvX01BaWpUSUMwYlQ1Sk1KN0c4SXdIRklicUN6cHRrMDlhdGNUb0J3WjVQQnZOYzMya0NZSW5ZcjZoQmtUNXBvNHdYOWNucmFUaHlHX05jRDVMdFRFdjdrLWdkWi0zTGIwUFZLTnhSaUs1d0xJbTRPenJZZjBBNWgzU1E2aTlxTnBiRXNISVJEa1hNcXlVMzVxV3BZaFdsNkxnQ0Z3VE1mTUlzVXc?oc=5",
+     "published": "2026-12-07T16:10:18.000Z"
+    }
+   ]
+  }
+ ]
+}

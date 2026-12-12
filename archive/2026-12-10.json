@@ -1,0 +1,1374 @@
+{
+ "sample": false,
+ "tradeDate": "2026-12-10",
+ "publishAt": "2026-12-10T21:39:10.633Z",
+ "model": "claude-opus-5-5",
+ "market": {
+  "indices": [
+   {
+    "name": "S&P 500",
+    "chg": -2.91,
+    "close": "7,046.57"
+   },
+   {
+    "name": "나스닥 100 (QQQ)",
+    "chg": -3.23
+   },
+   {
+    "name": "다우 (DIA)",
+    "chg": -3.14
+   }
+  ],
+  "summary": "S&P 500이 2.91%, 나스닥 100이 3.23%, 다우가 3.14% 급락했습니다. 높은 인플레이션 지표와 연준의 매파적 결정에 엔비디아의 네오클라우드 경고까지 겹치며 AI·비트코인 관련주가 크게 밀렸습니다."
+ },
+ "groups": [
+  {
+   "key": "ai",
+   "title": "AI 투자 우려",
+   "lead": "엔비디아의 네오클라우드 위험 공시와 엔스케일의 데이터센터 공사 축소로 AI 인프라 관련주가 함께 급락했습니다."
+  },
+  {
+   "key": "fed",
+   "title": "금리 인상 충격",
+   "lead": "인플레이션 지표와 연준의 매파적 결정에 업종을 가리지 않고 매도가 쏟아졌습니다."
+  },
+  {
+   "key": "crypto",
+   "title": "비트코인 약세",
+   "lead": "비트코인이 5만 달러 아래로 밀리며 가상자산 관련주가 동반 하락했습니다."
+  },
+  {
+   "key": "insurer",
+   "title": "생명보험 급락"
+  },
+  {
+   "key": "quantum",
+   "title": "양자컴퓨터 약세"
+  },
+  {
+   "key": "up",
+   "title": "역행 상승",
+   "lead": "지수 급락 속에서도 크게 오른 종목입니다."
+  }
+ ],
+ "free": [
+  "NVDA",
+  "AAPL",
+  "MSTR"
+ ],
+ "items": [
+  {
+   "group": "ai",
+   "ticker": "NVDA",
+   "name": "엔비디아",
+   "chg": -5.46,
+   "price": 125.57,
+   "badges": [
+    "공시·규제",
+    "시총 상위",
+    "한국인 보유 상위",
+    "레전드 보유"
+   ],
+   "lines": [
+    "엔비디아가 네오클라우드 고객의 자금 조달 지연 등 위험을 공시한 뒤 5%대 하락했습니다.",
+    "이 경고에 반도체와 네오클라우드 종목이 함께 밀렸고, AMD는 6%대, 퀄컴은 5%대 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Investor's Business Daily",
+     "u": "https://finance.yahoo.com/m/1f3f78c1-bbcf-3b99-ae32-5090e5dbe508/nvidia-stock-falls-anew-after.html"
+    },
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/marvell-sinks-6-nvidia-neocloud-212118005.html"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "CAT",
+   "name": "캐터필러",
+   "chg": -7.77,
+   "price": 530.2,
+   "badges": [
+    "제품·계약",
+    "시총 상위"
+   ],
+   "lines": [
+    "데이터센터 업체 엔스케일이 모나크 데이터센터 공사를 축소한다는 소식에 7%대 급락했습니다.",
+    "AI 인프라 투자 속도에 대한 의문이 커지며 다우 급락을 이끈 종목으로 꼽혔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/caterpillar-shares-fall-nscale-ramps-194940888.html"
+    },
+    {
+     "t": "Investor's Business Daily",
+     "u": "https://finance.yahoo.com/m/776e7730-6ce1-3c7e-aa3f-9806f79ad674/stock-market-today%3A-dow-tanks.html"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "SOXL",
+   "name": "반도체 3배 레버리지 ETF",
+   "chg": -15.23,
+   "price": 30.56,
+   "badges": [
+    "레버리지"
+   ],
+   "lines": [
+    "반도체 지수를 3배로 따라가는 ETF로, 엔비디아 등 반도체주 급락에 15%대 떨어졌습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Investing.com",
+     "u": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPY3BEZjhNMUdPTGJ5NGtma0xmR2N6a2tZT3JGaEFwV0Z3R01mMEg3VGZjaWpJWFBWMTFCOVJ6UGxVM2ZWZlJNZ1lSbm5OM0otb19weE1UXzFHdUZtdDlZbk9aVldUWWdrRXZGLWRpXzRwcG5RSmFmbzVTVjkzdG82ZHZBTFVtUlAwYzBzaVJCMThEZDkzNm41Rm9LaXB1TXNYTTlPUDBQUzRxOWR6QVA4aGRzRF9qQ1Q0b3A1UTdUVFNqeWdCM0E?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "ai",
+   "ticker": "TECL",
+   "name": "기술주 3배 레버리지 ETF",
+   "chg": -30.06,
+   "price": 78.01000213623047,
+   "badges": [
+    "레버리지"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "기술주 지수를 3배로 따라가는 ETF로, 나스닥 100이 3.23% 내린 날 30%대 급락했습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "fed",
+   "ticker": "AAPL",
+   "name": "애플",
+   "chg": -3.08,
+   "price": 341.43,
+   "badges": [
+    "시총 상위",
+    "한국인 보유 상위",
+    "버크셔 보유"
+   ],
+   "lines": [
+    "인플레이션 지표와 연준의 매파적 결정에 증시 전반이 급락하며 3%대 내렸습니다.",
+    "알파벳도 같은 흐름 속에 3%대 하락했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/article/how-the-fed-just-crushed-the-stock-market-202930309.html"
+    },
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/article/stock-market-sell-off-wipes-15-trillion-off-wall-street-as-nvidia-sinks-to-november-low-185226768.html"
+    }
+   ]
+  },
+  {
+   "group": "fed",
+   "ticker": "QXO",
+   "name": "QXO",
+   "chg": -7.05,
+   "price": 11.6,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "인플레이션 지표가 증시를 누른 가운데 7%대 하락했습니다.",
+    "같은 건자재·산업재 유통주인 웨스코는 7%대, 퍼거슨은 5%대 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "StocksToTrade",
+     "u": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9ld0RPX2JHTTZMdDQ3NWdHWHE4T2xoeXh5Vk5QOHJ6SkhXaDVGcnlOQTBZLTQyc2VQRjF6eWwxcE1oZFY3TExjdVdENkR6OWZFMG9mN0V6ZXV4U1FyLTJEZjFRSndsZktaYk5n?oc=5"
+    }
+   ]
+  },
+  {
+   "group": "fed",
+   "ticker": "WPM",
+   "name": "휘튼 프레셔스 메탈",
+   "chg": -7.5,
+   "price": 132.85,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "금광 관련주가 시장과 함께 밀리며 7%대 하락했습니다.",
+    "아그니코 이글 등 다른 금광주도 함께 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/wheaton-precious-metals-sinks-5-170040939.html"
+    }
+   ]
+  },
+  {
+   "group": "fed",
+   "ticker": "MCO",
+   "name": "무디스",
+   "chg": -4.48,
+   "price": 476.13,
+   "badges": [
+    "버크셔 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "오토노머스가 목표가를 523달러에서 545달러로 올렸지만, 증시 급락 속에 4%대 내렸습니다."
+   ],
+   "verified": false,
+   "sources": [
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/autonomous-adjusts-price-target-moody-134315350.html"
+    }
+   ]
+  },
+  {
+   "group": "fed",
+   "ticker": "PS",
+   "name": "퍼싱 스퀘어",
+   "chg": -7.82,
+   "price": 31.49,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "빌 애크먼이 이끄는 투자회사로, 다우가 3% 넘게 빠진 날 7%대 하락했습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "fed",
+   "ticker": "CHYM",
+   "name": "차임 파이낸셜",
+   "chg": -9.01,
+   "price": 33.43,
+   "badges": [
+    "레전드 보유"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "핀테크 기업으로, 하루 전 잭스 등급 상향 소식이 있었지만 급락장 속에 9%대 하락했습니다."
+   ],
+   "verified": false,
+   "sources": []
+  },
+  {
+   "group": "crypto",
+   "ticker": "MSTR",
+   "name": "스트래티지",
+   "chg": -8.23,
+   "price": 64.33,
+   "badges": [
+    "테마",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "연준의 매파적 결정으로 비트코인이 5만 달러 아래로 밀리자 8%대 급락했습니다.",
+    "코인베이스는 6%대, 비트코인 현물 ETF(IBIT)는 5%대 내렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/crypto/articles/strategy-sinks-8-hawkish-fed-204634565.html"
+    },
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/crypto/articles/riot-platforms-falls-5-mara-204633544.html"
+    }
+   ]
+  },
+  {
+   "group": "insurer",
+   "ticker": "BHF",
+   "name": "브라이트하우스 파이낸셜",
+   "chg": -11.85,
+   "price": 31.91,
+   "badges": [
+    "공시·규제",
+    "레전드 보유"
+   ],
+   "lines": [
+    "애쿼리언과의 인수 계약이 종료된 뒤 무디스가 신용등급을 내리자 11%대 급락했습니다.",
+    "메트라이프도 8% 떨어지는 등 생명보험주가 함께 밀렸습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Seeking Alpha",
+     "u": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPeVFaSW9mTGFvcDZ0VnVfbk9VLWV4RHpCMjJhRmd6RkhrLTFrbkVTcUg2VGMta05FM1k5ZkJoOUJ1YXdFMlZtX3BrT2hOczBQYjNsV0Y3R285Y2V3aEtqX0U5X1dVcHJJMDltTlpld2lyQWVHRDFkTjNEeFpVODNVdG02MExscEZRTjM3OG50SzhYVFFHQVA0NUVncXJBYVFRLVZ0NUF3cTlWdFEydlpaOE53?oc=5"
+    },
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/metlife-sinks-8-brighthouse-down-212035165.html"
+    }
+   ]
+  },
+  {
+   "group": "quantum",
+   "ticker": "IONQ",
+   "name": "아이온큐",
+   "chg": -6.68,
+   "price": 30.020000457763672,
+   "badges": [
+    "테마",
+    "한국인 보유 상위"
+   ],
+   "lines": [
+    "시장 급락에 IBM의 양자컴퓨팅 행사 효과가 묻히며 6%대 내렸습니다.",
+    "디웨이브도 7% 하락했습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/d-wave-sinks-7-ionq-202736883.html"
+    }
+   ]
+  },
+  {
+   "group": "up",
+   "ticker": "CYH",
+   "name": "커뮤니티 헬스 시스템즈",
+   "chg": 17.27,
+   "price": 1.29,
+   "badges": [],
+   "lines": [
+    "병원·의료서비스 업종이 이날 강세 업종으로 꼽힌 가운데 17%대 급등했습니다.",
+    "장 시작 전 옵션 내재변동성이 급등했다는 분석도 나왔습니다."
+   ],
+   "verified": true,
+   "sources": [
+    {
+     "t": "Nasdaq",
+     "u": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPVkd3NFpuWG9IUWFhYnZHX3JqVkpRQUowRXhmazR5VmFQNHR0eFBKMG16blloSk5BNkM5QW9NS1hLMy1jS1NNOHhHN2NOOVRJOVh0V3N1TjNvcWRUWjdYTjM4Rmc3MlRMa1RvWUFNV0E4OFJpM094TVhSMlJ6UmRuc3NOcnhjaWFPdlBfTnBqQ2FaOTl1ZzY5N2dwV3BSOEt3bXcw?oc=5"
+    },
+    {
+     "t": "Zacks",
+     "u": "https://finance.yahoo.com/markets/options/articles/implied-volatility-surging-community-health-121600061.html"
+    }
+   ]
+  },
+  {
+   "group": "up",
+   "ticker": "LCID",
+   "name": "루시드",
+   "chg": 15.56,
+   "price": 2.9700000286102295,
+   "badges": [
+    "테마"
+   ],
+   "lines": [
+    "이날 나온 뚜렷한 뉴스는 확인되지 않았습니다.",
+    "같은 전기차주인 리비안이 니덤의 긍정적 평가로 4% 오른 가운데 루시드는 15%대 급등했습니다."
+   ],
+   "verified": false,
+   "sources": [
+    {
+     "t": "24/7 Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/rivian-just-rose-4-needham-145504286.html"
+    }
+   ]
+  }
+ ],
+ "selection": [
+  {
+   "ticker": "BHF",
+   "chg": -11.85,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 3.95,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "MetLife Sinks 8%, Brighthouse Down 12% as Life Insurers Sell Off Together",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/metlife-sinks-8-brighthouse-down-212035165.html",
+     "published": "2026-12-10T21:20:35.000Z"
+    },
+    {
+     "title": "Brighthouse Financial, Inc. (BHF) Stock Price, News, Quote & History",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE9RLW5MWVRlV0dRaF9xT212OUtJa0hzYUJyVjdrUnNoMkFQRmhqQW9tWDYyZjFybmc3UXZSTVdVUUFqREpKMnRhV3JYRjd6d0JM?oc=5",
+     "published": "2026-12-09T18:53:20.000Z"
+    },
+    {
+     "title": "Moody's downgrades Brighthouse's debt rating after Aquarian deal termination (BHF:NASDAQ)",
+     "publisher": "Seeking Alpha",
+     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPeVFaSW9mTGFvcDZ0VnVfbk9VLWV4RHpCMjJhRmd6RkhrLTFrbkVTcUg2VGMta05FM1k5ZkJoOUJ1YXdFMlZtX3BrT2hOczBQYjNsV0Y3R285Y2V3aEtqX0U5X1dVcHJJMDltTlpld2lyQWVHRDFkTjNEeFpVODNVdG02MExscEZRTjM3OG50SzhYVFFHQVA0NUVncXJBYVFRLVZ0NUF3cTlWdFEydlpaOE53?oc=5",
+     "published": "2026-12-10T13:06:14.000Z"
+    },
+    {
+     "title": "Brighthouse Financial (BHF) Stock Chart & Technical Analysis",
+     "publisher": "StockTitan",
+     "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5FODFJUm42WDFuc3czWm53TGhUUFozOWRQcU45WFdQVk1XZXBYMFV4d1VVam5kQ3czZnBlTTZFRFBsWHVucEFmZFhjaEFhWWM?oc=5",
+     "published": "2026-12-10T21:09:49.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "TECL",
+   "chg": -30.06,
+   "cats": [
+    "lev"
+   ],
+   "cluster": null,
+   "score": 3.76,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Direxion Daily Semiconductor Bull 3X Shares (SOXL) Stock Price, News, Quote & History",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE01UFRBWG1vOEY2RFktV2h6cXFzMmZFOGVaRmZ4NFJERzlNTzFNZVhwZG1PLXJDSVg3aDRWU1FzNk40dVZrUmdMX2dpQTNrOGE4U1E?oc=5",
+     "published": "2026-12-10T15:18:06.000Z"
+    },
+    {
+     "title": "Direxion Daily S&P Biotech Bull 3X Shares (LABU) stock price, news, quote and history",
+     "publisher": "Yahoo Finance Australia",
+     "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE95S19UVnRpN0plUWduRURPMzZiYm1maHBwbzFucUV4NGMzSDBOSWV2YXhBZk11a2l5YUl5RC1rb3haam9tU1IyNHZ2SnFsSVRwM1E?oc=5",
+     "published": "2026-12-09T14:38:44.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CHYM",
+   "chg": -9.01,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 3,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "10 Tech Stocks Insiders Are Selling Right Now",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/10-tech-stocks-insiders-selling-205025424.html",
+     "published": "2026-12-09T20:50:25.000Z"
+    },
+    {
+     "title": "All You Need to Know About Chime Financial, Inc. (CHYM) Rating Upgrade to Strong Buy",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/know-chime-financial-inc-chym-160004734.html",
+     "published": "2026-12-09T16:00:04.000Z"
+    },
+    {
+     "title": "Best Momentum Stocks to Buy for December 9th",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/best-momentum-stocks-buy-december-140000494.html",
+     "published": "2026-12-09T14:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MSTR",
+   "chg": -8.23,
+   "cats": [
+    "theme",
+    "kr"
+   ],
+   "cluster": "crypto",
+   "score": 2.99,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Strategy Sinks 8% as Hawkish Fed Erases Bitcoin’s Quantum Rally: Gundlach Says Bitcoin Would “Go to Zero”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/strategy-sinks-8-hawkish-fed-204634565.html",
+     "published": "2026-12-10T20:46:34.000Z"
+    },
+    {
+     "title": "Riot Platforms Falls 5%, MARA Down 7% as Bitcoin Slips Below $50,000 After Hawkish Fed",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/riot-platforms-falls-5-mara-204633544.html",
+     "published": "2026-12-10T20:46:33.000Z"
+    },
+    {
+     "title": "Strategy Is Down 6% Despite Google Research Showing a Bitcoin Quantum Attack Would Need 13 Machines Built on Technology That Doesn’t Exist Yet",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/strategy-down-6-despite-google-155708988.html",
+     "published": "2026-12-10T15:57:08.000Z"
+    },
+    {
+     "title": "Caterpillar (CAT) Pulled back Amid AI Infrastructure Pacing Scrutiny",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/caterpillar-cat-pulled-back-amid-155520835.html",
+     "published": "2026-12-10T15:55:20.000Z"
+    },
+    {
+     "title": "Crypto ETFs Rebound as Quantum Fears Ease: Can the Rally Last in 2027?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/crypto-etfs-rebound-quantum-fears-130000004.html",
+     "published": "2026-12-10T13:00:00.000Z"
+    },
+    {
+     "title": "Since BlackRock’s Bitcoin ETF Launched, Bitcoin Is Flat. Gold Is Up 89%. Bad News for Strategy",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/since-blackrock-bitcoin-etf-launched-123531204.html",
+     "published": "2026-12-10T12:35:31.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CAT",
+   "chg": -7.77,
+   "cats": [
+    "mega"
+   ],
+   "cluster": null,
+   "score": 2.74,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Wall St tumbles as AI fears jolt tech, more rate hikes seen",
+     "publisher": "Reuters",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/wall-st-futures-slip-nvidia-121628923.html",
+     "published": "2026-12-10T21:00:34.000Z"
+    },
+    {
+     "title": "Stock Market Today: Dow Tanks By 1,500 Points On Inflation, AI Woes; Caterpillar, Banks Drop (Live Coverage)",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/776e7730-6ce1-3c7e-aa3f-9806f79ad674/stock-market-today%3A-dow-tanks.html",
+     "published": "2026-12-10T20:49:03.000Z"
+    },
+    {
+     "title": "Caterpillar Shares Fall as Nscale Ramps Down Monarch Data Center Work",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/caterpillar-shares-fall-nscale-ramps-194940888.html",
+     "published": "2026-12-10T19:49:40.000Z"
+    },
+    {
+     "title": "Opinion: 31x Earnings Would Put GE Vernova Stock Back at $1,175. Its Average Since 2024 Is 52x",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/opinion-31x-earnings-put-ge-192326954.html",
+     "published": "2026-12-10T19:23:26.000Z"
+    },
+    {
+     "title": "Which Stocks Are Getting Hit the Hardest Today?",
+     "publisher": "The Wall Street Journal",
+     "url": "https://finance.yahoo.com/m/c972aeaa-c4ec-3ed6-91fe-e2a83d37c803/which-stocks-are-getting-hit.html",
+     "published": "2026-12-10T18:58:16.000Z"
+    },
+    {
+     "title": "Nscale’s Data-Center Pause Spreads the AI Pain",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/877e4681-6d26-3c99-8f6a-5f2a8e87c601/nscale%E2%80%99s-data-center-pause.html",
+     "published": "2026-12-10T18:53:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "PS",
+   "chg": -7.82,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 2.61,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Rogo Raises $400 Million Series E, Surpasses $100 Million in ARR",
+     "publisher": "PR Newswire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/rogo-raises-400-million-series-140000728.html",
+     "published": "2026-12-10T14:00:00.000Z"
+    },
+    {
+     "title": "Bill Ackman Recently Bought Netflix (NFLX) Stock. Should You?",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/bill-ackman-recently-bought-netflix-055002168.html",
+     "published": "2026-12-10T05:50:02.000Z"
+    },
+    {
+     "title": "George Soros, Bill Ackman and Another Famous Investor Own S&P Global. Here’s Who Sold Recently",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/george-soros-bill-ackman-another-132143647.html",
+     "published": "2026-12-09T13:21:43.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "WPM",
+   "chg": -7.5,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 2.5,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Wheaton Precious Metals Sinks 5%, Agnico Eagle Down 6% as Gold Miners Slide With the Market",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/wheaton-precious-metals-sinks-5-170040939.html",
+     "published": "2026-12-10T17:00:40.000Z"
+    },
+    {
+     "title": "The Landlords of the Gold Rush: How Royalty Companies Collect on Gold Without Running a Single Mine",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/commodities/articles/landlords-gold-rush-royalty-companies-150048502.html",
+     "published": "2026-12-10T15:00:48.000Z"
+    },
+    {
+     "title": "Wheaton Precious Metals Sees 50% Production Growth by 2030, With Room for More",
+     "publisher": "MarketBeat",
+     "url": "https://finance.yahoo.com/markets/commodities/articles/wheaton-precious-metals-sees-50-061210932.html",
+     "published": "2026-12-10T06:12:10.000Z"
+    },
+    {
+     "title": "Which ETFs Best Capture China’s Gold Buying Without Just Chasing Bullion?",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/commodities/articles/etfs-best-capture-china-gold-171412820.html",
+     "published": "2026-12-09T17:14:12.000Z"
+    },
+    {
+     "title": "USA Rare Earth Inc. (USAR) Down 19.5% Since Last Earnings Report: Can It Rebound?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/usa-rare-earth-inc-usar-153015579.html",
+     "published": "2026-12-09T15:30:15.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "IONQ",
+   "chg": -6.68,
+   "cats": [
+    "theme",
+    "kr"
+   ],
+   "cluster": "quantum",
+   "score": 2.48,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "D-Wave Sinks 7%, IonQ Down 6% as Market Sell-Off Swamps IBM’s Quantum Day",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/d-wave-sinks-7-ionq-202736883.html",
+     "published": "2026-12-10T20:27:36.000Z"
+    },
+    {
+     "title": "Nvidia Stock (NVDA) Gains a New Bull in Canaccord as “Risk/Reward Skews Positively” After Recent Selloff",
+     "publisher": "TipRanks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/nvidia-stock-nvda-gains-bull-183000875.html",
+     "published": "2026-12-10T18:30:00.000Z"
+    },
+    {
+     "title": "IBM Finally Puts a Price Tag on Quantum Computing",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/f8f29eab-1c7e-3f68-a442-fbfb46ae7312/ibm-finally-puts-a-price-tag.html",
+     "published": "2026-12-10T18:16:00.000Z"
+    },
+    {
+     "title": "1 Reason IonQ Could Be the Best Quantum Computing Stock to Own for the Next Decade",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/technology/articles/1-reason-ionq-could-best-173502322.html",
+     "published": "2026-12-10T17:35:02.000Z"
+    },
+    {
+     "title": "Quantinuum’s $14.6 Billion Price Tag On $29 Million Sales",
+     "publisher": "Trefis",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/quantinuum-14-6-billion-price-152449576.html",
+     "published": "2026-12-10T15:24:49.000Z"
+    },
+    {
+     "title": "Don’t Expect Google’s Quantum Computing Deal to Pay Off Soon",
+     "publisher": "Barrons.com",
+     "url": "https://finance.yahoo.com/m/b5d46cec-49e0-3b89-a093-94637b034591/don%E2%80%99t-expect-google%E2%80%99s-quantum.html",
+     "published": "2026-12-10T15:19:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "chg": -6.94,
+   "cats": [
+    "mega"
+   ],
+   "cluster": "semis",
+   "score": 2.46,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Nvidia stock sinks 5% as chips, neoclouds take a hit amid hawkish Fed, financing worries",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/nvidia-leads-chip-stocks-lower-as-market-digests-ai-financing-concerns-hawkish-fed-signals-211135027.html",
+     "published": "2026-12-10T21:11:35.000Z"
+    },
+    {
+     "title": "Wall Street may be overlooking a critical AI bottleneck",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/technology/ai/articles/wall-street-may-overlooking-critical-201308446.html",
+     "published": "2026-12-10T20:13:08.000Z"
+    },
+    {
+     "title": "AMD Stocks Rise 0.5% as Broadcom's 270% Custom Chip Growth Tests Merchant GPU Case",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/amd-stocks-rise-0-5-200919112.html",
+     "published": "2026-12-10T20:09:19.000Z"
+    },
+    {
+     "title": "AI Server Forecast Cut “by 21%” per Bloomberg. Cue the AI Cliff.",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/technology/ai/articles/ai-server-forecast-cut-21-190626352.html",
+     "published": "2026-12-10T19:06:26.000Z"
+    },
+    {
+     "title": "Prediction: Qualcomm Could Become an AI Winner Without Winning the Data Center",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/technology/ai/articles/prediction-qualcomm-could-become-ai-184746131.html",
+     "published": "2026-12-10T18:47:46.000Z"
+    },
+    {
+     "title": "AMD Has Doubled This Year but Is Still 32% Below Its Record. Is the Pullback a Gift?",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/amd-doubled-still-32-below-181729287.html",
+     "published": "2026-12-10T18:17:29.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "WCC",
+   "chg": -7.15,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 2.38,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "QXO Dips 44% in a Year: Should Investors Hold or Fold the Stock Now?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/qxo-dips-44-investors-hold-140700049.html",
+     "published": "2026-12-10T14:07:00.000Z"
+    },
+    {
+     "title": "Why Wesco International (WCC) Ranks Among the Stocks Billionaire Seth Klarman Trusts With Nearly His Entire 13F Portfolio",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/why-wesco-international-wcc-ranks-230002352.html",
+     "published": "2026-12-09T23:00:02.000Z"
+    },
+    {
+     "title": "Wesco, Pittsburgh Penguins and Everfi Bring STEM Careers to Life for Local Students",
+     "publisher": "ACCESS Newswire",
+     "url": "https://finance.yahoo.com/media-advertising/articles/wesco-pittsburgh-penguins-everfi-bring-143000266.html",
+     "published": "2026-12-09T14:30:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "COIN",
+   "chg": -6.33,
+   "cats": [
+    "theme",
+    "kr"
+   ],
+   "cluster": "crypto",
+   "score": 2.36,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Riot Platforms Falls 5%, MARA Down 7% as Bitcoin Slips Below $50,000 After Hawkish Fed",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/riot-platforms-falls-5-mara-204633544.html",
+     "published": "2026-12-10T20:46:33.000Z"
+    },
+    {
+     "title": "Coinbase Aims to Make All Its Stored Bitcoin Quantum-Resistant by January",
+     "publisher": "decrypt",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/coinbase-aims-stored-bitcoin-quantum-194603756.html",
+     "published": "2026-12-10T19:46:03.000Z"
+    },
+    {
+     "title": "Coinbase Flags Big Wallet Moves as It Sets Jan. 19 Quantum Target for Custodied Bitcoin",
+     "publisher": "Unchained",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/coinbase-flags-big-wallet-moves-193000904.html",
+     "published": "2026-12-10T19:30:00.000Z"
+    },
+    {
+     "title": "Coinbase Stocks Fall 4.23% as Bitcoin Slides Back Below $48,000",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/coinbase-stocks-fall-4-23-190209946.html",
+     "published": "2026-12-10T19:02:09.000Z"
+    },
+    {
+     "title": "Which Stocks Are Getting Hit the Hardest Today?",
+     "publisher": "The Wall Street Journal",
+     "url": "https://finance.yahoo.com/m/c972aeaa-c4ec-3ed6-91fe-e2a83d37c803/which-stocks-are-getting-hit.html",
+     "published": "2026-12-10T18:58:16.000Z"
+    },
+    {
+     "title": "Solana targets quantum-proof security by 2027 with Mastercard, Stripe, Coinbase on board",
+     "publisher": "TheStreet",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/solana-targets-quantum-proof-security-183000162.html",
+     "published": "2026-12-10T18:30:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "QXO",
+   "chg": -7.05,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 2.35,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "QXO Dips 44% in a Year: Should Investors Hold or Fold the Stock Now?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/qxo-dips-44-investors-hold-140700049.html",
+     "published": "2026-12-10T14:07:00.000Z"
+    },
+    {
+     "title": "QXO Inc. Falls 6% As Inflation Report Hits Stocks",
+     "publisher": "StocksToTrade",
+     "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9ld0RPX2JHTTZMdDQ3NWdHWHE4T2xoeXh5Vk5QOHJ6SkhXaDVGcnlOQTBZLTQyc2VQRjF6eWwxcE1oZFY3TExjdVdENkR6OWZFMG9mN0V6ZXV4U1FyLTJEZjFRSndsZktaYk5n?oc=5",
+     "published": "2026-12-10T14:40:00.000Z"
+    },
+    {
+     "title": "QXO Dec 2026 26.000 call (QXO261211C00026000) interactive stock chart",
+     "publisher": "Yahoo Finance UK",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE90cFRZOVZQUWdCeHlubkFGMk4wQ0pWUnZRLU1QSjBBQTZTYUc1SmZNTkphbWJxcmtvMXd4d1c2STMwdnN4T2k2TEk3cDRWLTgwbXJUOGVzTkxSUkJyYXZ3WFBHdnkwLUV1V2ZXNQ?oc=5",
+     "published": "2026-12-10T13:22:36.000Z"
+    },
+    {
+     "title": "QXO Inc. Climbs 6% Alongside Related Stocks",
+     "publisher": "StocksToTrade",
+     "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFB0MjBGM2RKYXNkYTJEVUhZTmtXUHQweWZmSTZMaDNrekhNV21MRUtzVU9vSENUUTlWTlZ2R1ZDTDRXejgtdDR2ODhybE8tXzUwSUNxTF9zRGw4VnJNY1BGQ21XMjBjN1duWW0w?oc=5",
+     "published": "2026-12-09T14:40:00.000Z"
+    },
+    {
+     "title": "QXO Dec 2026 12.500 put (QXO261211P00012500) Stock Price, News, Quote & History",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5mSUhMQTRvTzIyajR4emlKSmdqZ1FYRHc4TWdQY3c5Sm42Y3E4djBXTWZVS0l0dkN5am5UdVd6aEljdjRhWmdiMmNkN2d5aXlNNWJuckFJZXJnaHJlZ2paaWdzWWY?oc=5",
+     "published": "2026-12-09T20:07:15.000Z"
+    },
+    {
+     "title": "QXO Dec 2026 16.500 call (QXO261211C00016500) Stock Price, News, Quote & History",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1rRUJoLWg1MlRjOTMzZzFuOEdrYUxBT2RpaEdtOTNRYnJDblo0RXJjaDQzSHUtWWdkSzJ2Tk5leDE1RzVocTJ5RUl3cVlHQlNJU240dXB0SEpzeEN0bUZhQ29TUlQ?oc=5",
+     "published": "2026-12-09T14:23:01.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "GOOGL",
+   "chg": -3.74,
+   "cats": [
+    "mega",
+    "kr",
+    "brkh"
+   ],
+   "cluster": null,
+   "score": 2.27,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Nvidia leads stock market sell-off, wiping $1.9 trillion off Wall Street",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/stock-market-sell-off-wipes-15-trillion-off-wall-street-as-nvidia-sinks-to-november-low-185226768.html",
+     "published": "2026-12-10T21:31:56.000Z"
+    },
+    {
+     "title": "Commerce Enables BigCommerce Merchants to Integrate UCP Across Google Search, Including AI Mode and the Gemini App",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/technology/ai/articles/commerce-enables-bigcommerce-merchants-integrate-210500437.html",
+     "published": "2026-12-10T21:05:00.000Z"
+    },
+    {
+     "title": "Strategy Sinks 8% as Hawkish Fed Erases Bitcoin’s Quantum Rally: Gundlach Says Bitcoin Would “Go to Zero”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/strategy-sinks-8-hawkish-fed-204634565.html",
+     "published": "2026-12-10T20:46:34.000Z"
+    },
+    {
+     "title": "How the Fed just crushed the stock market",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/how-the-fed-just-crushed-the-stock-market-202930309.html",
+     "published": "2026-12-10T20:29:30.000Z"
+    },
+    {
+     "title": "Amazon Takes Aim at Apple's Turf With Major AI Push",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/technology/ai/articles/amazon-takes-aim-apples-turf-202324971.html",
+     "published": "2026-12-10T20:23:24.000Z"
+    },
+    {
+     "title": "CoreWeave Sinks 5% as Nvidia Flags Neocloud Financing Delays: Cramer Calls Neoclouds “The Most Endangered”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/coreweave-sinks-5-nvidia-flags-201609404.html",
+     "published": "2026-12-10T20:16:09.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "MCO",
+   "chg": -4.48,
+   "cats": [
+    "brkh"
+   ],
+   "cluster": null,
+   "score": 2.24,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Nike (NKE) Stock May Be Reasonable As Moodys Cuts Its Rating",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/nike-nke-stock-may-reasonable-151400417.html",
+     "published": "2026-12-10T15:14:00.000Z"
+    },
+    {
+     "title": "‘Must Be CoreWeave,’ Says Michael Burry of NVIDIA’s Year-Long Payment Terms. NVIDIA Has Tumbled 26% in a Month. Here’s What It Means for a 60-Year-Old With $100,000 in NVIDIA",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/must-coreweave-says-michael-burry-141718886.html",
+     "published": "2026-12-10T14:17:18.000Z"
+    },
+    {
+     "title": "If You Invested $10,000 Alongside Warren Buffett in Moody’s in 2000, You’d Have This Much Today",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/invested-10-000-alongside-warren-135238285.html",
+     "published": "2026-12-10T13:52:38.000Z"
+    },
+    {
+     "title": "Autonomous Adjusts Price Target on Moody's to $545 From $523",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/autonomous-adjusts-price-target-moody-134315350.html",
+     "published": "2026-12-10T13:43:15.000Z"
+    },
+    {
+     "title": "“Our Patience May Be Tested”: Why One Dividend Manager Is Buying Nike Stock at $35",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/patience-may-tested-why-one-192207566.html",
+     "published": "2026-12-09T19:22:07.000Z"
+    },
+    {
+     "title": "Forget Diversification: Dev Kantesaria Bets Billions on Just These 5 “Compounding Machines”",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/forget-diversification-dev-kantesaria-bets-190131115.html",
+     "published": "2026-12-09T19:01:31.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "NVDA",
+   "chg": -5.46,
+   "cats": [
+    "mega",
+    "kr",
+    "legend"
+   ],
+   "cluster": "semis",
+   "score": 2.22,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Nvidia leads stock market sell-off, wiping $1.9 trillion off Wall Street",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/stock-market-sell-off-wipes-15-trillion-off-wall-street-as-nvidia-sinks-to-november-low-185226768.html",
+     "published": "2026-12-10T21:31:56.000Z"
+    },
+    {
+     "title": "Nvidia Stock Falls Anew After Disclosure Of Risks",
+     "publisher": "Investor's Business Daily",
+     "url": "https://finance.yahoo.com/m/1f3f78c1-bbcf-3b99-ae32-5090e5dbe508/nvidia-stock-falls-anew-after.html",
+     "published": "2026-12-10T21:22:14.000Z"
+    },
+    {
+     "title": "Marvell Sinks 6% on Nvidia’s Neocloud Warning; CEO Says Demand Isn’t Slowing",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/marvell-sinks-6-nvidia-neocloud-212118005.html",
+     "published": "2026-12-10T21:21:18.000Z"
+    },
+    {
+     "title": "Nvidia CEO Huang lays out sweeping export controls in statement to House Intelligence Committee",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/technology/article/nvidia-ceo-huang-lays-out-sweeping-export-controls-in-statement-to-house-intelligence-committee-191504873.html",
+     "published": "2026-12-10T21:19:06.000Z"
+    },
+    {
+     "title": "Dow tumbles almost 1,600 points as rate hike reality collides with AI worries",
+     "publisher": "CNN Business",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/stocks-slide-rate-hike-reality-174636432.html",
+     "published": "2026-12-10T21:18:29.000Z"
+    },
+    {
+     "title": "US Equity Markets End Lower After Higher Inflation Data",
+     "publisher": "MT Newswires",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/us-equity-markets-end-lower-211649236.html",
+     "published": "2026-12-10T21:16:49.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "IBIT",
+   "chg": -5.69,
+   "cats": [
+    "kr"
+   ],
+   "cluster": "crypto",
+   "score": 2.15,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "Fed Day: Higher Rates, Same AI Habit",
+     "publisher": "etf.com",
+     "url": "https://finance.yahoo.com/economy/policy/articles/fed-day-higher-rates-same-203317336.html",
+     "published": "2026-12-10T20:33:17.000Z"
+    },
+    {
+     "title": "BC-Most Active Stocks",
+     "publisher": "Associated Press",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/bc-most-active-stocks-153314671.html",
+     "published": "2026-12-10T15:33:14.000Z"
+    },
+    {
+     "title": "Crypto ETFs Rebound as Quantum Fears Ease: Can the Rally Last in 2027?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/crypto-etfs-rebound-quantum-fears-130000004.html",
+     "published": "2026-12-10T13:00:00.000Z"
+    },
+    {
+     "title": "Bitcoin races back above $50,000, with Strategy, Coinbase, and Robinhood leading the stock market",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/bitcoin-races-back-above-50000-with-strategy-coinbase-and-robinhood-leading-the-stock-market-170744417.html",
+     "published": "2026-12-09T19:48:48.000Z"
+    },
+    {
+     "title": "Bitcoin ETFs Win Back $632M, but the Tax Calendar May Explain the Comeback",
+     "publisher": "BeInCrypto",
+     "url": "https://finance.yahoo.com/markets/crypto/articles/bitcoin-etfs-win-back-632m-120644257.html",
+     "published": "2026-12-09T12:06:44.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "SOXL",
+   "chg": -15.23,
+   "cats": [
+    "lev"
+   ],
+   "cluster": null,
+   "score": 2.15,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "What is inside the ETF that the FBI Director bet big on?",
+     "publisher": "Investing.com",
+     "url": "https://finance.yahoo.com/markets/options/articles/inside-etf-fbi-director-bet-145241299.html",
+     "published": "2026-12-10T14:52:41.000Z"
+    },
+    {
+     "title": "Kash Patel’s Disclosure Shows a Big SOXL Buy the Day Trump Said “Great Time to Buy”",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/kash-patel-disclosure-shows-big-120740102.html",
+     "published": "2026-12-10T12:07:40.000Z"
+    },
+    {
+     "title": "Direxion Daily Semiconductor Bull 3X Shares (SOXL) Stock Price, News, Quote & History",
+     "publisher": "Yahoo! Finance Canada",
+     "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE01UFRBWG1vOEY2RFktV2h6cXFzMmZFOGVaRmZ4NFJERzlNTzFNZVhwZG1PLXJDSVg3aDRWU1FzNk40dVZrUmdMX2dpQTNrOGE4U1E?oc=5",
+     "published": "2026-12-10T15:18:06.000Z"
+    },
+    {
+     "title": "$Direxion Daily Semiconductor Bull 3x Shares ETF (SOXL.US)$$NVIDIA (NVDA.US)$ Santa is literally on his way. Dont mess this up",
+     "publisher": "Moomoo",
+     "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPQUZoQU1KQVZ4NDBlQkVCRDdRVWhBVk9xOFQxT1RkMUpfVTNoSWhCUFlibGNQOXlEV1VGcEtobExWcXhkLXhHSHVwcnZ5bmVsZFc2ck9NQ2NyTy1Tak5CRl9uVzAzNXpUUWEweTNsV0kyeVFFTVNhN3dIUzNWRkgzei1GQmF6OVdTckVCYXpQMXhpNm5VLWpQc2RmTVBrQzlaNDI1X0dYUHNVd0RFbGhlQ25BQUN4VUE?oc=5",
+     "published": "2026-12-10T00:43:15.000Z"
+    },
+    {
+     "title": "Why is Direxion Daily Semiconductor Bull 3X Shares tumbling today?",
+     "publisher": "Investing.com",
+     "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPY3BEZjhNMUdPTGJ5NGtma0xmR2N6a2tZT3JGaEFwV0Z3R01mMEg3VGZjaWpJWFBWMTFCOVJ6UGxVM2ZWZlJNZ1lSbm5OM0otb19weE1UXzFHdUZtdDlZbk9aVldUWWdrRXZGLWRpXzRwcG5RSmFmbzVTVjkzdG82ZHZBTFVtUlAwYzBzaVJCMThEZDkzNm41Rm9LaXB1TXNYTTlPUDBQUzRxOWR6QVA4aGRzRF9qQ1Q0b3A1UTdUVFNqeWdCM0E?oc=5",
+     "published": "2026-12-10T19:18:50.000Z"
+    },
+    {
+     "title": "Patel’s Stock Trades Show What Ethics Rules Can Leave Up to the FBI Director",
+     "publisher": "Public Citizen",
+     "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxON3hlaUl3b0UzbzQ5bnU1czBFM3hGc09tV3lIZ212LVUteHZNeEtoVkZXdnc1UVNsWWZmc0NPZGxuYTBQSVFSdEVsRjR3T3pjbmhZRnExOEJaYnZPRWV6RTM1UWh1Z1R0MlI5ZXhVMHc3WHFOSWlwSW1WZXZ2bXVjYThFNm10M3BrRkxVd1lR?oc=5",
+     "published": "2026-12-10T01:51:57.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "QCOM",
+   "chg": -5.6,
+   "cats": [
+    "mega"
+   ],
+   "cluster": "semis",
+   "score": 2.02,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "HP Inc. Names George Davis to Board of Directors",
+     "publisher": "GlobeNewswire",
+     "url": "https://finance.yahoo.com/technology/articles/hp-inc-names-george-davis-211500046.html",
+     "published": "2026-12-10T21:15:00.000Z"
+    },
+    {
+     "title": "Qualcomm Sees Automotive AI Growth Despite Memory Crunch, Targets Data Centers and Robotics",
+     "publisher": "MarketBeat",
+     "url": "https://finance.yahoo.com/technology/ai/articles/qualcomm-sees-automotive-ai-growth-201246507.html",
+     "published": "2026-12-10T20:12:46.000Z"
+    },
+    {
+     "title": "Prediction: Qualcomm Could Become an AI Winner Without Winning the Data Center",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/technology/ai/articles/prediction-qualcomm-could-become-ai-184746131.html",
+     "published": "2026-12-10T18:47:46.000Z"
+    },
+    {
+     "title": "Intel’s 45% Drop Over 3 Months: Why One Analyst Still Sees 145% Gains Within a Year After Its Recent Troubles",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/intel-45-drop-over-3-174539186.html",
+     "published": "2026-12-10T17:45:39.000Z"
+    },
+    {
+     "title": "Software and Subscriptions Are “Already at $3 Billion,” Over 10% of EBIT, Says GM’s CFO. A Software Multiple Next?",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/software-subscriptions-already-3-billion-163836777.html",
+     "published": "2026-12-10T16:38:36.000Z"
+    },
+    {
+     "title": "Is Handset Weakness Altering The Investment Case For Qualcomm (QCOM)?",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/handset-weakness-altering-investment-case-160908489.html",
+     "published": "2026-12-10T16:09:08.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "FERG",
+   "chg": -5.95,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.98,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "QXO Dips 44% in a Year: Should Investors Hold or Fold the Stock Now?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/qxo-dips-44-investors-hold-140700049.html",
+     "published": "2026-12-10T14:07:00.000Z"
+    },
+    {
+     "title": "77% Conviction: The 5 Stocks Billionaire Seth Klarman Trusts With Nearly His Entire 13F Portfolio",
+     "publisher": "Insider Monkey",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/77-conviction-5-stocks-billionaire-225605428.html",
+     "published": "2026-12-09T22:56:05.000Z"
+    },
+    {
+     "title": "Ferguson Enterprises Director Halligan Proposes 938-Share Sale | FERG SEC Filing - Form 144",
+     "publisher": "StockTitan",
+     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPX2ZrbUcyb3BDa2YxM05aeEhOYXhwMUpFc0xsN1djb204NHdhSG9BS2RwWDdPdEtGZndDSzdiNW1kd0tNdHUwWDBNWGRpVS1aNXdjSWZ3VnZOcTZfUHNDZkVWZnBueVZ1U0dMVVVfT191MDhickUxYW5VYlJyYzh6Z2ZOQi04WlJrSWRYN0N2cGN6M21tVjVDZzhuaFVGTlFCSzBrbUZqSQ?oc=5",
+     "published": "2026-12-10T20:51:20.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "AAPL",
+   "chg": -3.08,
+   "cats": [
+    "mega",
+    "kr",
+    "brkh"
+   ],
+   "cluster": null,
+   "score": 1.94,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Nvidia leads stock market sell-off, wiping $1.9 trillion off Wall Street",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/stock-market-sell-off-wipes-15-trillion-off-wall-street-as-nvidia-sinks-to-november-low-185226768.html",
+     "published": "2026-12-10T21:31:56.000Z"
+    },
+    {
+     "title": "The Walton Family’s Walton Investment Team Reported a $6.5 Billion 13F Portfolio Across Just 23 Positions, Up 4.6% From the Prior Quarter",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/walton-family-walton-investment-team-203307119.html",
+     "published": "2026-12-10T20:33:07.000Z"
+    },
+    {
+     "title": "How the Fed just crushed the stock market",
+     "publisher": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/how-the-fed-just-crushed-the-stock-market-202930309.html",
+     "published": "2026-12-10T20:29:30.000Z"
+    },
+    {
+     "title": "Amazon Takes Aim at Apple's Turf With Major AI Push",
+     "publisher": "GuruFocus.com",
+     "url": "https://finance.yahoo.com/technology/ai/articles/amazon-takes-aim-apples-turf-202324971.html",
+     "published": "2026-12-10T20:23:24.000Z"
+    },
+    {
+     "title": "Billionaire Cliff Asness’ AQR Capital Management Reported a $337 Billion 13F Portfolio, Up Nearly 18% From the Prior Quarter",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/billionaire-cliff-asness-aqr-capital-193828553.html",
+     "published": "2026-12-10T19:38:28.000Z"
+    },
+    {
+     "title": "Elon Musk's Brother Cashed Out His Last $375,000 in Apple Stock for Tesla While the Bank Threatened to Take Both Houses",
+     "publisher": "Benzinga",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/elon-musks-brother-cashed-last-193010270.html",
+     "published": "2026-12-10T19:30:10.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "FLR",
+   "chg": -5.81,
+   "cats": [
+    "legend"
+   ],
+   "cluster": null,
+   "score": 1.94,
+   "kept": false,
+   "headlines": [
+    {
+     "title": "NuScale Sinks 8% on BofA Downgrade After Romania Loss: Northland Calls It “Disappointing, but Not Unexpected”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/nuscale-sinks-8-bofa-downgrade-201011253.html",
+     "published": "2026-12-10T20:10:11.000Z"
+    },
+    {
+     "title": "Legence Stock Slides 59% in 6 Months: Can It Stage a Comeback in 2027?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/legence-stock-slides-59-6-143100458.html",
+     "published": "2026-12-10T14:31:00.000Z"
+    },
+    {
+     "title": "Can Jacobs' Oregon Wastewater Win Bolster Its Long-Term Growth?",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/jacobs-oregon-wastewater-win-bolster-133200674.html",
+     "published": "2026-12-10T13:32:00.000Z"
+    },
+    {
+     "title": "Romania’s Nuclearelectrica Just Dropped NuScale From Its Small Modular Reactor Project. The Stock Is Down 7%. Here’s What It Means for a 65-Year-Old With $100,000 in NuScale",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/romania-nuclearelectrica-just-dropped-nuscale-195012146.html",
+     "published": "2026-12-09T19:50:12.000Z"
+    },
+    {
+     "title": "NuScale Sinks 7% as Romania Scraps SMR Deal, Says It “Failed to Meet the Essential Conditions”",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/nuscale-sinks-7-romania-scraps-193455169.html",
+     "published": "2026-12-09T19:34:55.000Z"
+    },
+    {
+     "title": "Fluor's Canadian Carbon Capture Win Boosts Energy Solutions Prospects",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/energy/articles/fluors-canadian-carbon-capture-win-171400943.html",
+     "published": "2026-12-09T17:14:00.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "LCID",
+   "chg": 15.56,
+   "cats": [
+    "theme"
+   ],
+   "cluster": "ev",
+   "score": 1.56,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Rivian Just Rose 4% After Needham’s Chris Pierce Called Its Vertical Integration a ‘Durable Competitive Advantage.’ Can the Stock Get Back to $14 by 2027?",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/rivian-just-rose-4-needham-145504286.html",
+     "published": "2026-12-10T14:55:04.000Z"
+    },
+    {
+     "title": "“Autonomous Driving Is Going to Be Its Downfall”: Uber Is Down 13% in a Month. Is the Selling Overdone?",
+     "publisher": "TIKR",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/autonomous-driving-going-downfall-uber-124711812.html",
+     "published": "2026-12-10T12:47:11.000Z"
+    },
+    {
+     "title": "Are Tesla, Rivian, and Lucid Chasing an Opportunity Detroit Was Smart to Abandon?",
+     "publisher": "Motley Fool",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/tesla-rivian-lucid-chasing-opportunity-085301307.html",
+     "published": "2026-12-10T08:53:01.000Z"
+    },
+    {
+     "title": "Why Lucid Group (LCID) Could Be 23% Undervalued After Its Midsize Platform Update",
+     "publisher": "Simply Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/why-lucid-group-lcid-could-221728642.html",
+     "published": "2026-12-09T22:17:28.000Z"
+    },
+    {
+     "title": "Rivian Just Lost Nearly $800 Million in Market Value in a Day Despite Unveiling a Robotaxi Built for Uber. Here’s What It Means for a 65-Year-Old With $100,000 in Rivian",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/rivian-just-lost-nearly-800-195532816.html",
+     "published": "2026-12-09T19:55:32.000Z"
+    },
+    {
+     "title": "A 60-Year-Old Who Bought 1,000 Tesla Shares at $335 Just Watched It Fall 3% Despite Germany Signaling EU Approval for Musk’s Self-Driving Tech. Here’s What’s Left of His $30,000 Gain",
+     "publisher": "24/7 Wall St.",
+     "url": "https://finance.yahoo.com/markets/stocks/articles/60-old-bought-1-000-195246307.html",
+     "published": "2026-12-09T19:52:46.000Z"
+    }
+   ]
+  },
+  {
+   "ticker": "CYH",
+   "chg": 17.27,
+   "cats": [
+    "tail"
+   ],
+   "cluster": null,
+   "score": 1.44,
+   "kept": true,
+   "headlines": [
+    {
+     "title": "Implied Volatility Surging for Community Health Systems Stock Options",
+     "publisher": "Zacks",
+     "url": "https://finance.yahoo.com/markets/options/articles/implied-volatility-surging-community-health-121600061.html",
+     "published": "2026-12-10T12:16:00.000Z"
+    },
+    {
+     "title": "Thursday Sector Leaders: Hospital & Medical Practitioners, Defense Stocks",
+     "publisher": "Nasdaq",
+     "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPVkd3NFpuWG9IUWFhYnZHX3JqVkpRQUowRXhmazR5VmFQNHR0eFBKMG16blloSk5BNkM5QW9NS1hLMy1jS1NNOHhHN2NOOVRJOVh0V3N1TjNvcWRUWjdYTjM4Rmc3MlRMa1RvWUFNV0E4OFJpM094TVhSMlJ6UmRuc3NOcnhjaWFPdlBfTnBqQ2FaOTl1ZzY5N2dwV3BSOEt3bXcw?oc=5",
+     "published": "2026-12-10T16:57:00.000Z"
+    },
+    {
+     "title": "Ardent Health upgraded by BMO Capital Markets with a new price target",
+     "publisher": "Quantisnow",
+     "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOTVRxN2hTelJuSTUxSzEzUEJvem5VdWVROWlCejZZcEtMaldkWWRqamxkTXhnQ3lManJMaVRodFk5TjlaY0ZpbmE3OUhkX1ZkM2pDOTBVMm5mUGxZdnNhY1JHWVppczZYMzdDWWFFNUpjZVRLaDJSWHBPSGd3LXpGQ21fR3QzM2h2OEZBbTJRakthS05STXFIWXNPVWl5QzZo?oc=5",
+     "published": "2026-12-10T12:31:36.000Z"
+    },
+    {
+     "title": "Auna S.A. downgraded by Analyst",
+     "publisher": "Quantisnow",
+     "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5Mb0NHLVRLWEVvQ01pc1ZoR3RoeGF3VVpEcXVFUnB0R0p2aXJYbDl4UXRzNU9sbTJTclpQanN6OGczalBIREJvSU9POTdKWWNpT181b0JZd3gwZ0RnMFNOdXdfT3hibWRVRk1OMFFuSlMwbGZGSTJ5cEpfQTU?oc=5",
+     "published": "2026-12-10T12:46:36.000Z"
+    }
+   ]
+  }
+ ]
+}
