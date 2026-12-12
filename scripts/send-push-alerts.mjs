@@ -318,6 +318,7 @@ async function alreadySentToday() {
   } catch { return false; }
 }
 
+const SELL_PLANS = new Set(["pro", "max"]); // 레전드 매도 알림을 받는 계정 등급
 async function sendSellAlerts(subs, send, logRows, day) {
   const events = await legendSellEvents();
   console.log(`[sell] 최근 레전드 매도 소식 ${events.length}건`);
@@ -327,11 +328,14 @@ async function sendSellAlerts(subs, send, logRows, day) {
   const sentRows = await supabase(`push_log?select=user_id,refs&kind=eq.sell&sent_at=gte.${since}`);
   const sent = new Map();
   for (const r of sentRows) { if (!sent.has(r.user_id)) sent.set(r.user_id, new Set()); for (const k of r.refs || []) sent.get(r.user_id).add(k); }
-  const profiles = await supabase("profiles?select=id,favorites&favorites=not.is.null");
+  // Pro 이상 전용 (2026-12-12 데이빗 결정): 계정 등급(profiles.plan)이 pro·max 이거나 관리자인 회원만.
+  // 정식 출시 전에는 요금제 창에서 고른 등급이 그 기기에만 저장되므로, 서버는 관리자가 지정한 계정 등급만 본다
+  const profiles = await supabase("profiles?select=id,favorites,plan,is_admin&favorites=not.is.null");
   const subUsers = new Set(subs.map((s) => s.user_id).filter(Boolean));
   let users = 0;
   for (const p of profiles) {
     if (!subUsers.has(p.id)) continue; // 알림 켠 기기가 없는 회원
+    if (!SELL_PLANS.has(p.plan) && !p.is_admin) continue; // Pro 미만 회원
     const favs = new Set((Array.isArray(p.favorites?.stocks) ? p.favorites.stocks : []).map((t) => alias(String(t).replace(/\./g, "-").toUpperCase())));
     if (!favs.size) continue;
     const mine = events.filter((e) => favs.has(e.ticker) && !sent.get(p.id)?.has(e.key));

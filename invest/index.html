@@ -2237,7 +2237,7 @@ function runStarterCalc() {
 // 핵심 셀링 포인트(Plus 종목추천, Pro 매입 가격 알림, Max 레버리지)는 <b> 로 강조. 기능 이름은 Max 라운지 카드와 맞춘다.
 const PLANS = [
   { id: "plus", name: "Plus 구독형", month: 29000, feats: ["투자 레전드들의 공통 매수 종목 따라하기 <b>(종목추천)</b>", "투자 레전드 연속 매수 종목 추천"] },
-  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
+  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
   { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>AI 나스닥 레버리지 투자매매법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
@@ -5174,10 +5174,14 @@ function saveMyPf() {
 const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/status/status.json`;
 // 관심 종목 레전드 매도 알림 (2026-12-12): 관심 종목을 보유했던 레전드가 판 사실이 공시(13F · Form 4 · 13D/G)나
 // 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
+// Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
 function mySellCardHtml() {
-  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 종목 레전드 매도 알림</h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
+  const locked = !adminOn && planRank() < PLAN_RANK.pro;
+  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 종목 레전드 매도 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
     <p class="desc">관심 종목(☆)을 들고 있던 투자 레전드가 그 종목을 <strong>팔았거나 줄였다는 공시</strong>가 나오면 이 기기로 알려 드립니다. 분기 보고서(13F)에서 보유 주식이 5% 이상 줄었거나 전량 매도한 경우, 매도 공시(Form 4), 지분율이 낮아진 지분 공시(13D/G), 모픽이 확인해 등록한 매도 뉴스가 대상입니다. 예: "UBER · 애크먼 13F(12월 말 기준): 보유 주식 30% 줄임". 같은 소식은 한 번만 보내며, 공시 사실을 전하는 알림일 뿐 매도를 권하는 것이 아닙니다.</p>
-    <div data-push-body class="small faint">알림 상태 확인 중…</div></div>`;
+    ${locked
+      ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
+      : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
 }
 function myExtraCardsHtml() {
   return mySellCardHtml() + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
@@ -5266,6 +5270,7 @@ async function renderMyPage() {
 $("#panel-my").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-mytab]"); if (mt) return selectTab(mt.dataset.mytab);
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
+  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매도 알림" });
   if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
   const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
   if (e.target.closest("#mypf-save")) return saveMyPf();
