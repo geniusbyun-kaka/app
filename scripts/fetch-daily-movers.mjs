@@ -8,6 +8,7 @@
 //   · 레전드 13F 보유 상위 10종목(filings 브랜치) 버크셔 보유 ±2% · 다른 레전드 ±3% · 버크셔 본주 ±1% · 그 밖의 S&P 500 ±8%
 //   점수 = 변동률 ÷ 해당 기준(여러 기준이면 가장 큰 값) + 한국인 보유 가산 0.25 + 시총 상위 가산 0.15.
 //   레버리지 ETF 는 최대 2개(같은 기초자산의 레버리지·인버스는 1개, 단일 종목 레버리지는 그 종목이 실리면 제외), ETF 전체는 최대 3개.
+//   레버리지 ETF 변동률이 기초자산 × 배수와 크게 어긋나면(cfg.levRef) 시세 오류로 보고 후보에서 뺀다.
 //   지수 ETF(SPY·QQQ·DIA 등)는 시장 요약에만 쓴다. 같은 뉴스로 함께 움직인 종목은 변동폭 큰 1종목만(당사자 회사 우선), 같은 업종 묶음(clusters)은 최대 3종목.
 //   후보를 넉넉히 뽑아(POOL) 기사를 모은 뒤 Claude 가 최종 15개를 고른다.
 // 정확도 원칙: Claude 에게는 그날 기사 제목만 주고 그 안에서만 이유를 쓰게 한다. 기사로 설명이 안 되면
@@ -81,7 +82,9 @@ async function quoteDirect(sym, tradeDate) {
     const { rows, meta } = await yahooChart(sym, { range: "5d", interval: "1d" });
     const last = rows.at(-1), prev = rows.at(-2);
     if (!last || !prev || nyDate(last.t) !== tradeDate) return null;
-    return { symbol: sym, name: meta?.shortName || meta?.longName || sym, kind: "stock", price: last.c, changePercent: r2((last.c / prev.c - 1) * 100) };
+    // 수정 종가(adj)가 있으면 그것으로 변동률을 낸다: 연말 분배금 배당락 날 종가만 비교하면 급락처럼 보인다
+    const ratio = last.adj && prev.adj ? last.adj / prev.adj : last.c / prev.c;
+    return { symbol: sym, name: meta?.shortName || meta?.longName || sym, kind: "stock", price: last.c, changePercent: r2((ratio - 1) * 100) };
   } catch { return null; }
 }
 async function legendTickers() {
@@ -167,6 +170,29 @@ function select(cands, cfg, legends) {
   // 단일 종목 레버리지(TSLL·NVDL·CONL)는 그 종목이 이미 실렸으면 뺀다 (같은 이야기 반복)
   const syms = new Set(picked.map((x) => x.symbol));
   return picked.filter((x) => !(isLev(x) && levBase[x.symbol] && syms.has(levBase[x.symbol]))).sort((p, q) => q.score - p.score);
+}
+
+// 레버리지 ETF 시세 검사: 기초자산(cfg.levRef: [기초 티커, 배수]) 변동률 × 배수와 크게 어긋나면 시세 오류로 보고 뺀다.
+// 2026-12-10 TECL 이 -30.06% 로 실렸는데 같은 날 XLK 는 -4.15% (3배면 -12% 안팎). 분배금·조정 전 종가 같은 데이터 오류.
+// 레버리지 ETF 는 기초자산과 같은 시각에 마감하므로 정상이면 차이가 1~2%p 안쪽이다. 기초자산 시세가 없으면 검사하지 않는다.
+const LEV_TOL_PP = 5, LEV_TOL_REL = 0.4;
+async function levDataErrors(cands, cfg, tradeDate) {
+  const bySym = new Map(cands.map((x) => [x.symbol, x]));
+  const bad = new Set();
+  for (const [sym, ref] of Object.entries(cfg.levRef || {})) {
+    if (!Array.isArray(ref)) continue; // _note
+    const [base, mult] = ref;
+    const x = bySym.get(sym);
+    if (!x) continue;
+    const b = bySym.get(base) || (await quoteDirect(base, tradeDate));
+    if (!b || b.changePercent == null) continue;
+    const exp = mult * b.changePercent, diff = Math.abs(x.changePercent - exp);
+    if (diff > Math.max(LEV_TOL_PP, LEV_TOL_REL * Math.abs(exp))) {
+      bad.add(sym);
+      console.warn(`[movers] ${sym} ${x.changePercent}% 는 ${base} ${b.changePercent}% × ${mult} = ${r2(exp)}% 와 ${r2(diff)}%p 어긋나 시세 오류로 보고 뺍니다`);
+    }
+  }
+  return bad;
 }
 
 // ── 3) 종목별 기사 제목: Yahoo Finance 검색 → 부족하면 Google News RSS ──
@@ -348,7 +374,8 @@ async function main() {
   }
   const legends = await legendTickers();
   console.log(`[movers] 테마·레버리지 추가 시세 ${extra.length}개 · 레전드 보유 ${legends.size}종목`);
-  const picked = select([...items, ...extra], cfg, legends);
+  const bad = await levDataErrors([...items, ...extra], cfg, tradeDate);
+  const picked = select([...items, ...extra].filter((x) => !bad.has(x.symbol)), cfg, legends);
   if (!picked.length) { console.log("[movers] 기준을 넘은 종목이 없습니다"); return; }
   console.log(`[movers] 후보 ${picked.length}개: ${picked.map((x) => `${x.symbol} ${x.changePercent}%${x.cluster ? `(${x.cluster})` : ""}`).join(", ")}`);
 
