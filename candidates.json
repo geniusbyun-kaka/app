@@ -1,0 +1,227 @@
+{
+ "updated": "2026-12-12T11:50:57.308Z",
+ "lastYear": 2025,
+ "coverage": 1,
+ "candidates": [
+  {
+   "name": "SOOP",
+   "ticker": "067160",
+   "market": "코스닥",
+   "price": 35100,
+   "shares": 10656904,
+   "netCash": 2470,
+   "ownerEarnings": 1018,
+   "metrics": {
+    "roe10": 25,
+    "debt": 81.7,
+    "intCov": null,
+    "opStd": 4.3,
+    "fcfYears": 10,
+    "epsCagr": 29.1,
+    "niTrend": 0.6,
+    "niBroken": false,
+    "roeDown": false,
+    "roe3": [
+     25.6,
+     26.5,
+     21.8
+    ],
+    "capexCfo": 15.4,
+    "majorHolder": 25.8,
+    "avgValueEok": 17.7,
+    "divCut": false
+   },
+   "valuation": {
+    "basis": "fcf",
+    "fcfYield": 31.5,
+    "eYield": null,
+    "cut": 8.6,
+    "ktb10y": 4.3,
+    "evEbit": 1,
+    "pass": true,
+    "shYield": 9.6,
+    "pos52w": 7,
+    "basisYear": 2025
+   },
+   "fair": 211029,
+   "margin": 0.834,
+   "source": "DART 2025 사업보고서 (연결)"
+  },
+  {
+   "name": "JYP Ent.",
+   "ticker": "035900",
+   "market": "코스닥",
+   "price": 46700,
+   "shares": 33133059,
+   "netCash": 2945,
+   "ownerEarnings": 1688,
+   "metrics": {
+    "roe10": 20.9,
+    "debt": 36.4,
+    "intCov": null,
+    "opStd": 4.7,
+    "fcfYears": 9,
+    "epsCagr": 38.6,
+    "niTrend": 52.2,
+    "niBroken": false,
+    "roeDown": false,
+    "roe3": [
+     26.8,
+     20.4,
+     25.9
+    ],
+    "capexCfo": 32.6,
+    "majorHolder": 15.8,
+    "avgValueEok": 109.4,
+    "divCut": false
+   },
+   "valuation": {
+    "basis": "fcf",
+    "fcfYield": 4.7,
+    "eYield": null,
+    "cut": 8.6,
+    "ktb10y": 4.3,
+    "evEbit": 8.1,
+    "pass": false,
+    "shYield": 1.9,
+    "pos52w": 26,
+    "basisYear": 2025
+   },
+   "fair": 109075,
+   "margin": 0.572,
+   "source": "DART 2025 사업보고서 (연결)"
+  },
+  {
+   "name": "NAVER",
+   "ticker": "035420",
+   "market": "코스피",
+   "price": 159000,
+   "shares": 149579777,
+   "netCash": 69324,
+   "ownerEarnings": 19532,
+   "metrics": {
+    "roe10": 16.6,
+    "debt": 44,
+    "intCov": null,
+    "opStd": 4.7,
+    "fcfYears": 10,
+    "epsCagr": 11.2,
+    "niTrend": 1.6,
+    "niBroken": false,
+    "roeDown": false,
+    "roe3": [
+     4.4,
+     7.6,
+     7.1
+    ],
+    "capexCfo": 41.4,
+    "majorHolder": 9.3,
+    "avgValueEok": 927.4,
+    "divCut": false
+   },
+   "valuation": {
+    "basis": "fcf",
+    "fcfYield": 7.1,
+    "eYield": null,
+    "cut": 8.6,
+    "ktb10y": 4.3,
+    "evEbit": 7.6,
+    "pass": false,
+    "shYield": 1.7,
+    "pos52w": 7,
+    "basisYear": 2025
+   },
+   "fair": 303132,
+   "margin": 0.475,
+   "source": "DART 2025 사업보고서 (연결)"
+  },
+  {
+   "name": "NICE평가정보",
+   "ticker": "030190",
+   "market": "코스피",
+   "price": 17530,
+   "shares": 58487373,
+   "netCash": 911,
+   "ownerEarnings": 942,
+   "metrics": {
+    "roe10": 17.6,
+    "debt": 38.2,
+    "intCov": null,
+    "opStd": 1.8,
+    "fcfYears": 10,
+    "epsCagr": 11.8,
+    "niTrend": 1.4,
+    "niBroken": false,
+    "roeDown": false,
+    "roe3": [
+     15.2,
+     18.5,
+     16.6
+    ],
+    "capexCfo": 20.5,
+    "majorHolder": 44.3,
+    "avgValueEok": 29.6,
+    "divCut": false
+   },
+   "valuation": {
+    "basis": "fcf",
+    "fcfYield": 7.7,
+    "eYield": null,
+    "cut": 8.6,
+    "ktb10y": 4.3,
+    "evEbit": 8.9,
+    "pass": false,
+    "shYield": 3.1,
+    "pos52w": 86,
+    "basisYear": 2025
+   },
+   "fair": 33230,
+   "margin": 0.472,
+   "source": "DART 2025 사업보고서 (연결)"
+  },
+  {
+   "name": "리노공업",
+   "ticker": "058470",
+   "market": "코스닥",
+   "price": 50300,
+   "shares": 75895600,
+   "netCash": 852,
+   "ownerEarnings": 1520,
+   "metrics": {
+    "roe10": 19.5,
+    "debt": 8.3,
+    "intCov": null,
+    "opStd": 4.5,
+    "fcfYears": 10,
+    "epsCagr": 17.6,
+    "niTrend": 32.9,
+    "niBroken": false,
+    "roeDown": false,
+    "roe3": [
+     19.9,
+     18.2,
+     20.8
+    ],
+    "capexCfo": 30.5,
+    "majorHolder": 34.7,
+    "avgValueEok": 433.1,
+    "divCut": true
+   },
+   "valuation": {
+    "basis": "fcf",
+    "fcfYield": 2.3,
+    "eYield": null,
+    "cut": 8.6,
+    "ktb10y": 4.3,
+    "evEbit": 21.1,
+    "pass": false,
+    "shYield": 1.6,
+    "pos52w": 7,
+    "basisYear": 2025
+   },
+   "fair": 40507,
+   "margin": -0.242,
+   "source": "DART 2025 사업보고서 (연결)"
+  }
+ ]
+}
