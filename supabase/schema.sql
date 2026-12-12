@@ -158,6 +158,14 @@ grant select on public.push_log to authenticated;
 -- push-alerts 워크플로가 service_role 키로 기록을 남김
 grant select, insert on public.push_log to service_role;
 
+-- ── 관심 종목 레전드 매도 알림 (2026-12-12) ──────────────────────────
+-- push_log 에 'sell' 종류와, 이미 보낸 매도 소식의 키 목록(refs)을 추가합니다. 워크플로가 refs 로 같은 소식을 회원마다 한 번만 보냅니다.
+-- 이 블록을 실행하기 전에는 매도 알림만 건너뛰고(같은 소식을 매일 반복하지 않도록), 다른 알림은 그대로 나갑니다.
+-- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
+alter table public.push_log add column if not exists refs text[];
+alter table public.push_log drop constraint if exists push_log_kind_check;
+alter table public.push_log add constraint push_log_kind_check check (kind in ('buy', 'price', 'sell'));
+
 -- ── 문의 및 건의사항 ──────────────────────────────────────────────
 -- 문의 탭에서 보낸 글. 회원은 자기 문의만 보고 쓸 수 있고,
 -- 답변(answer)과 상태(status)는 관리자가 대시보드 Table Editor 에서 적습니다.

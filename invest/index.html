@@ -2237,7 +2237,7 @@ function runStarterCalc() {
 // 핵심 셀링 포인트(Plus 종목추천, Pro 매입 가격 알림, Max 레버리지)는 <b> 로 강조. 기능 이름은 Max 라운지 카드와 맞춘다.
 const PLANS = [
   { id: "plus", name: "Plus 구독형", month: 29000, feats: ["투자 레전드들의 공통 매수 종목 따라하기 <b>(종목추천)</b>", "투자 레전드 연속 매수 종목 추천"] },
-  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
+  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
   { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>AI 나스닥 레버리지 투자매매법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
@@ -2410,6 +2410,11 @@ let maxFocusId = null;
 function maxFocusScroll() { const el = maxFocusId && document.getElementById(maxFocusId); if (el) el.scrollIntoView({ block: "start" }); }
 ["wheel", "touchstart", "pointerdown", "keydown"].forEach((ev) => $("#max-page").addEventListener(ev, () => { maxFocusId = null; }, { passive: true }));
 function openPushRoute(go) {
+  if (go === "my") { // 관심 종목 레전드 매도 알림 → My Page (받은 알림에 전체 목록)
+    if (!$("#max-page").hidden) closeMaxPage();
+    selectTab("my");
+    return;
+  }
   const k = "prices";
   if ($("#max-page").hidden) openMaxPage();
   if (planRank() < PLAN_RANK[featPlan(k)]) return; // 요금제가 바뀌었으면 라운지 홈까지만
@@ -3886,11 +3891,14 @@ async function pushCurrentSub() {
 function pushAlertCardHtml() {
   return `<div class="card" id="push-card">
     <div class="card-head"><h3>매수 추천 매일 알림</h3><span class="small faint">뉴욕 장 마감 15분 뒤 · 한국시간 06:15 (서머타임 05:15)</span></div>
-    <p class="desc">미국 장이 마감되면 그날 종가로 따라 사기 판단을 다시 계산해, <strong>★ 매수 적정</strong>(레전드 최근 매수가보다 싼 종목)이나 <strong>매수 고려</strong>(최근 매수가 대비 +10% 이내)가 있을 때만 이 기기로 알림을 보냅니다. 예: "[★ 매수 적정] GOOGL 종가 $329.52 · 버핏 최근 매수가 대비 -5.8%". 알림을 켜면 아래 <strong>원하는 매입 가격 알림</strong>도 이 기기로 함께 받습니다. 안드로이드는 크롬이나 홈 화면에 설치한 모픽 앱에서, 아이폰은 홈 화면에 추가한 모픽 앱에서 켤 수 있습니다.</p>
-    <div id="push-body" class="small faint">알림 상태 확인 중…</div></div>`;
+    <p class="desc">미국 장이 마감되면 그날 종가로 따라 사기 판단을 다시 계산해, <strong>★ 매수 적정</strong>(레전드 최근 매수가보다 싼 종목)이나 <strong>매수 고려</strong>(최근 매수가 대비 +10% 이내)가 있을 때만 이 기기로 알림을 보냅니다. 예: "[★ 매수 적정] GOOGL 종가 $329.52 · 버핏 최근 매수가 대비 -5.8%". 알림을 켜면 아래 <strong>원하는 매입 가격 알림</strong>과 My Page 관심 종목의 <strong>레전드 매도 알림</strong>도 이 기기로 함께 받습니다. 안드로이드는 크롬이나 홈 화면에 설치한 모픽 앱에서, 아이폰은 홈 화면에 추가한 모픽 앱에서 켤 수 있습니다.</p>
+    <div id="push-body" data-push-body class="small faint">알림 상태 확인 중…</div></div>`;
 }
+// 알림 켜기 버튼은 라운지 '매수 추천 매일 알림' 카드와 My Page '관심 종목 레전드 매도 알림' 카드 두 곳에 있다 (2026-12-12).
+// 같은 기기 구독 하나를 쓰므로 상태를 한 번 계산해 [data-push-body] 모두에 똑같이 그린다.
 async function refreshPushCard() {
-  const el = $("#push-body"); if (!el) return;
+  const els = $$("[data-push-body]"); if (!els.length) return;
+  const el = { set innerHTML(h) { els.forEach((x) => { x.innerHTML = h; }); } };
   if (!pushSupported()) { el.innerHTML = `이 브라우저는 푸시 알림을 지원하지 않습니다. 아이폰·아이패드는 Safari 공유 → <strong>홈 화면에 추가</strong>로 설치한 뒤 그 아이콘으로 열면 알림을 받을 수 있습니다 (iOS 16.4 이상).`; return; }
   if (!sb || !auth.user) { el.innerHTML = `알림은 계정 단위로 관리됩니다. 먼저 <strong>로그인</strong>해 주세요.`; return; }
   if (Notification.permission === "denied") { el.innerHTML = `<strong>이 기기에서 모픽 알림이 차단되어 있습니다.</strong><br>${PUSH_ALLOW_HELP}<div class="form-actions" style="margin:8px 0 0"><button class="btn primary" type="button" id="push-on">허용으로 바꿨어요, 다시 켜기</button></div>`; return; }
@@ -3929,7 +3937,7 @@ function pushKeyMatches(sub) {
 // 이제 단계마다 진행 상황을 보여 주고, 허용 창이 안 뜨거나 응답이 멈추면 이유와 해결 방법을 카드에 남긴다.
 async function pushSubscribe() {
   if (!sb || !auth.user) return alert("알림을 받으려면 먼저 로그인하세요.");
-  const el = $("#push-body"), say = (t) => { if (el) el.innerHTML = `<span class="small">${t}</span>`; };
+  const say = (t) => { $$("[data-push-body]").forEach((x) => { x.innerHTML = `<span class="small">${t}</span>`; }); };
   pushNote = "";
   try {
     say("알림 준비 중…");
@@ -5164,16 +5172,27 @@ function saveMyPf() {
 // 받은 알림: push-alerts 워크플로가 실제로 보낸 매수 추천·매입 가격 알림을 Supabase push_log 에 남긴 것 (본인 것만, 최근 30건).
 // 데이터 업데이트 시각: status-data 워크플로가 모든 데이터의 마지막 갱신 시각을 모은 status 브랜치의 status.json.
 const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/status/status.json`;
+// 관심 종목 레전드 매도 알림 (2026-12-12): 관심 종목을 보유했던 레전드가 판 사실이 공시(13F · Form 4 · 13D/G)나
+// 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
+// Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
+function mySellCardHtml() {
+  const locked = !adminOn && planRank() < PLAN_RANK.pro;
+  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 종목 레전드 매도 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
+    <p class="desc">관심 종목(☆)을 들고 있던 투자 레전드가 그 종목을 <strong>팔았거나 줄였다는 공시</strong>가 나오면 이 기기로 알려 드립니다. 분기 보고서(13F)에서 보유 주식이 5% 이상 줄었거나 전량 매도한 경우, 매도 공시(Form 4), 지분율이 낮아진 지분 공시(13D/G), 모픽이 확인해 등록한 매도 뉴스가 대상입니다. 예: "UBER · 애크먼 13F(12월 말 기준): 보유 주식 30% 줄임". 같은 소식은 한 번만 보내며, 공시 사실을 전하는 알림일 뿐 매도를 권하는 것이 아닙니다.</p>
+    ${locked
+      ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
+      : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
+}
 function myExtraCardsHtml() {
-  return `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 알림</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+  return mySellCardHtml() + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card" id="my-status"><div class="card-head"><h3>데이터 업데이트 시각</h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>`;
 }
 async function myAlertsHtml() {
   if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
   const { data, error } = await sb.from("push_log").select("kind,title,body,url,sent_at").order("sent_at", { ascending: false }).limit(30);
   if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
-  if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달을 알려 드립니다.</div>`;
-  return data.map((a) => `<div class="my-alert"><div class="t">${a.kind === "price" ? "🎯" : "★"} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>${a.body ? `<div class="b">${escHtml(a.body)}</div>` : ""}</div>`).join("");
+  if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
+  return data.map((a) => `<div class="my-alert"><div class="t">${a.kind === "price" ? "🎯" : a.kind === "sell" ? "📉" : "★"} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>${a.body ? `<div class="b">${escHtml(a.body)}</div>` : ""}</div>`).join("");
 }
 async function loadDataStatus() {
   const r = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
@@ -5188,6 +5207,7 @@ async function fillMyExtras(alive) {
   const [alertsHtml, st] = await Promise.all([myAlertsHtml().catch(() => `<div class="empty">알림 기록을 불러오지 못했습니다.</div>`), loadDataStatus().catch(() => null)]);
   if (!alive()) return;
   if ($("#my-alerts-body")) $("#my-alerts-body").innerHTML = alertsHtml;
+  refreshPushCard().catch(() => {});
   if ($("#my-status-body")) $("#my-status-body").innerHTML = st ? dataStatusHtml(st) : `<div class="empty">데이터 상태 파일이 아직 없습니다. 다음 데이터 갱신부터 표시됩니다.</div>`;
   if (st && $("#my-status-when")) $("#my-status-when").textContent = `${fmt.ago(st.updated)} 확인`;
 }
@@ -5250,6 +5270,7 @@ async function renderMyPage() {
 $("#panel-my").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-mytab]"); if (mt) return selectTab(mt.dataset.mytab);
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
+  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매도 알림" });
   if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
   const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
   if (e.target.closest("#mypf-save")) return saveMyPf();
