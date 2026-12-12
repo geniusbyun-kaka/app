@@ -242,5 +242,17 @@
     "TSLL": "TSLA",
     "NVDL": "NVDA",
     "CONL": "COIN"
+  },
+  "levRef": {
+    "_note": "레버리지 ETF 시세 검사용 [기초 티커, 배수]. 변동률이 기초 × 배수와 크게 어긋나면 시세 오류로 보고 뺀다 (2026-12-10 TECL -30.06% 사례)",
+    "SOXL": ["SOXX", 3],
+    "SOXS": ["SOXX", -3],
+    "TQQQ": ["QQQ", 3],
+    "SQQQ": ["QQQ", -3],
+    "UPRO": ["SPY", 3],
+    "TECL": ["XLK", 3],
+    "TSLL": ["TSLA", 2],
+    "NVDL": ["NVDA", 2],
+    "CONL": ["COIN", 2]
   }
 }

@@ -1586,10 +1586,15 @@ function renderQuotes() {
 }
 // 맨 위 시세 줄에 '몇 시 기준'을 늘 붙여, 받은 시각을 보여 준다.
 // (2026-12-11: 1시간 넘으면 붙던 노란 '갱신 안 됨' 경고는 데이빗 요청으로 빼고 시각만 남김)
+// 주말·휴장일에는 받은 시각(예: 일요일 07:47)이 아니라 선물 장이 닫힌 시각을 '마감 기준'으로 보여 준다
+// (2026-12-13: 일요일 아침에 '07:47 기준'이 떠서 그 시각 시세처럼 읽히던 문제)
 function markStripStale() {
-  const el = $("#strip-stale"), at = state.latest?.updated;
+  const el = $("#strip-stale"), at = state.latest?.updated, mt = state.latest?.quotes?.["NQ=F"]?.marketTime;
   el.hidden = !at;
-  if (at) { el.textContent = `${fmt.time(at)} 기준`; el.title = `마지막 시세 ${fmt.ago(at)}`; }
+  if (!at) return;
+  const closed = mt && new Date(at) - new Date(mt) > 60 * 60e3;
+  el.textContent = closed ? `${fmt.time(mt)} 마감 기준` : `${fmt.time(at)} 기준`;
+  el.title = `마지막 시세 ${fmt.ago(at)}`;
 }
 setInterval(markStripStale, 60e3);
 // ───────────────────────── Chart.js 공통 ─────────────────────────
@@ -2823,15 +2828,23 @@ function ensureMovers() {
   if (!moversPromise) moversPromise = fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((d) => (d?.items?.length ? d : sample())).catch(() => null)
-    .then((d) => { state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
+    .then((d) => { d = mvClean(d); state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
   return moversPromise;
+}
+// 데이터 오류로 확인된 종목은 화면에서 뺀다 (movers 브랜치는 손으로 고치지 않으므로 앱에서 거른다).
+// 2026-12-10 TECL -30.06%: 같은 날 기초 지수 ETF XLK 가 -4.15% 라 3배여도 -12% 안팎. 시세 오류(분배금·조정 전 종가로 추정).
+// 스크립트에 기초자산 대조 검사를 넣어 다음 발행부터는 걸러진다 (scripts/fetch-daily-movers.mjs levRef)
+const MOVERS_BAD = { "2026-12-10": ["TECL"] };
+function mvClean(d) {
+  const bad = MOVERS_BAD[d?.tradeDate];
+  return bad && d.items ? { ...d, items: d.items.filter((x) => !bad.includes(x.ticker)) } : d;
 }
 // 지난 정리 (movers 브랜치 daily-movers-history.json, 최근 20회). 실패하면 지난 목록만 안 보인다
 let moversHistPromise = null;
 function ensureMoversHistory() {
   if (!moversHistPromise) moversHistPromise = fetch(`${MOVERS_BASE}daily-movers-history.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.filter((x) => x?.items?.length) : []; renderMoversTeaser(); });
+    .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.map(mvClean).filter((x) => x?.items?.length) : []; renderMoversTeaser(); });
   return moversHistPromise;
 }
 // 출시 전에는 예시(12월 4일 종가와 실제 뉴스로 만든 파일)를 실제 발행처럼 모두에게 보여준다.
@@ -2865,9 +2878,10 @@ function mvFreeItems(d) {
   const free = (d.free || []).map((t) => d.items.find((x) => x.ticker === t)).filter(Boolean);
   return (free.length ? free : d.items).slice(0, 3);
 }
-// 한국 아침 기준 날짜: 뉴욕 거래일 다음 날 아침에 읽는 정리라 거래일 + 1일 (12/4 금 종가 → 12월 5일(토))
-function mvKstDay(d) {
-  const t = new Date(new Date(d.tradeDate + "T12:00:00Z").getTime() + 86400e3);
+// 지난 회차 이름은 오늘 카드처럼 뉴욕 거래일로 적는다.
+// (2026-12-13: 거래일 + 1일인 한국 날짜로 적었더니 지난 회차 '12월 11일(금)'이 오늘 카드의 '12월 11일(금) 뉴욕 종가 기준'과 겹쳐 헷갈렸다)
+function mvTradeDay(d) {
+  const t = new Date(d.tradeDate + "T12:00:00Z");
   return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일(${"일월화수목금토"[t.getUTCDay()]})`;
 }
 // 한 회차 본문: 지수·요약·무료 3종목, 나머지는 구독자면 (오늘) 라운지 버튼 또는 (지난 회차) 바로 펼침, 미구독자면 잠금 + Plus 안내
@@ -2904,7 +2918,7 @@ function renderMoversTeaser() {
       const top = [...h.items].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 2);
       const sp = h.market?.indices?.[0];
       return `<details class="mv-past card" data-date="${escHtml(h.tradeDate)}"${open.has(h.tradeDate) ? " open" : ""}>
-        <summary><span class="t">${mvKstDay(h)} 주요 종목 뉴스</span>
+        <summary><span class="t">${mvTradeDay(h)} 뉴욕 종가 기준</span>
           <span class="s">${sp ? `S&amp;P 500 ${mvPct(sp.chg)} · ` : ""}${top.map((it) => `${escHtml(it.name)} ${mvPct(it.chg)}`).join(" · ")}${h.items.length > 2 ? ` 외 ${h.items.length - 2}종목` : ""}</span></summary>
         <div class="mv-past-body">${open.has(h.tradeDate) ? mvIssueBody(h, true) : ""}</div>
       </details>`;
