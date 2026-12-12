@@ -678,8 +678,13 @@ async function main() {
       if (!s) {
         // 사유를 구분해 보여준다: 연도 자체가 비면 상장 이력 문제, 연도는 다 있는데 항목이 비면 공시 항목 문제
         const got = e ? YEARS.filter((y) => e.cache.years[y]).length : 0;
+        const firstGot = e ? YEARS.find((y) => e.cache.years[y]) : null;
+        // 금융업은 DART 전자 재무제표가 2023년치부터만 조회된다 (2026-12 KB금융·신한지주·삼성생명 등 6개사 모두 2023~2025 3년치).
+        // 상장 이력 문제로 적으면 사실과 다르므로 따로 안내한다
         const note = !e || got === 0 ? "재무 데이터를 아직 모으지 못했습니다 (다음 주 실행에서 수집)"
           : got === YEARS.length ? `일부 연도의 매출·설비투자 항목을 확인하지 못해 연속 ${SERIES_MIN_YEARS}년치가 안 됩니다 (판정 불가)`
+          : kind === "fin" ? `금융업은 DART 전자 재무제표가 ${firstGot}년치부터만 조회되어 ${got}년치뿐입니다 (판정 불가 · 최소 ${SERIES_MIN_YEARS}년 · 상장 이력 문제 아님)`
+          : got >= SERIES_MIN_YEARS ? `일부 연도의 재무 항목이 비어 끊김 없이 이어진 사업보고서가 ${SERIES_MIN_YEARS}년치가 안 됩니다 (판정 불가)`
           : `상장 이력이 짧아 연속된 사업보고서가 ${SERIES_MIN_YEARS}년치가 안 됩니다 (판정 불가 · 최소 ${SERIES_MIN_YEARS}년)`;
         return { ...base, verdict: "nodata", note };
       }
