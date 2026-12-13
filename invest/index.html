@@ -5295,7 +5295,7 @@ async function myAlertsHtml() {
 }
 // ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
 // 데이빗이 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
-// 자동 수집·자동 실행은 하지 않는다 (2026-12-13 데이빗 결정). 공식과 계산은 비공개 저장소 mopick-lab 에 둔다.
+// 자동 수집·자동 실행은 하지 않는다 (2026-12-13 데이빗 결정). 공식과 계산은 비공개 저장소 lab-mopck 에 둔다.
 // 기록 형식: { title, kind: "note", body: "문단은 빈 줄로, **굵게**" } 또는 백테스트 결과({ runs, now, ... })
 async function labHtml() {
   if (!sb || !auth.user) return { html: `<div class="empty">로그인이 필요합니다.</div>` };
