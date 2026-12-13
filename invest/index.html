@@ -854,6 +854,25 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <p class="small faint" style="margin-top:12px"><a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/lessons.json" target="_blank" rel="noopener">글 관리 (관리자 전용)</a> · 저장소 관리자만 편집할 수 있고, 저장하면 잠시 뒤 이 페이지에 반영됩니다</p>
     </div>
     <div class="card">
+      <div class="card-head"><h3>투자 레전드 따라하기</h3><span class="small faint">구독 서비스</span></div>
+      <p class="desc">워렌 버핏, 빌 애크먼, 세스 클라르만 등 투자 레전드들의 투자 기법을 분석해 종목을 추천해 드리는 프리미엄 기능입니다.</p>
+      <div class="form-actions" style="margin-top:10px"><button class="btn primary" id="sc-buffett" type="button">시작하기</button></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>VOO (S&amp;P 500) 매달 적립하면</h3><span class="small faint">매월 일정 금액 적립 시뮬레이션</span></div>
+      <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 10%</strong>는 S&amp;P 500의 지난 100년 평균 수익률(배당 재투자 포함)입니다. 물가상승률을 빼지 않은 금액이라, 먼 미래의 금액은 지금 돈 가치로는 이보다 작습니다.</p>
+      <div class="cmp-row" style="margin-top:12px">
+        <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" value="1,000,000"></div>
+        <div class="field"><label for="sc-years">기간 (년)</label><select id="sc-years"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
+        <button class="btn primary" id="sc-run" type="button">계산</button>
+      </div>
+      <div id="sc-results" hidden>
+        <div class="kpis" id="sc-kpis" style="margin-top:12px"></div>
+        <div class="chart" style="margin-top:12px"><canvas id="chart-sc"></canvas></div>
+        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 10%는 장기 평균입니다.</p>
+      </div>
+    </div>
+    <div class="card">
       <div class="card-head"><h3>1단계 · 주식 통장(증권 계좌) 만들기</h3><span class="small faint">신분증 하나로 5~10분</span></div>
       <p class="desc">주식은 은행 통장이 아니라 <strong>증권 계좌</strong>로 삽니다. 지점에 갈 필요 없이 핸드폰 앱에서 바로 만들 수 있습니다. 준비물은 세 가지입니다: <strong>본인 명의 휴대폰 · 신분증(주민등록증 또는 운전면허증) · 본인 명의 은행 계좌</strong>.</p>
       <div class="two" style="margin-top:14px">
@@ -882,25 +901,6 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       </div>
       <p class="desc" style="margin-top:12px">어느 증권사로 만들어도 괜찮습니다. 중요한 건 증권사가 아니라 <strong>계좌를 만들고, 미국 S&amp;P 500(VOO)부터 적립을 시작하는 것</strong>입니다.</p>
       <p class="small faint" style="margin-top:8px">화면 구성과 절차는 앱 업데이트에 따라 조금 달라질 수 있습니다 (2026-10 기준).</p>
-    </div>
-    <div class="card">
-      <div class="card-head"><h3>투자 레전드 따라하기</h3><span class="small faint">구독 서비스</span></div>
-      <p class="desc">워렌 버핏, 빌 애크먼, 세스 클라르만 등 투자 레전드들이 실제로 사 모으는 종목을 분기 공시(13F) 기준으로 받아보는 프리미엄 기능입니다.</p>
-      <div class="form-actions" style="margin-top:10px"><button class="btn primary" id="sc-buffett" type="button">시작하기</button></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h3>VOO (S&amp;P 500) 매달 적립하면</h3><span class="small faint">매월 일정 금액 적립 시뮬레이션</span></div>
-      <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 10%</strong>는 S&amp;P 500의 지난 100년 평균 수익률(배당 재투자 포함)입니다. 물가상승률을 빼지 않은 금액이라, 먼 미래의 금액은 지금 돈 가치로는 이보다 작습니다.</p>
-      <div class="cmp-row" style="margin-top:12px">
-        <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" value="1,000,000"></div>
-        <div class="field"><label for="sc-years">기간 (년)</label><select id="sc-years"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
-        <button class="btn primary" id="sc-run" type="button">계산</button>
-      </div>
-      <div id="sc-results" hidden>
-        <div class="kpis" id="sc-kpis" style="margin-top:12px"></div>
-        <div class="chart" style="margin-top:12px"><canvas id="chart-sc"></canvas></div>
-        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 10%는 장기 평균입니다.</p>
-      </div>
     </div>
   </section>
 
