@@ -16,8 +16,8 @@
 //
 // 결과물 (출력 폴더 기준):
 //   daily-movers.json          앱이 읽는 최신본
-//   archive/YYYY-MM-DD.json    거래일별 보관본 (검수·회고용, 선정 점수와 기사 제목 포함)
-//   daily-movers-history.json  뉴스 탭 '지난 간밤 미국 주요 종목'용 최근 HISTORY_MAX 회 (archive 에서 매번 다시 만든다)
+//   archive/YYYY-MM-DD.json    거래일별 보관본 (검수용, 선정 점수와 기사 제목 포함 · 최근 ARCHIVE_KEEP(10) 회만)
+//   daily-movers-history.json  뉴스 탭(직전 1회)·라운지(직전 5회)용 최근 HISTORY_MAX(6) 회 (archive 에서 매번 다시 만든다)
 //
 // 사용법: ANTHROPIC_API_KEY=... node scripts/fetch-daily-movers.mjs [출력폴더]
 //    또는 CLAUDE_CODE_OAUTH_TOKEN=... (Claude 구독 토큰, claude CLI 필요) node scripts/fetch-daily-movers.mjs [출력폴더]
@@ -27,7 +27,7 @@
 //   STOCKS_INDEX     stocks 인덱스 경로·URL 오버라이드 (테스트용), YAHOO_BASE·ANTHROPIC_BASE_URL 도 마찬가지
 //   MOVERS_GNEWS=0   Google News RSS 보충을 끈다 (테스트용)
 
-import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
+import { mkdir, writeFile, readFile, readdir, unlink } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -482,10 +482,16 @@ async function main() {
 
 // 지난 회차 목록: archive/ 의 날짜별 보관본에서 선정 근거(selection)를 빼고 최신순으로 모은다.
 // 발행을 건너뛴 날에도 다시 만들어 두므로, 이 기능 이전에 발행된 회차도 자동으로 들어간다.
-const HISTORY_MAX = 20;
+// 앱은 오늘 회차 + 지난 5회(라운지)까지만 보여 주므로 최근 6회만 모은다 (2026-12-13 데이빗 결정: 다 저장할 필요 없음).
+// 보관본(archive)도 검수 여유분을 두고 최근 ARCHIVE_KEEP 회만 남기고 지운다 (movers 브랜치는 매번 새로 올린다).
+const HISTORY_MAX = 6;
+const ARCHIVE_KEEP = 10;
 async function rebuildHistory() {
   const dir = path.join(OUT_DIR, "archive");
-  const files = (await readdir(dir).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(0, HISTORY_MAX);
+  const all = (await readdir(dir).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
+  for (const f of all.slice(ARCHIVE_KEEP)) await unlink(path.join(dir, f)).catch(() => {});
+  if (all.length > ARCHIVE_KEEP) console.log(`[movers] 오래된 보관본 ${all.length - ARCHIVE_KEEP}개 삭제 (최근 ${ARCHIVE_KEEP}회만 보관)`);
+  const files = all.slice(0, HISTORY_MAX);
   if (!files.length) return;
   const issues = [];
   for (const f of files) {

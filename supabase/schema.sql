@@ -217,7 +217,7 @@ revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
 -- ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
--- 비공개 저장소 mopick-lab 의 워크플로가 service_role 키로 결과를 쓰고, 앱은 관리자만 읽는다.
+-- 데이빗이 요청한 연구·종목 평가 결과를 Claude 가 올려 두고(자동 수집·실행 없음), 앱은 관리자만 읽는다.
 create table if not exists public.lab_results (
   id text primary key,
   data jsonb not null,

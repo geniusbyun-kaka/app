@@ -2887,7 +2887,7 @@ let moversHistPromise = null;
 function ensureMoversHistory() {
   if (!moversHistPromise) moversHistPromise = fetch(`${MOVERS_BASE}daily-movers-history.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.map(mvClean).filter((x) => x?.items?.length) : []; renderMoversTeaser(); });
+    .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.map(mvClean).filter((x) => x?.items?.length) : []; renderMoversTeaser(); renderMaxMoversPast(); });
   return moversHistPromise;
 }
 // 출시 전에는 예시(12월 4일 종가와 실제 뉴스로 만든 파일)를 실제 발행처럼 모두에게 보여준다.
@@ -2976,14 +2976,7 @@ function renderMaxMovers() {
     const el = $("#mv-root");
     if (!el || body.dataset.screen !== "movers") return;
     if (!d?.items?.length || (d.sample && !adminOn && !MOVERS_PRELAUNCH)) { el.innerHTML = `<div class="empty">아직 오늘의 정리가 없습니다. 매일 아침 뉴욕 종가가 확정되면 올라옵니다.</div>`; return; }
-    let no = 0;
-    const groups = (d.groups || [{ key: null, title: "" }]).filter((g, i, arr) => !g.key || arr.findIndex((h) => h.key === g.key) === i).map((g) => {
-      const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
-      if (!list.length) return "";
-      return `<div class="mv-group"><div class="eyebrow">${escHtml(g.title)} <span class="n">${list.length}종목</span></div>
-        ${g.lead ? `<p class="mv-lead">${escHtml(g.lead)}</p>` : ""}
-        ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
-    }).join("");
+    const groups = mvGroupsHtml(d);
     el.innerHTML = `<div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
       ${mvSampleNote(d)}
       ${mvIdxHtml(d)}
@@ -2991,8 +2984,48 @@ function renderMaxMovers() {
       <p class="small faint" style="margin-top:6px">선정 기준: 시총 상위 종목 ±3% 이상 · 테마·소형주 ±10% 이상 · 한국인 보유 상위 종목 · 모픽 레전드 보유 종목. 같은 이유로 함께 움직인 종목은 한 묶음으로 정리합니다.</p>
       ${groups}
       <p class="small faint" style="margin-top:18px">각 종목의 이유는 그날 나온 기사 제목과 요약을 바탕으로 AI가 정리하고 출처를 붙였습니다. 원인을 확인하지 못한 종목에는 <strong>원인 추정</strong>을 붙입니다. 특정 종목의 매수·매도를 권유하지 않으며, 투자 판단과 책임은 본인에게 있습니다.</p>`;
+    if (!d.sample) ensureMoversHistory();
+    renderMaxMoversPast();
   });
 }
+// 같은 이유로 움직인 종목을 묶음별로 (라운지 오늘 회차와 지난 회차가 함께 쓴다)
+function mvGroupsHtml(d) {
+  let no = 0;
+  return (d.groups || [{ key: null, title: "" }]).filter((g, i, arr) => !g.key || arr.findIndex((h) => h.key === g.key) === i).map((g) => {
+    const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
+    if (!list.length) return "";
+    return `<div class="mv-group"><div class="eyebrow">${escHtml(g.title)} <span class="n">${list.length}종목</span></div>
+      ${g.lead ? `<p class="mv-lead">${escHtml(g.lead)}</p>` : ""}
+      ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
+  }).join("");
+}
+// 라운지 '지난 주요 종목 뉴스': 직전 5회를 접어 두고, 누르면 그 회차 전체가 펼쳐진다 (2026-12-13 데이빗 결정).
+// 새 회차가 나오면 가장 오래된 회차가 빠진다 (movers 브랜치도 최근 6회만 남긴다).
+const MV_LOUNGE_PAST = 5;
+function renderMaxMoversPast() {
+  const body = $("#max-body"), root = $("#mv-root");
+  if (!body || !root || body.dataset.screen !== "movers" || !state.movers || state.movers.sample) return;
+  const open = new Set([...body.querySelectorAll("#mv-past-lounge details.mv-past[open]")].map((x) => x.dataset.date));
+  const past = (state.moversHistory || []).filter((h) => h.tradeDate < state.movers.tradeDate).slice(0, MV_LOUNGE_PAST);
+  let el = $("#mv-past-lounge");
+  if (!el) { root.insertAdjacentHTML("afterend", `<div id="mv-past-lounge"></div>`); el = $("#mv-past-lounge"); }
+  el.innerHTML = past.length ? `<div class="mv-past-list"><div class="eyebrow">지난 주요 종목 뉴스 · 최근 ${past.length}회</div>
+    ${past.map((h) => {
+      const top = [...h.items].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 2);
+      const sp = h.market?.indices?.[0];
+      return `<details class="mv-past card" data-date="${escHtml(h.tradeDate)}"${open.has(h.tradeDate) ? " open" : ""}>
+        <summary><span class="t">${mvTradeDay(h)} 뉴욕 종가 기준</span>
+          <span class="s">${sp ? `S&amp;P 500 ${mvPct(sp.chg)} · ` : ""}${top.map((it) => `${escHtml(it.name)} ${mvPct(it.chg)}`).join(" · ")}${h.items.length > 2 ? ` 외 ${h.items.length - 2}종목` : ""}</span></summary>
+        <div class="mv-past-body">${open.has(h.tradeDate) ? mvPastFullHtml(h) : ""}</div>
+      </details>`;
+    }).join("")}</div>` : "";
+}
+const mvPastFullHtml = (h) => `${mvIdxHtml(h)}${h.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(h.market.summary)}</p>` : ""}${mvGroupsHtml(h)}`;
+$("#max-body").addEventListener("toggle", (e) => {
+  const det = e.target.closest?.("#mv-past-lounge details.mv-past"); if (!det || !det.open) return;
+  const body = det.querySelector(".mv-past-body"), h = (state.moversHistory || []).find((x) => x.tradeDate === det.dataset.date);
+  if (body && h && !body.innerHTML.trim()) body.innerHTML = mvPastFullHtml(h);
+}, true);
 function renderMaxLev() {
   $("#max-body").dataset.screen = "lev";
   const sig = sma200Signal();
@@ -5261,14 +5294,26 @@ async function myAlertsHtml() {
   }).join("");
 }
 // ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
-// 비공개 저장소 mopick-lab 의 워크플로가 Supabase lab_results(관리자만 읽기)에 올린 연구 결과를 보여 준다.
-// 공식과 계산은 mopick-lab 에만 있고, 여기서는 결과 숫자만 그린다.
+// 데이빗이 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
+// 자동 수집·자동 실행은 하지 않는다 (2026-12-13 데이빗 결정). 공식과 계산은 비공개 저장소 mopick-lab 에 둔다.
+// 기록 형식: { title, kind: "note", body: "문단은 빈 줄로, **굵게**" } 또는 백테스트 결과({ runs, now, ... })
 async function labHtml() {
   if (!sb || !auth.user) return { html: `<div class="empty">로그인이 필요합니다.</div>` };
-  const { data, error } = await sb.from("lab_results").select("id,data,updated_at").eq("id", "backtest-b").maybeSingle();
-  if (error) return { html: `<div class="empty">연구 결과를 불러오지 못했습니다.</div>` };
-  if (!data) return { html: `<div class="empty">아직 결과가 없습니다. mopick-lab 저장소의 backtest-b 워크플로가 처음 돌면 여기에 나옵니다.</div>` };
-  const d = data.data, pc = (v, sign = true) => (v == null ? "–" : `<span class="${v > 0 ? "lab-up" : v < 0 ? "lab-dn" : ""}">${fmt.pct(v, 1, sign)}</span>`);
+  const { data, error } = await sb.from("lab_results").select("id,data,updated_at").order("updated_at", { ascending: false }).limit(30);
+  if (error) return { html: `<div class="empty">연구 기록을 불러오지 못했습니다.</div>` };
+  if (!data?.length) return { html: `<div class="empty">아직 연구 기록이 없습니다. 대화에서 종목 평가나 연구를 요청하면 결과를 여기에 올려 둡니다.</div>` };
+  return { when: data[0].updated_at, html: data.map((row, i) => {
+    const d = row.data || {};
+    const inner = d.runs ? labBacktestHtml(d) : labNoteHtml(d);
+    return `<details class="lab-sec"${i === 0 ? " open" : ""}><summary>${escHtml(d.title || row.id)} <span class="small faint">${fmt.time(row.updated_at)}</span></summary>${inner}</details>`;
+  }).join("") };
+}
+function labNoteHtml(d) {
+  const inline = (t) => escHtml(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  return String(d.body || "").split(/\n\s*\n/).filter((x) => x.trim()).map((para) => `<p class="desc">${inline(para.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+}
+function labBacktestHtml(d) {
+  const pc = (v, sign = true) => (v == null ? "–" : `<span class="${v > 0 ? "lab-up" : v < 0 ? "lab-dn" : ""}">${fmt.pct(v, 1, sign)}</span>`);
   const cov = d.coverage || {};
   const runs = (d.runs || []).filter((r) => r.summary);
   const sumTable = runs.length ? `<div class="tablewrap"><table><thead><tr><th>유지보수 설비투자</th><th>평균 기간</th><th>검증 연수</th><th>상위 10 연평균</th><th>모집단</th><th>코스피</th><th>코스피 초과</th></tr></thead><tbody>${runs.map((r) =>
@@ -5280,10 +5325,10 @@ async function labHtml() {
   const nowSec = Object.entries(d.now || {}).map(([v, list]) => `<details class="lab-sec"${v === "v2" ? " open" : ""}><summary>지금 기준 상위 · ${escHtml(d.params?.variants?.[v] || v)}</summary>
     <div class="tablewrap"><table><thead><tr><th>종목</th><th>기대수익률</th><th>오너 어닝스 수익률</th><th>재투자 성장</th><th>ROE 평균</th><th>시총</th></tr></thead><tbody>${list.slice(0, 10).map((x) =>
       `<tr><td class="txt"><strong>${escHtml(x.n)}</strong> <span class="tk plain">${escHtml(x.t)}</span></td><td><strong>${fmt.pct(x.b, 1, false)}</strong></td><td>${fmt.pct(x.y, 1, false)}</td><td>${fmt.pct(x.g, 1, false)}</td><td>${fmt.pct(x.roe, 1, false)}</td><td>${fmt.n(x.mcap / 1e4, 1)}조</td></tr>`).join("")}</tbody></table></div></details>`).join("");
-  return { when: data.updated_at, html: `<p class="desc"><strong>기준 B · 모픽 기대수익률</strong> = 오너 어닝스 수익률 + 재투자 성장률. 매년 4월 상위 10종목을 1년 보유한 결과입니다 (한국 · 품질 하한 ROE ${fmt.n((d.params?.minRoe ?? 0.1) * 100, 0)}% · 시총 ${fmt.n(d.params?.minMcapEok ?? 500, 0)}억원 이상).</p>
-    ${d.complete ? "" : `<p class="small" style="color:#B07F00">재무 수집 중 ${cov.financials ?? 0}/${cov.universe ?? 0}개. 다 모일 때까지 매일 이어서 받으며, 그 전 결과는 일부 종목만 반영된 값입니다.</p>`}
+  return `<p class="desc"><strong>기준 B · 모픽 기대수익률</strong> = 오너 어닝스 수익률 + 재투자 성장률. 매년 4월 상위 10종목을 1년 보유한 결과입니다 (한국 · 품질 하한 ROE ${fmt.n((d.params?.minRoe ?? 0.1) * 100, 0)}% · 시총 ${fmt.n(d.params?.minMcapEok ?? 500, 0)}억원 이상).</p>
+    ${d.complete ? "" : `<p class="small" style="color:#B07F00">후보 ${cov.universe ?? 0}개 중 ${cov.financials ?? 0}개만 반영된 결과입니다.</p>`}
     ${sumTable}${yearDetails}${nowSec}
-    <p class="small faint" style="margin-top:10px">${(d.caveats || []).map(escHtml).join(" · ")}</p>` };
+    <p class="small faint" style="margin-top:10px">${(d.caveats || []).map(escHtml).join(" · ")}</p>`;
 }
 async function loadDataStatus() {
   const r = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
