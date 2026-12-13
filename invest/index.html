@@ -797,8 +797,8 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <p class="desc" style="margin-top:10px">워렌 버핏은 주주총회와 인터뷰에서 늘 <strong>"미국에 반하는 베팅을 하지 말라(Never bet against America)"</strong>고 말해왔습니다. 최근에는 일본 5대 종합상사 등에 투자하며 해외 투자의 가능성도 보여주었지만, 포트폴리오의 중심은 언제나 미국이라는 원칙은 변함이 없습니다.</p>
       <div class="card-head" style="margin-top:22px"><h3>모픽의 투자 원칙</h3></div>
       <p class="desc">모픽(Mopick)은 가치투자의 아버지 벤저민 그레이엄, 그리고 워렌 버핏과 찰리 멍거의 가치투자를 따릅니다. 버핏은 투자자에게 가장 중요한 자질이 지능이 아니라 <strong>기질</strong>이라고 말했습니다. <strong>"The most important quality for an investor is temperament, not intellect."</strong> 저희는 가치투자의 핵심이 바로 이 <strong>'장기투자를 견뎌낼 수 있는 인내의 기질(temperament)'</strong>이라고 생각합니다.</p>
-      <p class="desc" style="margin-top:10px">모픽은 <strong>단타매매, 단기투자, 파생상품 거래, 공매도를 하지 않습니다</strong>. 오직 순수 Long 포지션으로, <strong>버크셔 해서웨이의 13F 공시를 추종하는 투자법</strong>을 사용합니다.</p>
-      <p class="desc" style="margin-top:10px">쉽게 말씀드리면, 워렌 버핏과 찰리 멍거가 일궈낸 버크셔 해서웨이(현재는 그렉 아벨 CEO 체제)의 투자 종목을 따라가는 방식입니다.</p>
+      <p class="desc" style="margin-top:10px">모픽은 <strong>단타매매, 단기투자, 파생상품 거래, 공매도를 하지 않습니다</strong>. 오직 순수 Long 포지션으로, <strong>좋은 기업을 합리적인 가격에 사서 오래 보유하는 가치투자</strong>를 합니다.</p>
+      <p class="desc" style="margin-top:10px">쉽게 말씀드리면, 워렌 버핏과 찰리 멍거가 버크셔 해서웨이(현재는 그렉 아벨 CEO 체제)에서 60년 동안 증명해 온 방식대로, 주가가 아니라 기업의 가치를 보고 투자하는 것입니다.</p>
       <p class="desc" style="margin-top:10px">다만 그들 역시 때로는 실수를 합니다. 짧게는 1~2분기(3~6개월) 만에 매도하는 종목도 있고, 30년 넘게 보유하는 종목도 있습니다. 그렇기 때문에 이 투자법에도 <strong>전문가의 지속적인 Follow-up</strong>이 반드시 필요합니다. <strong>그 역할을 모픽이 하겠습니다.</strong></p>
       <p class="desc" style="margin-top:10px">미국 주식시장은 <strong>1871년부터 150년이 넘는 데이터로 장기 우상향을 증명해 온 자산</strong>입니다. 많은 언론과 사람들이 금융위기, 닷컴 버블 붕괴, 코로나 폭락 같은 최악의 순간을 거론하며 주식의 위험성을 이야기합니다. 하지만 데이터는 다른 이야기를 합니다.</p>
       <p class="desc" style="margin-top:10px">예시로 2008년 글로벌 금융위기가 터지기 직전, 2007년 10월 역사적 고점에서 S&amp;P 500에 투자한 사람을 떠올려 보십시오. 그는 불과 1년 반 만에 투자금의 절반이 넘는 <strong>약 57%의 손실</strong>을 겪었습니다. 그러나 그 자리에서 버티기만 했다면, 2026년 12월 현재 그의 투자금은 <strong>약 4.7배(+360% 이상)</strong>로 불어나 있습니다. 이것도 배당금을 뺀 수치이고, 배당금까지 다시 투자했다면 <strong>약 6.6배</strong>입니다.</p>
@@ -2334,7 +2334,7 @@ function renderPlanMenu() {
   const monthOf = (p) => (yearly ? Math.round(p.month * (1 - YEAR_OFF)) : p.month);
   const lead = upgrade
     ? `<p class="desc">지금 <strong>${cur.name}</strong>을 이용 중입니다. 상위 요금제로 올리면 잠겨 있던 기능이 바로 열리고, 라운지에서 보던 화면 그대로 이어서 쓸 수 있습니다.</p>`
-    : `<p class="desc">투자 레전드들의 실제 매수를 따라가는 구독 서비스입니다. 어느 요금제를 선택해도 구독 라운지가 열리고, 요금제에 따라 사용할 수 있는 기능이 달라집니다.</p>`;
+    : `<p class="desc">좋은 기업을 합리적인 가격에 사는 가치투자를 돕는 구독 서비스입니다. 어느 요금제를 선택해도 구독 라운지가 열리고, 요금제에 따라 사용할 수 있는 기능이 달라집니다.</p>`;
   const focusBox = focusId ? `<div class="upsell-box">🔒 <strong>${escHtml(planFocus.feat || "이")}</strong> ${planFocus.noun || "기능"}은 <strong>${PLAN_LABEL[focusId]} 구독부터</strong> 이용할 수 있습니다. 아래에서 ${PLAN_LABEL[focusId]}를 고르면 바로 열립니다.</div>` : "";
   const card = (p) => {
     const r = PLAN_RANK[p.id];
@@ -2377,7 +2377,7 @@ function renderGuruTab() {
   if (state.guruSel) return renderGuruPage(state.guruSel);
   $("#panel-gurus").innerHTML = `<div class="card">
     <div class="card-head"><h3>레전드 연속 매수 종목</h3><span class="small faint">분기 공시(13F) 기준</span></div>
-    <p class="desc">레전드들이 실제로 사 모으는 종목을 분기 공시(13F)로 따라갑니다. 워렌 버핏 상세 분석은 레전드 포트폴리오 탭에 그대로 있고, 여기서는 투자자를 누르면 이 화면 전체에 추천 종목과 근거가 열립니다.</p>
+    <p class="desc">레전드들이 실제로 사 모으는 종목을 분기 공시(13F)로 정리합니다. 워렌 버핏 상세 분석은 레전드 포트폴리오 탭에 그대로 있고, 여기서는 투자자를 누르면 이 화면 전체에 추천 종목과 근거가 열립니다.</p>
     <div class="gu-grid sm" style="margin-top:12px">${GURUS.map((g) => `<button class="gu-card" type="button" data-guru="${g.id}">
       <span class="gu-name">${g.name}</span>
       <span class="gu-org">${g.org}${g.ready ? "" : " · 준비 중"}</span>
@@ -3613,7 +3613,7 @@ async function renderMaxJoker() {
   body.dataset.screen = "joker";
   body.innerHTML = [
     maxBackBtn,
-    `<p class="desc"><strong>자체 발굴 트랙</strong>입니다: "워렌 버핏과 찰리 멍거가 2026년 한국 시장에서 투자한다면 어떤 종목을 고를까"를 정해진 산식으로 재현합니다 (레전드의 실제 매수를 따라가는 추종 트랙은 Max 라운지의 매수 가격 따라가기 화면에 따로 있습니다). 1단계로 <strong>정량 체크리스트</strong>(ROE 10년 평균 15% 이상 · 부채비율 85% 이하 + 이자보상배율 5배 이상의 2단 구조 · 영업이익률 변동성 낮음 · 잉여현금흐름 계속 플러스 · 이익의 꾸준한 성장)를 통과한 회사만 남기고, 여기에 <strong>밸류 트랩·지배구조 필터</strong>(최근 이익 방향이 꺾인 회사 · ROE 3년 연속 하락 · 최대주주 지분 50% 초과 · 일 거래대금 5억원 미만 제외)와 <strong>밸류에이션 문지기</strong>(3년 평균 FCF 수익률이 국고채 10년물 금리의 2배 이상 · 펀더멘털과 독립 판정이며 서로 상쇄하지 않음)를 더해 거른 뒤, 2단계로 <strong>오너 어닝스(순이익 + 감가상각비 − 유지보수 설비투자) 2단계 DCF</strong>로 적정주가를 계산해 <strong>안전마진 30% 이상</strong>인 종목을 후보로 뽑습니다. 다만 숫자만으로는 <strong>경제적 해자</strong>와 <strong>사업 지배구조</strong>를 판단할 수 없어, 정량 후보는 매주 그 두 가지에 대한 <strong>운영진 검토를 통과한 종목만</strong> 이 화면에 올라옵니다.</p>`,
+    `<p class="desc"><strong>자체 발굴 트랙</strong>입니다: "워렌 버핏과 찰리 멍거가 2026년 한국 시장에서 투자한다면 어떤 종목을 고를까"를 정해진 산식으로 재현합니다 (레전드들의 실제 매수 기록은 Max 라운지의 매수 가격 따라가기 화면에서 볼 수 있습니다). 1단계로 <strong>정량 체크리스트</strong>(ROE 10년 평균 15% 이상 · 부채비율 85% 이하 + 이자보상배율 5배 이상의 2단 구조 · 영업이익률 변동성 낮음 · 잉여현금흐름 계속 플러스 · 이익의 꾸준한 성장)를 통과한 회사만 남기고, 여기에 <strong>밸류 트랩·지배구조 필터</strong>(최근 이익 방향이 꺾인 회사 · ROE 3년 연속 하락 · 최대주주 지분 50% 초과 · 일 거래대금 5억원 미만 제외)와 <strong>밸류에이션 문지기</strong>(3년 평균 FCF 수익률이 국고채 10년물 금리의 2배 이상 · 펀더멘털과 독립 판정이며 서로 상쇄하지 않음)를 더해 거른 뒤, 2단계로 <strong>오너 어닝스(순이익 + 감가상각비 − 유지보수 설비투자) 2단계 DCF</strong>로 적정주가를 계산해 <strong>안전마진 30% 이상</strong>인 종목을 후보로 뽑습니다. 다만 숫자만으로는 <strong>경제적 해자</strong>와 <strong>사업 지배구조</strong>를 판단할 수 없어, 정량 후보는 매주 그 두 가지에 대한 <strong>운영진 검토를 통과한 종목만</strong> 이 화면에 올라옵니다.</p>`,
     `<div class="card" id="jk-latest"><div class="empty">이번 주 조커픽을 불러오는 중…</div></div>`,
     `<div class="card" id="jk-history" hidden></div>`,
     `<div class="card" id="jk-verdicts" hidden></div>`,
