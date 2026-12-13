@@ -317,6 +317,13 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 .fav-btn.on{color:#DA9E00;border-color:color-mix(in srgb,#DA9E00 50%,var(--line));background:color-mix(in srgb,#DA9E00 8%,var(--surface))}
 .fav-btn.sm{padding:2px 8px;font-size:14px}
 .my-news-item{display:block;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+/* 모픽 연구실 (관리자 전용, 2026-12-13) */
+.lab-sec{margin-top:10px;border-top:1px dashed var(--line-2)}
+.lab-sec>summary{list-style:none;cursor:pointer;padding:10px 0;font-weight:600;font-size:14px;color:var(--ink)}
+.lab-sec>summary::-webkit-details-marker{display:none}
+.lab-sec>summary::before{content:"▸ ";color:var(--ink-3)}
+.lab-sec[open]>summary::before{content:"▾ "}
+.lab-up{color:var(--up,#C8102E)}.lab-dn{color:var(--down,#1E5BD8)}
 /* My Page 받은 알림 · 데이터 업데이트 시각 (2026-12-11) */
 .my-alert{border-bottom:1px dashed var(--line-2)}
 .my-alert:last-child{border-bottom:0}
@@ -1488,7 +1495,7 @@ function applyAccount() {
   updateLoungeBtn();
   adminByProfile = !!p?.is_admin;
   const was = adminOn; adminOn = adminByHash || adminByProfile;
-  if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } }
+  if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } if (state.curTab === "my") renderMyPage(); }
   renderAuthUI();
   if (auth.user) { pushKeyCheck(); loadPriceAlerts(); } else { priceAlerts = null; refreshAlertsCard(); }
 }
@@ -5236,6 +5243,7 @@ function mySellCardHtml() {
 }
 function myExtraCardsHtml() {
   return mySellCardHtml() + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card admin-only" id="my-lab"${adminOn ? "" : " hidden"}><div class="card-head"><h3>모픽 연구실 <span class="tag">관리자</span></h3><span class="small faint" id="my-lab-when"></span></div><div id="my-lab-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>`;
 }
 async function myAlertsHtml() {
@@ -5251,6 +5259,31 @@ async function myAlertsHtml() {
       ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div></details>`
       : `<div class="my-alert"><div style="padding:10px 0">${t}</div></div>`;
   }).join("");
+}
+// ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
+// 비공개 저장소 mopick-lab 의 워크플로가 Supabase lab_results(관리자만 읽기)에 올린 연구 결과를 보여 준다.
+// 공식과 계산은 mopick-lab 에만 있고, 여기서는 결과 숫자만 그린다.
+async function labHtml() {
+  if (!sb || !auth.user) return { html: `<div class="empty">로그인이 필요합니다.</div>` };
+  const { data, error } = await sb.from("lab_results").select("id,data,updated_at").eq("id", "backtest-b").maybeSingle();
+  if (error) return { html: `<div class="empty">연구 결과를 불러오지 못했습니다.</div>` };
+  if (!data) return { html: `<div class="empty">아직 결과가 없습니다. mopick-lab 저장소의 backtest-b 워크플로가 처음 돌면 여기에 나옵니다.</div>` };
+  const d = data.data, pc = (v, sign = true) => (v == null ? "–" : `<span class="${v > 0 ? "lab-up" : v < 0 ? "lab-dn" : ""}">${fmt.pct(v, 1, sign)}</span>`);
+  const cov = d.coverage || {};
+  const runs = (d.runs || []).filter((r) => r.summary);
+  const sumTable = runs.length ? `<div class="tablewrap"><table><thead><tr><th>유지보수 설비투자</th><th>평균 기간</th><th>검증 연수</th><th>상위 10 연평균</th><th>모집단</th><th>코스피</th><th>코스피 초과</th></tr></thead><tbody>${runs.map((r) =>
+    `<tr><td class="txt">${escHtml(r.variantName)}</td><td>${r.window}년</td><td>${r.summary.years}년</td><td><strong>${pc(r.summary.cagr)}</strong></td><td>${pc(r.summary.univCagr)}</td><td>${pc(r.summary.kospiCagr)}</td><td>${r.summary.beatKospi}/${r.summary.years}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">검증 가능한 연도가 아직 없습니다.</div>`;
+  const yearDetails = runs.map((r) => `<details class="lab-sec"><summary>${escHtml(r.variantName)} · ${r.window}년 평균 · 연도별</summary>
+    <div class="tablewrap"><table><thead><tr><th>매수(4월)</th><th>상위 10</th><th>기대수익률 15%+ 전부</th><th>모집단</th><th>코스피</th><th>코스닥</th></tr></thead><tbody>${r.periods.map((p) =>
+      `<tr><td class="txt">${p.year}${p.open ? " (진행 중)" : ""}</td><td><strong>${pc(p.port)}</strong></td><td>${pc(p.b15)} <span class="faint">${p.b15n}개</span></td><td>${pc(p.univ)} <span class="faint">${p.n}개</span></td><td>${pc(p.kospi)}</td><td>${pc(p.kosdaq)}</td></tr>`).join("")}</tbody></table></div>
+    ${r.periods.map((p) => `<p class="small" style="margin:8px 0 2px"><strong>${p.year}년 4월 상위 10</strong></p><p class="small faint" style="margin:0">${p.holdings.map((h) => `${escHtml(h.n)} ${fmt.pct(h.b, 0, false)}→${h.r == null ? "–" : fmt.pct(h.r, 0)}${h.gone ? "(거래 중단)" : ""}`).join(" · ")}</p>`).join("")}</details>`).join("");
+  const nowSec = Object.entries(d.now || {}).map(([v, list]) => `<details class="lab-sec"${v === "v2" ? " open" : ""}><summary>지금 기준 상위 · ${escHtml(d.params?.variants?.[v] || v)}</summary>
+    <div class="tablewrap"><table><thead><tr><th>종목</th><th>기대수익률</th><th>오너 어닝스 수익률</th><th>재투자 성장</th><th>ROE 평균</th><th>시총</th></tr></thead><tbody>${list.slice(0, 10).map((x) =>
+      `<tr><td class="txt"><strong>${escHtml(x.n)}</strong> <span class="tk plain">${escHtml(x.t)}</span></td><td><strong>${fmt.pct(x.b, 1, false)}</strong></td><td>${fmt.pct(x.y, 1, false)}</td><td>${fmt.pct(x.g, 1, false)}</td><td>${fmt.pct(x.roe, 1, false)}</td><td>${fmt.n(x.mcap / 1e4, 1)}조</td></tr>`).join("")}</tbody></table></div></details>`).join("");
+  return { when: data.updated_at, html: `<p class="desc"><strong>기준 B · 모픽 기대수익률</strong> = 오너 어닝스 수익률 + 재투자 성장률. 매년 4월 상위 10종목을 1년 보유한 결과입니다 (한국 · 품질 하한 ROE ${fmt.n((d.params?.minRoe ?? 0.1) * 100, 0)}% · 시총 ${fmt.n(d.params?.minMcapEok ?? 500, 0)}억원 이상).</p>
+    ${d.complete ? "" : `<p class="small" style="color:#B07F00">재무 수집 중 ${cov.financials ?? 0}/${cov.universe ?? 0}개. 다 모일 때까지 매일 이어서 받으며, 그 전 결과는 일부 종목만 반영된 값입니다.</p>`}
+    ${sumTable}${yearDetails}${nowSec}
+    <p class="small faint" style="margin-top:10px">${(d.caveats || []).map(escHtml).join(" · ")}</p>` };
 }
 async function loadDataStatus() {
   const r = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
@@ -5268,6 +5301,11 @@ async function fillMyExtras(alive) {
   refreshPushCard().catch(() => {});
   if ($("#my-status-body")) $("#my-status-body").innerHTML = st ? dataStatusHtml(st) : `<div class="empty">데이터 상태 파일이 아직 없습니다. 다음 데이터 갱신부터 표시됩니다.</div>`;
   if (st && $("#my-status-when")) $("#my-status-when").textContent = `${fmt.ago(st.updated)} 확인`;
+  if (!adminOn || !$("#my-lab-body")) return;
+  const lab = await labHtml().catch(() => ({ html: `<div class="empty">연구 결과를 불러오지 못했습니다.</div>` }));
+  if (!alive()) return;
+  if ($("#my-lab-body")) $("#my-lab-body").innerHTML = lab.html;
+  if (lab.when && $("#my-lab-when")) $("#my-lab-when").textContent = `${fmt.ago(lab.when)} 갱신`;
 }
 async function renderMyPage() {
   const p = $("#panel-my");
