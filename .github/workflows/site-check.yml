@@ -1,0 +1,51 @@
+name: Mopick site check
+
+# 모픽 사이트 접속·인증서 점검 (2026-12-13, scripts/check-site.mjs).
+# 12/13 오전 크롬에서 mopickapp.com 이 '연결이 비공개로 설정되어 있지 않습니다'(인증서 오류)로 막혀서 만들었다.
+# 3시간마다 DNS 가 GitHub Pages 주소인지, IP 마다 인증서가 브라우저처럼 검증되는지, 만료가 14일 넘게 남았는지,
+# 첫 화면이 200 인지 확인하고, 문제가 있으면 관리자 계정의 알림 켠 기기로 푸시를 보내고 실패로 끝난다.
+# 이 파일이나 스크립트를 고친 브랜치에 푸시해도 한 번 돈다 (바로 결과 확인용).
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  push:
+    paths:
+      - "scripts/check-site.mjs"
+      - ".github/workflows/site-check.yml"
+  workflow_dispatch:
+    inputs:
+      force_alert:
+        description: "정상이어도 시험 알림 보내기"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install web-push
+        run: npm install --no-save --no-audit --no-fund web-push@4
+
+      - name: Check mopickapp.com
+        env:
+          VAPID_PUBLIC_KEY: "BBnYA41yeJeuE7v-oUUqzSCYlWno4B_rMg3Wq8b-XBgERq-vLmO47UHSmBCDKec7ziJTJjvhhuoal0se_OHut1c"
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          CHECK_FORCE_ALERT: ${{ inputs.force_alert }}
+        run: node scripts/check-site.mjs
