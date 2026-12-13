@@ -324,6 +324,16 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 .lab-sec>summary::before{content:"▸ ";color:var(--ink-3)}
 .lab-sec[open]>summary::before{content:"▾ "}
 .lab-up{color:var(--up,#C8102E)}.lab-dn{color:var(--down,#1E5BD8)}
+/* My Page 바로가기 타일 (2026-12-14): 누르면 그 카드로 스크롤 */
+.my-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.my-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+.my-tile:active{transform:scale(.97)}
+.my-tile .i{font-size:22px;line-height:1.2}
+.my-tile .t{font-size:13px;font-weight:700;line-height:1.3;word-break:keep-all}
+.my-tile .n{font-size:11.5px;color:var(--accent);line-height:1.3}
+#panel-my>.card{scroll-margin-top:12px}
+.my-top{position:fixed;right:16px;bottom:24px;z-index:40;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+@media (max-width:760px){.my-top{bottom:calc(76px + env(safe-area-inset-bottom))}}
 /* My Page 받은 알림 · 데이터 업데이트 시각 (2026-12-11) */
 .my-alert{border-bottom:1px dashed var(--line-2)}
 .my-alert:last-child{border-bottom:0}
@@ -5268,10 +5278,29 @@ function mySellCardHtml() {
       ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
       : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
 }
+// My Page 바로가기 타일 (2026-12-14): 카드가 많아 스크롤이 길어서, 맨 위 타일을 누르면 그 카드로 바로 내려간다.
+// 화면에 있는 카드만 타일로 만든다. 관리자 타일(연구실 · 데이터 시각)은 관리자에게만 보인다.
+function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
+  const pfN = myPf().holdings.length;
+  const sellLocked = !adminOn && planRank() < PLAN_RANK.pro;
+  const tiles = [
+    stocks ? { go: "my-stocks", i: "⭐", t: "관심 종목", n: `${stocks}종목` } : null,
+    gurus.length ? { go: `my-guru-${gurus[0]}`, i: "👤", t: "관심 레전드", n: `${gurus.length}명` } : null,
+    stocks || gurus.length ? { go: "my-news", i: "📰", t: "뉴스·공시", n: "하루 4회 갱신" } : null,
+    { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: pfN ? `${pfN}종목 기록` : "기록하기" },
+    { go: "my-sell-card", i: "🔔", t: "알림 설정", n: sellLocked ? "Pro" : "레전드 매도", id: "my-tile-push" },
+    { go: "my-alerts", i: "📬", t: "받은 알림", n: "확인 중", id: "my-tile-alerts" },
+    { go: "my-lab", i: "🧪", t: "모픽 연구실", n: "관리자", admin: true },
+    { go: "my-status", i: "🕒", t: "데이터 시각", n: "관리자", admin: true },
+  ].filter(Boolean);
+  return `<div class="card" id="my-tiles"><div class="my-tiles">${tiles.map((x) =>
+    `<button class="my-tile${x.admin ? " admin-only" : ""}" type="button" data-mygo="${x.go}"${x.admin && !adminOn ? " hidden" : ""}><span class="i" aria-hidden="true">${x.i}</span><span class="t">${x.t}</span><span class="n"${x.id ? ` id="${x.id}"` : ""}>${x.n}</span></button>`).join("")}</div></div>`;
+}
 function myExtraCardsHtml() {
   return mySellCardHtml() + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-lab"${adminOn ? "" : " hidden"}><div class="card-head"><h3>모픽 연구실 <span class="tag">관리자</span></h3><span class="small faint" id="my-lab-when"></span></div><div id="my-lab-body"><div class="empty">불러오는 중…</div></div></div>
-    <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>`;
+    <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>
+    <button class="my-top" id="my-top" type="button" data-mygo="my-tiles" hidden>↑ 바로가기</button>`;
 }
 async function myAlertsHtml() {
   if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
@@ -5337,6 +5366,8 @@ async function fillMyExtras(alive) {
   const [alertsHtml, st] = await Promise.all([myAlertsHtml().catch(() => `<div class="empty">알림 기록을 불러오지 못했습니다.</div>`), loadDataStatus().catch(() => null)]);
   if (!alive()) return;
   if ($("#my-alerts-body")) $("#my-alerts-body").innerHTML = alertsHtml;
+  const alN = $$("#my-alerts-body .my-alert").length, alT = $("#my-tile-alerts");
+  if (alT) alT.textContent = alN ? `${alN >= 30 ? "최근 30" : alN}건` : sb && auth.user ? "없음" : "로그인 필요";
   refreshPushCard().catch(() => {});
   if ($("#my-status-body")) $("#my-status-body").innerHTML = st ? dataStatusHtml(st) : `<div class="empty">데이터 상태 파일이 아직 없습니다. 다음 데이터 갱신부터 표시됩니다.</div>`;
   if (st && $("#my-status-when")) $("#my-status-when").textContent = `${fmt.ago(st.updated)} 확인`;
@@ -5355,7 +5386,7 @@ async function renderMyPage() {
   const head = `<div class="card"><div class="card-head"><h3>My Page</h3><span class="small faint">관심 종목 ${stocks.length} · 관심 레전드 ${gurus.length}</span></div>
     <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆</strong>를 누르면 관심 종목으로, 레전드 포트폴리오 탭이나 레전드 화면에서 <strong>☆</strong>를 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
   if (!stocks.length && !gurus.length) {
-    p.innerHTML = head + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
+    p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
       <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + myPfCardHtml() + myExtraCardsHtml();
     initCommaInputs(p);
     fillMyExtras(alive);
@@ -5363,10 +5394,11 @@ async function renderMyPage() {
   }
   p.innerHTML = [
     head,
+    myTilesHtml({ stocks: stocks.length, gurus: guruObjs.map((g) => g.id) }),
     `<div id="my-fresh" hidden></div>`,
-    stocks.length ? `<div class="card"><div class="card-head"><h3>관심 종목</h3><span class="small faint">레전드들의 최근 매수가와 비교</span></div><div id="my-stocks-body"><div class="empty">13F 와 주가 이력으로 추정 단가를 계산하는 중…</div></div></div>` : "",
+    stocks.length ? `<div class="card" id="my-stocks"><div class="card-head"><h3>관심 종목</h3><span class="small faint">레전드들의 최근 매수가와 비교</span></div><div id="my-stocks-body"><div class="empty">13F 와 주가 이력으로 추정 단가를 계산하는 중…</div></div></div>` : "",
     guruObjs.map((g) => `<div class="card" id="my-guru-${g.id}"><div class="card-head"><h3>${guruTitle(g)}</h3></div><div class="empty">13F 데이터를 불러오는 중…</div></div>`).join(""),
-    `<div class="card"><div class="card-head"><h3>뉴스 및 공시</h3><span class="small faint">하루 4회 갱신</span></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
+    `<div class="card" id="my-news"><div class="card-head"><h3>뉴스 및 공시</h3><span class="small faint">하루 4회 갱신</span></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
     myPfCardHtml(),
     myExtraCardsHtml(),
   ].join("");
@@ -5401,9 +5433,18 @@ async function renderMyPage() {
   if (!alive()) return;
   if ($("#my-news-body")) $("#my-news-body").innerHTML = newsHtml;
 }
-// 마이 페이지 안의 바로가기: 티커 → 종목 차트, data-mytab → 해당 탭
+// 바로가기 타일이 화면 위로 지나가면 '↑ 바로가기' 버튼을 띄운다 (패널 안에 있어 다른 탭에서는 같이 숨는다)
+window.addEventListener("scroll", () => {
+  const top = $("#my-top"), tiles = $("#my-tiles");
+  if (!top || !tiles || $("#panel-my").hidden) return;
+  const show = tiles.getBoundingClientRect().bottom < 0;
+  if (top.hidden === show) top.hidden = !show;
+}, { passive: true });
+// 마이 페이지 안의 바로가기: 티커 → 종목 차트, data-mytab → 해당 탭, data-mygo → 그 카드로 스크롤
 $("#panel-my").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-mytab]"); if (mt) return selectTab(mt.dataset.mytab);
+  const go = e.target.closest("[data-mygo]");
+  if (go) { const el = document.getElementById(go.dataset.mygo); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
   if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매도 알림" });
   if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
