@@ -2497,7 +2497,7 @@ function renderMaxHome() {
     <p class="desc">Max 구독은 모든 기능을, Pro 구독은 <strong>Max 전용 표시가 없는 기능</strong>을, Plus 구독은 <strong>Plus 구독 표시가 있는 기능</strong>을 사용할 수 있습니다.</p>
     <div class="max-grid" style="margin-top:12px">
       ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">매일 주요 종목 뉴스</span>${mfPlus}<span class="d">매일 한국시간 오전, 미국 주요 종목 뉴스를 2~3줄로 요약해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
-      <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">투자 레전드의 공통 매수 종목</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목을 한눈에 봅니다.</span><span class="go">열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">레전드 공통 매수 · 최근 공시</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목, 그리고 13F 보다 빠른 레전드들의 최근 공시(어느 회사 지분을 몇 % 들고 있는지)를 한눈에 봅니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 8인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 이번 분기에 산 종목과 꾸준히 사 모으는 종목의 매수 단가를 현재가와 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? ROE·부채비율·현금흐름 5가지 기준과 오너 어닝스 DCF로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
@@ -2784,22 +2784,61 @@ function ensureGuruEvents() {
   }));
   return guruEventsPromise;
 }
+// 공시의 발행사 법인명에서 뒤쪽 법인 접미사(INC, CORP 등)와 앞의 THE 를 떼어 짧게 보여준다
+const issuerShort = (s) => String(s || "").replace(/[,.]?\s*(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|PLC|LTD|LIMITED|S\.?P\.?A|N\.?V|HOLDINGS?)\.?$/i, "").replace(/^THE\s+/i, "").trim();
+// 13D/G 는 티커 없이 발행사 이름만 오는 경우가 대부분이라 라운지 표에서 종목이 '–' 로 비던 문제 (2026-12-14).
+// 법인 접미사를 뗀 이름이 모픽 종목 목록의 이름과 정확히 같을 때만 티커를 잇는다 (NOV 처럼 짧은 이름이 엉뚱한 종목에 붙지 않게).
+const issuerKey = (s) => issuerShort(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+function guruEventCompany(e) {
+  const idx = state.stockIndex?.items || [];
+  let sym = e.ticker ? String(e.ticker) : null;
+  let item = sym ? idx.find((x) => x.symbol === sym) : null;
+  if (!item && e.issuer) {
+    const k = issuerKey(e.issuer);
+    item = k ? idx.find((x) => issuerKey(x.name) === k) : null;
+    if (item) sym = item.symbol;
+  }
+  return { sym, inIdx: !!item, name: item?.name || issuerShort(e.issuer) || sym || "" };
+}
+// 공시 한 줄: 어느 회사 지분을 몇 % 들고 있는지, 또는 몇 주를 얼마에 사고팔았는지 (레전드 이름은 부르는 쪽에서 붙인다).
+// 라운지 '레전드 최근 공시 소식'과 My Page(관심 레전드 공시 · 새 소식 카드)가 같은 문장을 쓴다.
+function guruEventDescHtml(e) {
+  const c = guruEventCompany(e);
+  const co = c.inIdx
+    ? `<span class="tk" data-stock="${escHtml(c.sym)}">${escHtml(c.sym)}</span> <strong>${escHtml(c.name)}</strong>`
+    : c.name ? `<strong>${escHtml(c.name)}</strong>` : "";
+  const form = String(e.form || "").replace(/^SCHEDULE\s+/i, "");
+  const formTag = `<span class="faint">(${form === "4" ? "Form 4" : escHtml(form)})</span>`;
+  if (e.side === "stake") {
+    const isAmend = form.indexOf("/A") >= 0;
+    const activist = /^13D/i.test(form) ? " · 경영 참여 목적" : "";
+    // 수정 공시인데 지분이 5% 아래면 5% 공시 의무에서 빠질 만큼 줄인 것, 0% 면 전량 정리
+    const pct = e.percent;
+    const kind = !isAmend ? '<strong class="pos">신규 지분</strong>'
+      : pct != null && pct < 0.05 ? '<strong class="neg">전량 정리</strong>'
+      : pct != null && pct < 5 ? '<strong class="neg">5% 아래로 축소</strong>'
+      : "보유 지분 변동";
+    return `${co} 지분 ${pct != null ? `<strong>${fmt.n(pct, 1)}%</strong> ` : ""}보유 · ${kind}${activist} ${formTag}`;
+  }
+  return `${co} <strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} ${formTag}`;
+}
+function guruManualDescHtml(e) {
+  const t = e.ticker ? String(e.ticker) : null;
+  const inIdx = t && state.stockIndex?.items.some((x) => x.symbol === t);
+  return `${t ? (inIdx ? `<span class="tk" data-stock="${escHtml(t)}">${escHtml(t)}</span> ` : `<strong>${escHtml(t)}</strong> `) : ""}${escHtml(e.title || "")} <span class="faint">(뉴스)</span>`;
+}
 function guruEventsCardHtml(evs) {
+  // 표(날짜·레전드·종목·내용 4칸)는 폰에서 내용 칸이 접히고 13D/G 는 종목이 '–' 로 비어 읽기 어려웠다 (2026-12-14).
+  // My Page '관심 레전드 새 소식'과 같은 한 줄 목록으로: 날짜 | 레전드 · 종목 지분 n% 보유 · 공시 종류 · 공시 보기
   const gname = (file) => file === "berkshire.json" ? "버핏" : GURU_SHORT[GURUS.find((g) => g.file === file)?.id] || "";
-  // 표를 가볍게: 종목은 티커만, 거래일은 날짜 칸과 겹치니 생략, 출처 링크는 내용 끝에 붙인다
   const rows = [
-    ...evs.auto.map((e) => ({
-      date: e.to || e.from || e.filed, guru: gname(e.guru), ticker: e.ticker, url: e.url,
-      html: e.side === "stake"
-        ? `지분 ${e.percent != null ? `<strong>${fmt.n(e.percent, 1)}%</strong> ` : ""}공시 <span class="faint">(${escHtml(e.form)})</span>`
-        : `<strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} <span class="faint">(${escHtml(e.form)})</span>`,
-    })),
-    ...evs.manual.map((e) => ({ date: e.date, guru: escHtml(e.guru || ""), ticker: e.ticker ? escHtml(String(e.ticker)) : null, url: e.url, html: `${escHtml(e.title || "")} <span class="faint">(수기)</span>` })),
+    ...evs.auto.map((e) => ({ date: e.to || e.from || e.filed, guru: escHtml(gname(e.guru)), url: e.url, html: guruEventDescHtml(e), link: "공시 보기" })),
+    ...evs.manual.map((e) => ({ date: e.date, guru: escHtml(e.guru || ""), url: e.url, html: guruManualDescHtml(e), link: "기사 보기" })),
   ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15);
-  const inIdx = (t) => !!state.stockIndex?.items.some((x) => x.symbol === t);
-  return `<div class="card"><div class="card-head"><h3>13F 밖 최근 매수·매도 소식</h3><span class="small faint">SEC Form 4 · 13D/G 자동 수집 (매일 오전 6시 갱신) + 수기 등록</span></div>
-    ${rows.length ? `<div class="tablewrap"><table><thead><tr><th>날짜</th><th>레전드</th><th>종목</th><th>내용</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="txt">${String(r.date).slice(2, 10)}</td><td class="txt">${r.guru}</td><td class="txt">${r.ticker ? `<span class="tk ${inIdx(r.ticker) ? "" : "plain"}" ${inIdx(r.ticker) ? `data-stock="${r.ticker}"` : ""}>${r.ticker}</span>` : "–"}</td><td class="txt" style="white-space:normal;min-width:180px">${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">최근 수집된 공시가 없습니다. 13F 스냅샷 워크플로가 실행되면(매일 오전 6시) 자동으로 채워집니다.</div>`}
-    <p class="small faint" style="margin-top:8px">Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다 (버크셔의 레너 매수가 이렇게 공개됐습니다). 13D/G 는 5% 지분 공시입니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
+  const freshCut = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  return `<div class="card"><div class="card-head"><h3>레전드 최근 공시 소식</h3><span class="small faint">13F 밖 지분·매매 공시 · 매일 오전 6시 갱신</span></div>
+    ${rows.length ? rows.map((r) => `<div class="fresh-item"><span class="d">${String(r.date).slice(2, 10)}</span>${String(r.date).slice(0, 10) >= freshCut ? '<span class="fresh-badge">NEW</span>' : ""}<span style="min-width:0">${r.guru ? `<strong>${r.guru}</strong> · ` : ""}${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">${r.link}</a>` : ""}</span></div>`).join("") : `<div class="empty">최근 수집된 공시가 없습니다. 13F 스냅샷 워크플로가 실행되면(매일 오전 6시) 자동으로 채워집니다.</div>`}
+    <p class="small faint" style="margin-top:8px">지분 %는 그 회사 전체 주식 중 레전드가 가진 비율입니다. 13G·13D 는 한 회사 지분을 5% 넘게 가진 투자자가 내는 공시로, 처음 내면 <strong>신규 지분</strong>(5% 돌파), 수정 공시(/A)면 <strong>보유 지분 변동</strong>이고, 5% 아래로 줄이거나 다 팔면 그것도 수정 공시로 알립니다. 13D 는 경영 참여 목적일 때 냅니다. Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
 }
 async function renderMaxCommon() {
   const body = $("#max-body");
@@ -2883,8 +2922,8 @@ async function renderMaxCommon() {
     `<div class="card"><div class="card-head"><h3>이번 분기 공통 매수</h3><span class="small faint">최근 분기에 2명 이상이 주식수를 늘리거나 신규 편입</span></div>${commonBuys.length ? table(commonBuys) : '<div class="empty">이번 분기에 2명 이상이 함께 매수한 종목이 없습니다</div>'}
       <p class="small faint" style="margin-top:8px">지금 가격이 레전드 매수가보다 싼지 비싼지(★ 매수 적정 · 매수 고려 · 관망 판단)는 <span class="tag plan-pro">Pro 구독</span> 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p></div>`,
     recoCard,
-    `<div class="card"><div class="card-head"><h3>공통 보유</h3><span class="small faint">2명 이상이 보유 중 (공통 매수는 위 표에)</span></div>${commonHolds.length ? table(commonHolds) : '<div class="empty">겹치는 보유 종목이 없습니다</div>'}</div>`,
     guruEventsCardHtml(evs),
+    `<div class="card"><div class="card-head"><h3>공통 보유</h3><span class="small faint">2명 이상이 보유 중 (공통 매수는 위 표에)</span></div>${commonHolds.length ? table(commonHolds) : '<div class="empty">겹치는 보유 종목이 없습니다</div>'}</div>`,
     `<p class="small faint">13F 는 분기 말 보유분이 45일 뒤에 공개되는 자료라 실제 매매보다 늦습니다. 매수액은 분기 말 평가액에서 늘어난 주식수 비율로 나눈 추정치입니다. 투자 판단과 책임은 본인에게 있습니다.</p>`,
   ].join("");
 }
@@ -5213,9 +5252,7 @@ async function myNewsHtml(stocks, guruObjs) {
       const rows = [
         ...evs.auto.filter((e) => e.guru === file).map((e) => ({
           date: e.to || e.from || e.filed, url: e.url,
-          html: `${e.ticker ? `<strong>${escHtml(e.ticker)}</strong> ` : ""}${e.side === "stake"
-            ? `지분 ${e.percent != null ? fmt.n(e.percent, 1) + "% " : ""}공시 <span class="faint">(${escHtml(e.form)})</span>`
-            : `<strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} <span class="faint">(${escHtml(e.form)})</span>`}`,
+          html: guruEventDescHtml(e),
         })),
         ...evs.manual.filter((e) => String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name)).map((e) => ({ date: e.date, url: e.url, html: `${e.ticker ? `<strong>${escHtml(String(e.ticker))}</strong> ` : ""}${escHtml(e.title || "")}` })),
       ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
@@ -5233,8 +5270,6 @@ async function myNewsHtml(stocks, guruObjs) {
 // My Page 를 열어보면 '본 것'으로 기록되어 점은 사라지고, 카드는 7일 동안 유지된다.
 // 이벤트가 없는 평상시에는 아무것도 나타나지 않는다. ──
 const GURU_FRESH_DAYS = 7;
-// 공시의 발행사 법인명에서 뒤쪽 법인 접미사(INC, CORP 등)와 앞의 THE 를 떼어 짧게 보여준다
-const issuerShort = (s) => String(s || "").replace(/[,.]?\s*(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|PLC|LTD|LIMITED|S\.?P\.?A|N\.?V|HOLDINGS?)\.?$/i, "").replace(/^THE\s+/i, "").trim();
 function freshGuruEvents(evs, gurus) {
   const cutoff = new Date(Date.now() - GURU_FRESH_DAYS * 86400000).toISOString().slice(0, 10);
   const items = [];
@@ -5249,13 +5284,9 @@ function freshGuruEvents(evs, gurus) {
       // 13G/13D 첫 공시 = 신규 지분 (실질 매수), /A 수정 공시 = 보유 지분 변동.
       // 중복 제거 키에 발행사·지분율을 넣는다: 같은 날 같은 양식의 13G/A 여러 건(티커 없음)이
       // 전에는 한 건으로 합쳐져 나머지가 화면에서 사라졌다 (11/16 버크셔 4건 중 1건만 표시된 사례).
-      const company = e.ticker || issuerShort(e.issuer);
-      const isAmend = (e.form || "").indexOf("/A") >= 0;
       items.push({
         date, url: e.url, key: `a|${file}|${e.form}|${e.ticker || ""}|${e.issuer || ""}|${e.percent != null ? e.percent : ""}|${date}|${e.side}`,
-        html: `<strong>${short}</strong> · ${company ? `<strong>${escHtml(company)}</strong> ` : ""}${e.side === "stake"
-          ? `${isAmend ? "보유 지분 변동" : '<strong class="pos">신규 지분</strong>'} 공시${e.percent != null ? ` · 지분 ${fmt.n(e.percent, 1)}%` : ""}`
-          : `<strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""}`} <span class="faint">(${escHtml(e.form)})</span>`,
+        html: `<strong>${short}</strong> · ${guruEventDescHtml(e)}`,
       });
     }
     for (const e of evs.manual) {
