@@ -276,6 +276,13 @@ async function buildFiler(filer) {
 // ── 13F 사이의 매매 공시 (events.json) ──
 // Form 4: 지분 10% 이상 보유자는 매매 후 이틀 안에 날짜·주식수·단가까지 신고한다 (버크셔의 레너·OXY 매수가 이렇게 공개됐다).
 // Schedule 13D/G: 5% 지분을 넘길 때의 공시. 두 가지를 모아 앱의 공통 매수 화면에 "13F 밖 소식"으로 보여준다.
+// Form 4 securityTitle → "common"(보통주) 또는 "preferred"(우선주) 또는 "other"(워런트·채권 등)
+function securityKind(title) {
+  const t = String(title || "").toLowerCase();
+  if (/preferred|preference/.test(t)) return "preferred";
+  if (/warrant|note|debenture|bond|right|unit|option/.test(t)) return "other";
+  return "common";
+}
 async function readForm4(ev) {
   const folder = `${EDGAR_WWW}/Archives/edgar/data/${ev.cik}/${ev.accession.replace(/-/g, "")}`;
   const idx = await edgar(`${folder}/index.json`);
@@ -294,14 +301,19 @@ async function readForm4(ev) {
     const code = val("transactionAcquiredDisposedCode");
     if (code !== "A" && code !== "D") continue;
     const shares = Number(val("transactionShares")) || 0, price = Number(val("transactionPricePerShare")) || null, date = val("transactionDate");
-    const s = sides[code] || (sides[code] = { shares: 0, priceLow: null, priceHigh: null, from: null, to: null });
+    // 보통주가 아닌 증권(우선주 등)은 단가 단위가 달라 보통주 매수가와 섞으면 안 된다.
+    // 2026-06-04 퍼싱 스퀘어의 HHH 우선주 14만주(약 $10억, 주당 $7,142.86)가 보통주 매수가로 잡혀
+    // 애크먼 HHH 최근 매수가가 $7,142.86 로 보이던 사례. 증권 종류별로 따로 묶는다.
+    const security = securityKind(val("securityTitle"));
+    const key = `${code}|${security}`;
+    const s = sides[key] || (sides[key] = { code, security, shares: 0, priceLow: null, priceHigh: null, from: null, to: null });
     s.shares += shares;
     if (price > 0) { s.priceLow = s.priceLow == null ? price : Math.min(s.priceLow, price); s.priceHigh = s.priceHigh == null ? price : Math.max(s.priceHigh, price); }
     if (date) { if (!s.from || date < s.from) s.from = date; if (!s.to || date > s.to) s.to = date; }
   }
-  return Object.entries(sides).filter(([, s]) => s.shares > 0).map(([code, s]) => ({
+  return Object.values(sides).filter((s) => s.shares > 0).map((s) => ({
     form: ev.form, filed: ev.filed, url: folder, ticker: ticker || null, issuer: issuer || null,
-    side: code === "A" ? "buy" : "sell", shares: s.shares, priceLow: s.priceLow, priceHigh: s.priceHigh, from: s.from, to: s.to,
+    side: s.code === "A" ? "buy" : "sell", security: s.security, shares: s.shares, priceLow: s.priceLow, priceHigh: s.priceHigh, from: s.from, to: s.to,
   }));
 }
 async function readSched13(ev) {
@@ -336,7 +348,8 @@ async function collectEvents(results, prevEvents = []) {
     for (const ev of (r.rawEvents || []).slice(0, 12)) { // filer 당 최근 12건이면 충분
       const folder = `${EDGAR_WWW}/Archives/edgar/data/${ev.cik}/${ev.accession.replace(/-/g, "")}`;
       const cached = prevByKey.get(`${r.filer.file}|${folder}|${ev.form}`);
-      if (cached) { out.push(...cached); continue; }
+      // 증권 종류(security)를 기록하기 전에 저장된 Form 4 는 한 번 다시 읽는다
+      if (cached && !(/^4/.test(ev.form) && cached.some((e) => e.side !== "stake" && !e.security))) { out.push(...cached); continue; }
       try {
         if (/^4/.test(ev.form)) out.push(...(await readForm4(ev)).filter((e) => !isSelf(e)).map((e) => ({ guru: r.filer.file, ...e })));
         else { const s = await readSched13(ev); if (s && !isSelf(s)) out.push({ guru: r.filer.file, ...s }); }
