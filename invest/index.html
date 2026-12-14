@@ -195,6 +195,8 @@ td.txt{font-family:var(--font)}
 .tablewrap{overflow-x:auto}
 .follow-sub{margin:14px 0 8px;font-size:14.5px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .follow-sub .small{font-weight:400}
+details.follow-more{margin-top:6px}
+details.follow-more>summary{cursor:pointer;padding:8px 2px;font-size:13.5px;font-weight:600;color:var(--accent)}
 /* 옆으로 더 넘길 내용이 있으면(.more) 오른쪽 끝을 투명하게 깎아 "더 있다"는 단서를 준다 */
 .tablewrap.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 /* 한 번도 밀어본 적 없는 사용자에게만 보이는 안내 문구. 실제로 밀면 영구 해제된다 */
@@ -2618,16 +2620,19 @@ function avgBuyCost(stock, buys, events, lastPeriod) {
 // 주가 이력이 없는 종목(우리 종목 스냅샷 밖의 해외 상장 등)은 missing 으로 돌려준다
 //
 // 레전드 픽 따라가기는 레전드마다 두 표로 나눈다 (2026-12-14)
-//  1) 이번 분기 매수: 최근 분기에 새로 사거나 늘린 종목. 이번 분기 매수액이 포트폴리오의 0.5% 이상이거나
-//     $250M 이상인 것만, 매수액 큰 순서로 최대 5개. 퍼스트 이글(420종목)은 큰 것만 남고 그린라이트처럼 작은 펀드도 빠지지 않는다.
+//  1) 이번 분기 매수: 최근 분기에 새로 사거나 늘린 종목 중, 이번 분기 매수액 또는 보유액이 포트폴리오의 0.5% 이상이거나
+//     $250M 이상인 것. 퍼스트 이글(420종목)은 큰 것만 남고 그린라이트처럼 작은 펀드도 빠지지 않는다.
+//     보유액도 보는 이유: 비중이 큰 종목에 조금 더한 경우(바우포스트 WCC 비중 5.1%에 $20M 추가, 페이션트 META 비중 4.4%에
+//     $7M 추가)가 매수액만으로는 걸리고, 그 사이 판 적이 있으면 2) 에도 안 들어가 어디에도 안 보였다.
+//     매수액 큰 순서로 5개를 먼저 보여주고 나머지는 '더 보기' 로 접는다 (서드 포인트는 이번 분기 매수가 15개 남짓).
 //     팔았다가 다시 산 종목(서드 포인트 META 등)도 여기 '재매수' 로 보인다. 예전에는 연속 매수 조건에 걸려 아예 안 보였다.
 //  2) 꾸준히 모으는 종목: 연속 매수(2분기 이상) 또는 8분기 중 2회 이상 매수·매도 없음. 보유 비중 0.5% 이상이거나
 //     보유 평가액 $150M 이상(버크셔 막내 메이시스 $173M 가 걸리지 않는 값). 1) 에 이미 나온 종목은 빼서 겹치지 않게 한다.
 const FOLLOW_MIN_VALUE = 150e6;
 const FOLLOW_MIN_WEIGHT = 0.005;
 const RECENT_BUY_MIN_VALUE = 250e6;
-const RECENT_BUY_MIN_SHARE = 0.005; // 이번 분기 매수액 / 포트폴리오 총액
-const RECENT_BUY_MAX = 5;
+const RECENT_BUY_MIN_SHARE = 0.005; // 이번 분기 매수액(또는 보유액) / 포트폴리오 총액
+const RECENT_BUY_MAX = 5; // 처음에 보이는 개수. 나머지는 '더 보기'
 // 이번 분기 매수액 추정: 신규 편입은 평가액 전부, 증가는 늘어난 주식수만큼의 평가액
 const guruBuyVal = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
 async function guruFollowRows(g, f) {
@@ -2656,8 +2661,9 @@ async function guruFollowRows(g, f) {
   };
   const byGrade = (a, b) => b.grade - a.grade || (a.rel ?? 9) - (b.rel ?? 9) || b.h.weight - a.h.weight;
   // 1) 이번 분기 매수
-  const isRecentBuy = (h) => (h.change === "new" || h.change === "inc") && (guruBuyVal(h) >= RECENT_BUY_MIN_VALUE || guruBuyVal(h) >= L.totalValue * RECENT_BUY_MIN_SHARE);
-  const recentPicks = L.holdings.filter(isRecentBuy).sort((a, b) => guruBuyVal(b) - guruBuyVal(a)).slice(0, RECENT_BUY_MAX);
+  const big = (v) => v >= RECENT_BUY_MIN_VALUE || v >= L.totalValue * RECENT_BUY_MIN_SHARE;
+  const isRecentBuy = (h) => (h.change === "new" || h.change === "inc") && (big(guruBuyVal(h)) || big(h.value));
+  const recentPicks = L.holdings.filter(isRecentBuy).sort((a, b) => guruBuyVal(b) - guruBuyVal(a));
   const recentRows = [];
   for (const h of recentPicks) {
     const r = await rowOf(h);
@@ -2667,6 +2673,8 @@ async function guruFollowRows(g, f) {
     r.kind = h.change === "inc" ? "add" : h.since && h.since < L.period ? "rebuy" : "new";
     recentRows.push(r);
   }
+  // 처음 보이는 5개는 주가 이력이 있어 실제로 표에 오르는 종목 중 매수액 큰 순 (그린라이트 TEVA 처럼 빠지는 종목이 자리를 먹지 않게)
+  recentRows.forEach((r, i) => { r.more = i >= RECENT_BUY_MAX; });
   recentRows.sort(byGrade);
   // 2) 꾸준히 모으는 종목 (1 에 나온 종목은 제외)
   const shown = new Set(recentPicks);
@@ -2701,15 +2709,19 @@ function followPriceCells(r) {
 }
 function followSectionHtml(g, f, recentRows, rows, missing) {
   const L = f.latest;
-  const recentTable = recentRows.length ? `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>이번 분기 매수</th><th>비중</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${recentRows.map((r) => `<tr>
+  const recentTableHtml = (list) => `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>이번 분기 매수</th><th>비중</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${list.map((r) => `<tr>
       <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${FOLLOW_KIND[r.kind]} ${fmtB(r.buyVal)}${r.h.streak >= 2 ? ` <span class="faint small">${r.h.streak}분기 연속</span>` : ""}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${fmt.n(r.h.weight * 100, 1)}%</td>${followPriceCells(r)}
-    </tr>`).join("")}</tbody></table></div>` : `<div class="empty">이번 분기에 기준(포트폴리오 0.5% 또는 $250M 이상)을 넘게 매수한 종목이 없습니다</div>`;
+    </tr>`).join("")}</tbody></table></div>`;
+  const recentMain = recentRows.filter((r) => !r.more), recentMore = recentRows.filter((r) => r.more);
+  const recentTable = recentRows.length
+    ? recentTableHtml(recentMain) + (recentMore.length ? `<details class="follow-more"><summary>이번 분기 매수 ${recentMore.length}개 더 보기</summary>${recentTableHtml(recentMore)}</details>` : "")
+    : `<div class="empty">이번 분기에 기준(매수액이나 보유액이 포트폴리오 0.5% 또는 $250M 이상)을 넘는 매수가 없습니다</div>`;
   const table = rows.length ? `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>마지막 매수</th><th>매수 분기</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${rows.map((r) => `<tr>
       <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${r.recent.period}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${r.nBuys}회</td>${followPriceCells(r)}
     </tr>`).join("")}</tbody></table></div>` : `<div class="empty">${recentRows.length ? "위 표 말고는 " : "지금은 "}연속 매수 중이거나 꾸준히 모으는 종목이 없습니다</div>`;
   const note = missing.length ? `<p class="small faint" style="margin-top:8px">주가 이력이 없어 계산에서 제외: ${missing.join(", ")}</p>` : "";
   return `<div class="card-head"><h3>${guruTitle(g)}</h3><span class="small faint">${L.period} 분기 공시까지 반영</span></div>
-    <h4 class="follow-sub">이번 분기 매수 <span class="small faint">${L.period} 분기에 새로 사거나 늘린 종목 · 포트폴리오 0.5% 또는 $250M 이상 · 매수액 상위 ${RECENT_BUY_MAX}개</span></h4>${recentTable}
+    <h4 class="follow-sub">이번 분기 매수 <span class="small faint">${L.period} 분기에 새로 사거나 늘린 종목 · 매수액이나 보유액이 포트폴리오 0.5% 또는 $250M 이상 · 매수액 큰 순</span></h4>${recentTable}
     <h4 class="follow-sub">꾸준히 모으는 종목 <span class="small faint">2분기 이상 연속 매수, 또는 8분기 중 2회 이상 매수하고 판 적 없음</span></h4>${table}${note}`;
 }
 async function renderMaxPrices() {
