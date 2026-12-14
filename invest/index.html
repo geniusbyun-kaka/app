@@ -2560,6 +2560,9 @@ function guruBuys(f, h) {
 // Form 4 가 같은 회사의 두 클래스를 한 번에 신고하면 티커가 "LEN, LEN.B" 처럼 쉼표로 묶여 온다.
 // 정확 일치만 보면 이런 공시가 통째로 빠지므로(버크셔 9/21 레너 274만주 누락 사례),
 // 나열된 티커 중 하나라도 클래스 별칭(SHARE_CLASS_ALIAS)으로 같은 종목이면 매칭한다.
+// Form 4 의 우선주·워런트 등은 보통주와 단가 단위가 달라 매수가 계산에서 뺀다 (security 가 없으면 예전 데이터 = 보통주로 본다)
+const isCommonEv = (e) => !e.security || e.security === "common";
+const SECURITY_LABEL = { preferred: "우선주", other: "보통주 외 증권" };
 const evTickerMatch = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && myAlias(t.replace(/\./g, "-")) === myAlias(ticker));
 // 해당 클래스를 정확히 지목한 공시인지 (별칭 없이). GOOGL/GOOG 처럼 클래스별로 따로 공시가 있으면 그걸 우선한다
 const evTickerExact = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && t.replace(/\./g, "-") === ticker);
@@ -2568,8 +2571,8 @@ function pricedBuyEvents(evs, g, ticker) {
   const file = guruEventFile(g.id);
   const short = GURU_SHORT[g.id] || g.name;
   const all = [
-    ...(evs.auto || []).filter((e) => e.guru === file && e.side === "buy" && e.priceLow != null && evTickerMatch(e.ticker, ticker)),
-    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name))).map((e) => ({ ...e, manual: true })),
+    ...(evs.auto || []).filter((e) => e.guru === file && e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker)),
+    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name))).map((e) => ({ ...e, manual: true })),
   ];
   // 같은 회사의 다른 클래스(GOOGL/GOOG 등)가 각각 따로 공시됐으면 이 행의 클래스 것만 쓴다.
   // 그래야 두 행이 서로의 주식수까지 합산해 보여주지 않는다 (2026-11-17 알파벳 28.6M주 중복 사례).
@@ -2820,7 +2823,8 @@ function guruEventDescHtml(e) {
       : "보유 지분 변동";
     return `${co} 지분 ${pct != null ? `<strong>${fmt.n(pct, 1)}%</strong> ` : ""}보유 · ${kind}${activist} ${formTag}`;
   }
-  return `${co} <strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} ${formTag}`;
+  const secTag = isCommonEv(e) ? "" : ` ${SECURITY_LABEL[e.security] || escHtml(String(e.security))}`;
+  return `${co} <strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong>${secTag} ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} ${formTag}`;
 }
 function guruManualDescHtml(e) {
   const t = e.ticker ? String(e.ticker) : null;

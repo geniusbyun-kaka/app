@@ -102,13 +102,15 @@ function quarterBuyEst(stock, period) {
   for (let i = 0; i < stock.dates.length; i++) { const dt = stock.dates[i]; if (dt >= a && dt <= period) { const c = stock.close[i]; if (c < lo) lo = c; } }
   return isFinite(lo) ? lo * 1.05 : null;
 }
+// 우선주·워런트 등은 보통주 매수가와 섞지 않는다 (앱 invest/index.html 의 isCommonEv 와 동일)
+const isCommonEv = (e) => !e.security || e.security === "common";
 const evTickerMatch = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && alias(t.replace(/\./g, "-")) === alias(ticker));
 const evTickerExact = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && t.replace(/\./g, "-") === ticker);
 const pricedEvDate = (e) => String(e.to || e.from || e.filed || e.date || "").slice(0, 10);
 function pricedBuyEvents(evs, g, ticker) {
   const all = [
-    ...(evs.auto || []).filter((e) => e.guru === g.file && e.side === "buy" && e.priceLow != null && evTickerMatch(e.ticker, ticker)),
-    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(g.short) || String(e.guru || "").includes(g.name))),
+    ...(evs.auto || []).filter((e) => e.guru === g.file && e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker)),
+    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(g.short) || String(e.guru || "").includes(g.name))),
   ];
   // 클래스별 공시가 따로 있으면 그 클래스 것만 (앱 invest/index.html 과 동일 로직 — 알파벳 중복 합산 방지)
   const exact = all.filter((e) => evTickerExact(e.ticker, ticker));
@@ -291,7 +293,8 @@ async function legendSellEvents() {
       if (e.guru !== g.file || e.side !== "sell" || String(e.filed || "") < recent) continue;
       const t = firstTicker(e.ticker); if (!t) continue;
       const price = e.priceLow != null ? ` · 단가 $${Number(e.priceLow).toFixed(2)}${e.priceHigh > e.priceLow ? `~$${Number(e.priceHigh).toFixed(2)}` : ""}` : "";
-      out.push({ key: `f4|${e.url || e.filed}|${t}`, ticker: t, date: e.filed, line: `${g.short} ${fmtSh(e.shares)}주 매도${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
+      const sec = isCommonEv(e) ? "" : e.security === "preferred" ? "우선주 " : "보통주 외 증권 ";
+      out.push({ key: `f4|${e.url || e.filed}|${t}${isCommonEv(e) ? "" : `|${e.security}`}`, ticker: t, date: e.filed, line: `${g.short} ${sec}${fmtSh(e.shares)}주 매도${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
     }
     // 13D/G 수정 공시의 지분율 하락
     const stakes = evs.auto.filter((e) => e.guru === g.file && e.side === "stake" && e.percent != null);
