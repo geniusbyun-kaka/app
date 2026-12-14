@@ -241,13 +241,15 @@ async function priceAlertHits(alerts) {
   return { hits, resets };
 }
 
-// ── 관심 종목 레전드 매도 알림 (2026-12-12) ──
-// 회원이 My Page 에 관심 종목(☆)으로 등록한 종목을, 추적 중인 레전드가 팔았다는 소식이 나오면 그 회원의 기기로 알린다.
+// ── 관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수 추가) ──
+// 회원이 My Page 에 관심 종목(☆)으로 등록한 종목을, 추적 중인 레전드가 사거나 팔았다는 소식이 나오면 그 회원의 기기로 알린다.
 // 소식 네 가지:
-//   13F      새 분기 보고서(제출 14일 이내)에서 직전 분기보다 보유 주식이 5% 이상 줄었거나 전량 매도
-//   Form 4   매도 공시 (공시일 7일 이내)
-//   13D/G    수정 공시(/A)의 지분율이 같은 회사의 직전 공시보다 낮아졌거나, 직전 공시 없이 5% 미만으로 내려감 (공시일 7일 이내)
-//   뉴스     invest/guru-news.json 에 side: "sell" 로 등록한 매도 뉴스 (뉴스 날짜 7일 이내)
+//   13F      새 분기 보고서(제출 14일 이내)에서 직전 분기보다 보유 주식이 5% 이상 줄었거나 전량 매도 / 신규 편입 또는 5% 이상 늘림
+//   Form 4   매도·매수 공시 (공시일 7일 이내)
+//   13D/G    지분율이 같은 회사의 직전 공시(events.json prevPercent, 없으면 events.json 안의 앞 공시)보다 낮아졌거나,
+//            직전 공시 없이 수정 공시가 5% 미만 / 높아졌거나 처음 낸 13G·13D(5% 신규 취득) (공시일 7일 이내)
+//   뉴스     invest/guru-news.json 에 side: "sell" 또는 "buy" 로 등록한 뉴스 (뉴스 날짜 7일 이내)
+// Supabase push_log 의 kind 는 DB 제약을 바꾸지 않으려고 매수가 섞여도 'sell' 그대로 쓴다 (앱은 제목으로 매수·매도 아이콘을 고른다).
 // 이미 보낸 소식은 push_log.refs 에 남긴 키로 걸러 회원마다 한 번만 보낸다. push_log.refs 를 읽지 못하면
 // (Supabase 에 schema.sql 최신본을 아직 실행하지 않았으면) 매일 같은 소식을 다시 보내지 않도록 이 알림은 통째로 건너뛴다.
 // 문구는 공시 사실만 적는다 (매도 권유가 아님 · 유사투자자문 원칙).
@@ -271,7 +273,7 @@ function issuerTicker(issuer, qs) {
   }
   return null;
 }
-async function legendSellEvents() {
+async function legendTradeEvents() {
   const evs = await loadEvents();
   const out = [];
   const recent = daysAgoDay(SELL_RECENT_DAYS), recent13f = daysAgoDay(SELL_13F_DAYS);
@@ -284,37 +286,51 @@ async function legendSellEvents() {
       for (const p of prev.holdings) {
         if (!p.ticker) continue;
         const c = q.map.get(p.cusip);
-        if (!c) out.push({ key: `13f|${g.id}|${q.period}|${p.cusip}`, ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 전량 매도` });
-        else if (c.change === "dec" && c.shares / p.shares - 1 <= -SELL_13F_MIN_CUT) out.push({ key: `13f|${g.id}|${q.period}|${p.cusip}`, ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${((1 - c.shares / p.shares) * 100).toFixed(0)}% 줄임` });
+        if (!c) out.push({ key: `13f|${g.id}|${q.period}|${alias(p.ticker)}`, side: "sell", ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 전량 매도` });
+        else if (c.change === "dec" && c.shares / p.shares - 1 <= -SELL_13F_MIN_CUT) out.push({ key: `13f|${g.id}|${q.period}|${alias(p.ticker)}`, side: "sell", ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${((1 - c.shares / p.shares) * 100).toFixed(0)}% 줄임` });
+      }
+      for (const h of q.holdings) {
+        if (!h.ticker) continue;
+        const key = `13fb|${g.id}|${q.period}|${alias(h.ticker)}`; // 클래스 주식(LEN·LEN-B)은 한 줄로
+        if (h.change === "new") out.push({ key, side: "buy", ticker: alias(h.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 신규 매수` });
+        else if (h.change === "inc" && h.pct >= SELL_13F_MIN_CUT) out.push({ key, side: "buy", ticker: alias(h.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${(h.pct * 100).toFixed(0)}% 늘림` });
       }
     }
     // Form 4 매도
     for (const e of evs.auto) {
-      if (e.guru !== g.file || e.side !== "sell" || String(e.filed || "") < recent) continue;
+      if (e.guru !== g.file || (e.side !== "sell" && e.side !== "buy") || String(e.filed || "") < recent) continue;
       const t = firstTicker(e.ticker); if (!t) continue;
       const price = e.priceLow != null ? ` · 단가 $${Number(e.priceLow).toFixed(2)}${e.priceHigh > e.priceLow ? `~$${Number(e.priceHigh).toFixed(2)}` : ""}` : "";
       const sec = isCommonEv(e) ? "" : e.security === "preferred" ? "우선주 " : "보통주 외 증권 ";
-      out.push({ key: `f4|${e.url || e.filed}|${t}${isCommonEv(e) ? "" : `|${e.security}`}`, ticker: t, date: e.filed, line: `${g.short} ${sec}${fmtSh(e.shares)}주 매도${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
+      const buy = e.side === "buy";
+      // 매도 키는 2026-12-12 형식 그대로 (이미 보낸 소식을 다시 보내지 않도록), 매수는 f4b
+      out.push({ key: `${buy ? "f4b" : "f4"}|${e.url || e.filed}|${t}${isCommonEv(e) ? "" : `|${e.security}`}`, side: e.side, ticker: t, date: e.filed, line: `${g.short} ${sec}${fmtSh(e.shares)}주 ${buy ? "매수" : "매도"}${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
     }
-    // 13D/G 수정 공시의 지분율 하락
+    // 13D/G 지분율 변화: 낮아지면 매도, 높아지거나 처음 낸 13G·13D(5% 신규 취득)면 매수
     const stakes = evs.auto.filter((e) => e.guru === g.file && e.side === "stake" && e.percent != null);
     for (const e of stakes) {
-      if (!/\/A/.test(e.form || "") || String(e.filed || "") < recent) continue;
+      if (String(e.filed || "") < recent) continue;
+      const amend = /\/A/.test(e.form || "");
       const n = normName(e.issuer);
-      const before = stakes.filter((x) => x !== e && normName(x.issuer) === n && String(x.filed || "") < String(e.filed || "")).sort((a, b) => String(b.filed).localeCompare(String(a.filed)))[0];
-      let line = null;
-      if (before && Number(e.percent) < Number(before.percent)) line = `${g.short} 지분 ${before.percent}% → ${e.percent}% (${e.form.replace(/^SCHEDULE\s+/i, "")} 공시)`;
-      else if (!before && Number(e.percent) < 5) line = `${g.short} 지분 ${e.percent}%로 5% 미만 (${e.form.replace(/^SCHEDULE\s+/i, "")} 공시)`;
+      const inList = stakes.filter((x) => x !== e && normName(x.issuer) === n && String(x.filed || "") < String(e.filed || "")).sort((a, b) => String(b.filed).localeCompare(String(a.filed)))[0];
+      const beforePct = e.prevPercent != null ? Number(e.prevPercent) : inList ? Number(inList.percent) : null;
+      const form = e.form.replace(/^SCHEDULE\s+/i, "");
+      let line = null, side = null;
+      if (beforePct != null && Number(e.percent) < beforePct) { side = "sell"; line = `${g.short} 지분 ${beforePct}% → ${e.percent}% (${form} 공시)`; }
+      else if (beforePct != null && Number(e.percent) > beforePct) { side = "buy"; line = `${g.short} 지분 ${beforePct}% → ${e.percent}%로 늘림 (${form} 공시)`; }
+      else if (beforePct == null && amend && Number(e.percent) < 5) { side = "sell"; line = `${g.short} 지분 ${e.percent}%로 5% 미만 (${form} 공시)`; }
+      else if (beforePct == null && !amend) { side = "buy"; line = `${g.short} 지분 ${e.percent}% 신규 취득 (${form} 공시)`; }
       if (!line) continue;
       const t = firstTicker(e.ticker) || issuerTicker(e.issuer, qs); if (!t) continue;
-      out.push({ key: `13dg|${e.url || `${e.filed}|${n}`}`, ticker: t, date: e.filed, line });
+      out.push({ key: `${side === "buy" ? "13dgb" : "13dg"}|${e.url || `${e.filed}|${n}`}`, side, ticker: t, date: e.filed, line });
     }
     // 수기 등록 매도 뉴스
     for (const e of evs.manual) {
-      if (e.side !== "sell" || String(e.date || "") < recent) continue;
+      if ((e.side !== "sell" && e.side !== "buy") || String(e.date || "") < recent) continue;
       if (!(String(e.guru || "").includes(g.short) || String(e.guru || "").includes(g.name))) continue;
       const t = firstTicker(e.ticker); if (!t) continue;
-      out.push({ key: `news|${e.date}|${g.id}|${t}`, ticker: t, date: e.date, line: `${g.short} 매도 소식: ${String(e.title || "").slice(0, 80)} (${mmdd(e.date)})` });
+      const buy = e.side === "buy";
+      out.push({ key: `${buy ? "newsb" : "news"}|${e.date}|${g.id}|${t}`, side: e.side, ticker: t, date: e.date, line: `${g.short} ${buy ? "매수" : "매도"} 소식: ${String(e.title || "").slice(0, 80)} (${mmdd(e.date)})` });
     }
   }
   const seen = new Set();
@@ -333,10 +349,10 @@ async function alreadySentToday() {
   } catch { return false; }
 }
 
-const SELL_PLANS = new Set(["pro", "max"]); // 레전드 매도 알림을 받는 계정 등급
+const SELL_PLANS = new Set(["pro", "max"]); // 레전드 매수·매도 알림을 받는 계정 등급
 async function sendSellAlerts(subs, send, logRows, day) {
-  const events = await legendSellEvents();
-  console.log(`[sell] 최근 레전드 매도 소식 ${events.length}건`);
+  const events = await legendTradeEvents();
+  console.log(`[sell] 최근 레전드 매수·매도 소식 ${events.length}건`);
   if (!events.length) return;
   // 이미 보낸 소식 (회원별). refs 열이 없으면 여기서 실패해 통째로 건너뛴다
   const since = new Date(Date.now() - 45 * 86400e3).toISOString();
@@ -356,14 +372,15 @@ async function sendSellAlerts(subs, send, logRows, day) {
     const mine = events.filter((e) => favs.has(e.ticker) && !sent.get(p.id)?.has(e.key));
     if (!mine.length) continue;
     const shown = mine.slice(0, 5);
-    const title = `모픽 관심 종목 · 레전드 매도 소식 ${mine.length}건`;
+    const hasBuy = mine.some((e) => e.side === "buy"), hasSell = mine.some((e) => e.side !== "buy");
+    const title = `모픽 관심 종목 · 레전드 ${hasBuy && hasSell ? "매수·매도" : hasBuy ? "매수" : "매도"} 소식 ${mine.length}건`;
     const body = shown.map((e) => `${e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
-    const msg = { title, body, tag: "mopick-legend-sell", url: "./?go=my" };
+    const msg = { title, body, tag: "mopick-legend-trade", url: "./?go=my" };
     let ok = false;
     for (const s of subs.filter((x) => x.user_id === p.id)) ok = (await send(s, msg)) || ok;
     if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
   }
-  console.log(`[sell] ${users}명에게 레전드 매도 알림 발송 (${day})`);
+  console.log(`[sell] ${users}명에게 레전드 매수·매도 알림 발송 (${day})`);
 }
 
 async function main() {
@@ -392,8 +409,8 @@ async function main() {
   } else if (!TEST && !dup) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
 
   if (DRY) {
-    const sells = TEST ? [] : await legendSellEvents();
-    console.log(`[sell] 최근 레전드 매도 소식 ${sells.length}건${sells.length ? "\n" + sells.map((x) => `  ${x.ticker} · ${x.line}`).join("\n") : ""}`);
+    const sells = TEST ? [] : await legendTradeEvents();
+    console.log(`[sell] 최근 레전드 매수·매도 소식 ${sells.length}건${sells.length ? "\n" + sells.map((x) => `  ${x.ticker} · ${x.line}`).join("\n") : ""}`);
     console.log("[push] DRY_RUN → 발송 생략 (매입 가격 알림·매도 알림 대상 회원은 Supabase 목록이 있어야 계산)"); return;
   }
   for (const k of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE"]) {
@@ -464,9 +481,9 @@ async function main() {
       try { await supabase(`price_alerts?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: false }) }); } catch {}
     }
   }
-  // 3) 관심 종목 레전드 매도 알림 (회원별, 그 회원의 기기로만)
+  // 3) 관심 종목 레전드 매수·매도 알림 (회원별, 그 회원의 기기로만)
   try { await sendSellAlerts(subs, send, logRows, day); }
-  catch (err) { console.warn(`[sell] 레전드 매도 알림 건너뜀: ${err.message}`); }
+  catch (err) { console.warn(`[sell] 레전드 매수·매도 알림 건너뜀: ${err.message}`); }
 
   if (logRows.length) {
     // 한 번에 넣는 줄들은 열 이름이 모두 같아야 해서, 매도 알림 줄(refs)이 섞이면 다른 줄에도 refs: null 을 채운다
