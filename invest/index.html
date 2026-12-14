@@ -193,6 +193,10 @@ th:first-child,td:first-child{text-align:left}
 td{font-family:var(--mono);font-variant-numeric:tabular-nums}
 td.txt{font-family:var(--font)}
 .tablewrap{overflow-x:auto}
+.follow-sub{margin:14px 0 8px;font-size:14.5px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.follow-sub .small{font-weight:400}
+details.follow-more{margin-top:6px}
+details.follow-more>summary{cursor:pointer;padding:8px 2px;font-size:13.5px;font-weight:600;color:var(--accent)}
 /* 옆으로 더 넘길 내용이 있으면(.more) 오른쪽 끝을 투명하게 깎아 "더 있다"는 단서를 준다 */
 .tablewrap.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 /* 한 번도 밀어본 적 없는 사용자에게만 보이는 안내 문구. 실제로 밀면 영구 해제된다 */
@@ -2495,7 +2499,7 @@ function renderMaxHome() {
       ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">매일 주요 종목 뉴스</span>${mfPlus}<span class="d">매일 한국시간 오전, 미국 주요 종목 뉴스를 2~3줄로 요약해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
       <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">투자 레전드의 공통 매수 종목</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목을 한눈에 봅니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 8인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
-      <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 연속으로 사 모으는 종목의 분기말 단가와 현재가를 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 이번 분기에 산 종목과 꾸준히 사 모으는 종목의 매수 단가를 현재가와 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? ROE·부채비율·현금흐름 5가지 기준과 오너 어닝스 DCF로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="divi"><span class="t">배당 대시보드</span>${mfPro}<span class="d">보유 배당주의 다음 12개월 예상 배당과 월별 일정, 종목별 기여도, 그리고 배당이 끊길 걱정이 없는지 보는 배당 퀄리티 점수(0~6)를 한눈에 봅니다.</span><span class="go" data-mf-go>열기 →</span></button>
@@ -2539,7 +2543,9 @@ function guruBuys(f, h) {
   const buys = []; let prevShares = null;
   for (const q of f.quarters) {
     const x = q.map.get(h.cusip);
-    if (!x) { prevShares = null; continue; }
+    // 전량 매도한 분기가 있으면 그 전 매수분은 지금 보유분의 단가가 아니다. 다시 편입한 뒤부터 센다
+    // (서드 포인트 META 처럼 팔았다가 재매수한 종목의 평균단가가 옛 매수가와 섞이던 문제 · 2026-12-14)
+    if (!x) { prevShares = null; buys.length = 0; continue; }
     if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
     else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
@@ -2612,40 +2618,78 @@ function avgBuyCost(stock, buys, events, lastPeriod) {
 // 대가별 정밀 계산: 매수 분기마다 추정 단가(분기 최저가 +5%) × 늘린 주식수 → 추정 평균단가와 최근 매수가.
 // 최근 매수가는 위 공용 로직으로 Form 4·수기 뉴스 실단가가 있으면 그것으로 대체된다.
 // 주가 이력이 없는 종목(우리 종목 스냅샷 밖의 해외 상장 등)은 missing 으로 돌려준다
-// 레전드 픽 따라가기: 분기말 보유 평가액이 이보다 작은 꼬마 포지션은 추천에서 뺀다.
-// 기준은 버크셔 목록의 막내인 메이시스(2026-06-30 기준 $173M)가 걸리지 않는 $150M.
-// 퍼스트 이글처럼 수백 종목을 들고 있는 기관의 0.1% 미만 잔챙이 포지션이 표를 덮는 것을 막는다.
+//
+// 레전드 픽 따라가기는 레전드마다 두 표로 나눈다 (2026-12-14)
+//  1) 이번 분기 매수: 최근 분기에 새로 사거나 늘린 종목 중, 이번 분기 매수액 또는 보유액이 포트폴리오의 0.5% 이상이거나
+//     $250M 이상인 것. 퍼스트 이글(420종목)은 큰 것만 남고 그린라이트처럼 작은 펀드도 빠지지 않는다.
+//     보유액도 보는 이유: 비중이 큰 종목에 조금 더한 경우(바우포스트 WCC 비중 5.1%에 $20M 추가, 페이션트 META 비중 4.4%에
+//     $7M 추가)가 매수액만으로는 걸리고, 그 사이 판 적이 있으면 2) 에도 안 들어가 어디에도 안 보였다.
+//     매수액 큰 순서로 5개를 먼저 보여주고 나머지는 '더 보기' 로 접는다 (서드 포인트는 이번 분기 매수가 15개 남짓).
+//     팔았다가 다시 산 종목(서드 포인트 META 등)도 여기 '재매수' 로 보인다. 예전에는 연속 매수 조건에 걸려 아예 안 보였다.
+//  2) 꾸준히 모으는 종목: 연속 매수(2분기 이상) 또는 8분기 중 2회 이상 매수·매도 없음. 보유 비중 0.5% 이상이거나
+//     보유 평가액 $150M 이상(버크셔 막내 메이시스 $173M 가 걸리지 않는 값). 1) 에 이미 나온 종목은 빼서 겹치지 않게 한다.
 const FOLLOW_MIN_VALUE = 150e6;
+const FOLLOW_MIN_WEIGHT = 0.005;
+const RECENT_BUY_MIN_VALUE = 250e6;
+const RECENT_BUY_MIN_SHARE = 0.005; // 이번 분기 매수액(또는 보유액) / 포트폴리오 총액
+const RECENT_BUY_MAX = 5; // 처음에 보이는 개수. 나머지는 '더 보기'
+// 이번 분기 매수액 추정: 신규 편입은 평가액 전부, 증가는 늘어난 주식수만큼의 평가액
+const guruBuyVal = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
 async function guruFollowRows(g, f) {
   const idx = state.stockIndex?.items || [];
   const idxPrice = (t) => idx.find((x) => x.symbol === t)?.price ?? null;
   const evs = await ensureGuruEvents().catch(() => ({ auto: [], manual: [] }));
-  const rows = [], missing = [];
-  for (const h of f.latest.holdings) {
-    // 추천 대상은 투자 대가 탭과 같은 기준만: 최근 분기까지 연속 매수 중(2분기 이상)이거나,
-    // 꾸준히 모으는 종목(최근 8분기 중 2회 이상 매수, 그 사이 매도 없음). 그 외(OXY·NVR 처럼
-    // 한참 전에 사고 만 종목)는 따라 살 대상이 아니므로 표에서 뺀다.
-    if (!(h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))) continue;
-    if (h.value < FOLLOW_MIN_VALUE) continue; // 보유 평가액이 기준점 미만이면 연속 매수라도 뺀다
+  const missing = [];
+  const L = f.latest;
+  const rowOf = async (h) => {
     const buys = h.cusip ? guruBuys(f, h) : [];
-    if (!buys.length) continue; // 데이터 범위 안에서 매수한 적이 없으면 따라갈 단가도 없다
-    if (!h.ticker) { missing.push(h.name); continue; }
-    let stock; try { stock = await loadStock(h.ticker); } catch { missing.push(h.ticker); continue; }
+    if (!buys.length) return null; // 데이터 범위 안에서 매수한 적이 없으면 따라갈 단가도 없다
+    if (!h.ticker) { missing.push(h.name); return null; }
+    let stock; try { stock = await loadStock(h.ticker); } catch { missing.push(h.ticker); return null; }
     let recent = null;
     for (const b of buys) { const mid = quarterBuyEst(stock, b.period); if (mid != null) recent = { period: b.period, mid }; }
-    if (!recent) { missing.push(h.ticker); continue; }
+    if (!recent) { missing.push(h.ticker); return null; }
     const pev = pricedBuyEvents(evs, g, h.ticker);
-    const avg = avgBuyCost(stock, buys, pev, f.latest.period); // 공용 평균단가 (My Page 와 동일)
+    const avg = avgBuyCost(stock, buys, pev, L.period); // 공용 평균단가 (My Page 와 동일)
     recent = applyPricedEvents(recent, pev); // 실단가 공시·뉴스 우선 (My Page 와 동일)
     const cur = idxPrice(h.ticker) ?? stock.quote?.price ?? null;
     const rel = cur != null ? cur / recent.mid - 1 : null;
     // 판단: 최근 매수가 아래면 매수 적정, +10% 이내면 매수 고려, 그 위는 관망
     // ('추천' 어휘는 유료 서비스의 투자판단 조언으로 읽힐 소지가 있어 쓰지 않는다 · 2026-11-05)
     const grade = rel == null ? -1 : rel <= 0 ? 2 : rel <= 0.1 ? 1 : 0;
-    rows.push({ h, nBuys: buys.length, avg, recent, cur, rel, grade });
+    return { h, nBuys: buys.length, avg, recent, cur, rel, grade };
+  };
+  const byGrade = (a, b) => b.grade - a.grade || (a.rel ?? 9) - (b.rel ?? 9) || b.h.weight - a.h.weight;
+  // 1) 이번 분기 매수
+  const big = (v) => v >= RECENT_BUY_MIN_VALUE || v >= L.totalValue * RECENT_BUY_MIN_SHARE;
+  const isRecentBuy = (h) => (h.change === "new" || h.change === "inc") && (big(guruBuyVal(h)) || big(h.value));
+  const recentPicks = L.holdings.filter(isRecentBuy).sort((a, b) => guruBuyVal(b) - guruBuyVal(a));
+  const recentRows = [];
+  for (const h of recentPicks) {
+    const r = await rowOf(h);
+    if (!r) continue;
+    r.buyVal = guruBuyVal(h);
+    // 재매수: 데이터 범위 안에서 예전에 들고 있다가 전량 매도한 뒤 이번 분기에 다시 편입
+    r.kind = h.change === "inc" ? "add" : h.since && h.since < L.period ? "rebuy" : "new";
+    recentRows.push(r);
   }
-  rows.sort((a, b) => b.grade - a.grade || (a.rel ?? 9) - (b.rel ?? 9) || b.h.weight - a.h.weight);
-  return { rows, missing };
+  // 처음 보이는 5개는 주가 이력이 있어 실제로 표에 오르는 종목 중 매수액 큰 순 (그린라이트 TEVA 처럼 빠지는 종목이 자리를 먹지 않게)
+  recentRows.forEach((r, i) => { r.more = i >= RECENT_BUY_MAX; });
+  recentRows.sort(byGrade);
+  // 2) 꾸준히 모으는 종목 (1 에 나온 종목은 제외)
+  const shown = new Set(recentPicks);
+  const rows = [];
+  for (const h of L.holdings) {
+    if (shown.has(h)) continue;
+    // 투자 대가 탭과 같은 기준: 최근 분기까지 연속 매수 중(2분기 이상)이거나, 꾸준히 모으는 종목(최근 8분기 중
+    // 2회 이상 매수, 그 사이 매도 없음). OXY·NVR 처럼 한참 전에 사고 만 종목은 따라 살 대상이 아니다.
+    if (!(h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))) continue;
+    if (h.value < FOLLOW_MIN_VALUE && h.weight < FOLLOW_MIN_WEIGHT) continue; // 금액도 비중도 기준점 미만인 꼬마 포지션
+    const r = await rowOf(h);
+    if (r) rows.push(r);
+  }
+  rows.sort(byGrade);
+  return { recentRows, rows, missing: [...new Set(missing)] };
 }
 // 판단 칸은 태그만 짧게: 근거(최근 매수가 대비 몇 %)는 바로 옆 칸에 이미 있어 긴 설명을 붙이면 표가 옆으로 넘친다
 function followGradeHtml(r) {
@@ -2659,12 +2703,26 @@ function followTagHtml(grade) {
   if (grade === 0) return '<span class="tag">관망</span>';
   return "";
 }
-function followSectionHtml(g, f, rows, missing) {
+const FOLLOW_KIND = { new: '<span class="tag new">신규</span>', rebuy: '<span class="tag new">재매수</span>', add: '<span class="tag inc">추가</span>' };
+function followPriceCells(r) {
+  return `<td>$${fmt.n(r.avg)}</td><td>$${fmt.n(r.recent.mid)}${r.recent.evLabel && r.recent.shares ? ` <span class="faint small">${fmtSh(r.recent.shares)}주</span>` : ""}</td><td>${r.cur != null ? "$" + fmt.n(r.cur) : "–"}</td><td class="${r.rel == null ? "" : r.rel <= 0 ? "pos" : "neg"}">${r.rel == null ? "–" : fmt.pct(r.rel)}</td>`;
+}
+function followSectionHtml(g, f, recentRows, rows, missing) {
+  const L = f.latest;
+  const recentTableHtml = (list) => `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>이번 분기 매수</th><th>비중</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${list.map((r) => `<tr>
+      <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${FOLLOW_KIND[r.kind]} ${fmtB(r.buyVal)}${r.h.streak >= 2 ? ` <span class="faint small">${r.h.streak}분기 연속</span>` : ""}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${fmt.n(r.h.weight * 100, 1)}%</td>${followPriceCells(r)}
+    </tr>`).join("")}</tbody></table></div>`;
+  const recentMain = recentRows.filter((r) => !r.more), recentMore = recentRows.filter((r) => r.more);
+  const recentTable = recentRows.length
+    ? recentTableHtml(recentMain) + (recentMore.length ? `<details class="follow-more"><summary>이번 분기 매수 ${recentMore.length}개 더 보기</summary>${recentTableHtml(recentMore)}</details>` : "")
+    : `<div class="empty">이번 분기에 기준(매수액이나 보유액이 포트폴리오 0.5% 또는 $250M 이상)을 넘는 매수가 없습니다</div>`;
   const table = rows.length ? `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>마지막 매수</th><th>매수 분기</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${rows.map((r) => `<tr>
-      <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${r.recent.period}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${r.nBuys}회</td><td>$${fmt.n(r.avg)}</td><td>$${fmt.n(r.recent.mid)}${r.recent.evLabel && r.recent.shares ? ` <span class="faint small">${fmtSh(r.recent.shares)}주</span>` : ""}</td><td>${r.cur != null ? "$" + fmt.n(r.cur) : "–"}</td><td class="${r.rel == null ? "" : r.rel <= 0 ? "pos" : "neg"}">${r.rel == null ? "–" : fmt.pct(r.rel)}</td>
-    </tr>`).join("")}</tbody></table></div>` : `<div class="empty">지금은 연속 매수 중이거나 꾸준히 모으는 종목이 없습니다</div>`;
+      <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${r.recent.period}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${r.nBuys}회</td>${followPriceCells(r)}
+    </tr>`).join("")}</tbody></table></div>` : `<div class="empty">${recentRows.length ? "위 표 말고는 " : "지금은 "}연속 매수 중이거나 꾸준히 모으는 종목이 없습니다</div>`;
   const note = missing.length ? `<p class="small faint" style="margin-top:8px">주가 이력이 없어 계산에서 제외: ${missing.join(", ")}</p>` : "";
-  return `<div class="card-head"><h3>${guruTitle(g)}</h3><span class="small faint">${f.latest.period} 분기 공시까지 반영</span></div>${table}${note}`;
+  return `<div class="card-head"><h3>${guruTitle(g)}</h3><span class="small faint">${L.period} 분기 공시까지 반영</span></div>
+    <h4 class="follow-sub">이번 분기 매수 <span class="small faint">${L.period} 분기에 새로 사거나 늘린 종목 · 매수액이나 보유액이 포트폴리오 0.5% 또는 $250M 이상 · 매수액 큰 순</span></h4>${recentTable}
+    <h4 class="follow-sub">꾸준히 모으는 종목 <span class="small faint">2분기 이상 연속 매수, 또는 8분기 중 2회 이상 매수하고 판 적 없음</span></h4>${table}${note}`;
 }
 async function renderMaxPrices() {
   const body = $("#max-body");
@@ -2687,9 +2745,9 @@ async function renderMaxPrices() {
     if (!card()) return;
     try {
       const f = await ensureGuruFilings(g);
-      const { rows, missing } = await guruFollowRows(g, f);
+      const { recentRows, rows, missing } = await guruFollowRows(g, f);
       if (!card()) return;
-      card().innerHTML = followSectionHtml(g, f, rows, missing);
+      card().innerHTML = followSectionHtml(g, f, recentRows, rows, missing);
       maxFocusScroll();
     } catch {
       if (!card()) return;
@@ -2754,8 +2812,7 @@ async function renderMaxCommon() {
   ]);
   if ($("#max-page").hidden || body.dataset.screen !== "common") return;
   const isBuy = (c) => c === "inc" || c === "new";
-  // 이번 분기 매수액 추정: 신규 편입은 평가액 전부, 증가는 늘어난 주식수만큼의 평가액
-  const buyValOf = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
+  const buyValOf = guruBuyVal; // 이번 분기 매수액 추정 (레전드 픽 따라가기와 같은 함수)
   const byKey = new Map();
   for (const { g, f } of loaded.filter(Boolean)) {
     for (const h of f.latest.holdings) {
@@ -4835,7 +4892,12 @@ function analyzeFilings(f) {
       if (!prev) { h.change = "first"; h.pct = null; continue; }
       if (!p) { h.change = "new"; h.pct = null; continue; }
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
-      if ((r >= 1.9 || r <= 0.55) && vr != null && Math.abs(vr / r - 1) > 0.35) { h.change = "split"; h.pct = null; h.splitRatio = r; continue; }
+      // 분할 판정: 주식수가 크게 바뀌었는데 1주당 평가액도 그만큼 반대로 움직였으면 액면분할·병합으로 본다.
+      // 주식수가 줄어든 경우(병합)는 평가액이 거의 그대로일 때만 병합으로 본다. 대형주 병합은 드물고, 절반을 판 뒤
+      // 주가가 오른 경우가 훨씬 흔하다 (퍼스트 이글 WDAY 1,765만→882만 주 매도가 병합으로 읽혀
+      // '판 적 없이 꾸준히 모으는 종목'에 오르던 문제 · 2026-12-14)
+      const splitLike = vr != null && Math.abs(vr / r - 1) > 0.35 && (r >= 1.9 || (r <= 0.55 && Math.abs(vr - 1) < 0.15));
+      if (splitLike) { h.change = "split"; h.pct = null; h.splitRatio = r; continue; }
       h.pct = r - 1;
       h.change = h.pct > 0.005 ? "inc" : h.pct < -0.005 ? "dec" : "same";
     }

@@ -4,7 +4,9 @@
 // Supabase push_subscriptions 에 등록된 모든 기기로 웹 푸시를 보낸다.
 //
 // 판정 로직은 앱(invest/index.html)의 공용 로직을 그대로 포팅했다:
-//   추종 대상 = 연속 매수 2분기 이상 또는 8분기 중 2회 이상 매수(그 사이 매도 없음), 평가액 $150M 이상
+//   추종 대상 (2026-12-14 부터 앱과 같이 두 갈래)
+//     이번 분기 매수 = 최근 분기 신규·추가 매수 중 매수액이나 보유액이 포트폴리오 0.5% 이상 또는 $250M 이상
+//     꾸준히 모으는 종목 = 연속 매수 2분기 이상 또는 8분기 중 2회 이상 매수(그 사이 매도 없음), 보유 비중 0.5% 이상 또는 평가액 $150M 이상
 //   최근 매수가 = 마지막 매수 분기 종가 최저가 +5%, Form 4·수기 뉴스 실단가가 있으면 그 가중평균
 //   매수 적정 = 현재가(종가)가 최근 매수가 이하 · 매수 고려 = 최근 매수가 대비 +10% 이내
 // 로직을 앱에서 바꾸면 여기도 같이 바꿀 것 (docs/mopick-logic.md §2 참조).
@@ -36,6 +38,10 @@ const GURUS = [
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" };
 const alias = (t) => SHARE_CLASS_ALIAS[t] || t;
 const FOLLOW_MIN_VALUE = 150e6;
+const FOLLOW_MIN_WEIGHT = 0.005;
+const RECENT_BUY_MIN_VALUE = 250e6;
+const RECENT_BUY_MIN_SHARE = 0.005;
+const guruBuyVal = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
 
 async function getJson(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
@@ -53,8 +59,10 @@ function analyzeFilings(f) {
       if (!prev) { h.change = "first"; continue; }
       if (!p) { h.change = "new"; continue; }
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
-      if ((r >= 1.9 || r <= 0.55) && vr != null && Math.abs(vr / r - 1) > 0.35) { h.change = "split"; h.splitRatio = r; continue; }
+      // 주식수가 줄어든 병합은 평가액이 거의 그대로일 때만 (앱과 동일 · 절반 매도가 병합으로 읽히던 문제 2026-12-14)
+      if (vr != null && Math.abs(vr / r - 1) > 0.35 && (r >= 1.9 || (r <= 0.55 && Math.abs(vr - 1) < 0.15))) { h.change = "split"; h.splitRatio = r; continue; }
       const pct = r - 1;
+      h.pct = pct;
       h.change = pct > 0.005 ? "inc" : pct < -0.005 ? "dec" : "same";
     }
   });
@@ -74,7 +82,7 @@ function guruBuys(qs, h) {
   const buys = []; let prevShares = null;
   for (const q of qs) {
     const x = q.map.get(h.cusip);
-    if (!x) { prevShares = null; continue; }
+    if (!x) { prevShares = null; buys.length = 0; continue; } // 전량 매도 전 매수분은 지금 보유분의 단가가 아니다 (앱과 동일)
     if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
     else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
@@ -175,9 +183,13 @@ async function strongPicks() {
     let f;
     try { f = analyzeFilings(structuredClone(await loadFilings(g.file))); } catch (err) { console.warn(`[push] ${g.file} 실패: ${err.message}`); continue; }
     const totalValue = f.latest.totalValue || f.latest.holdings.reduce((s, h) => s + h.value, 0);
-    for (const h of f.latest.holdings) {
-      if (!(h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))) continue;
-      if (h.value < FOLLOW_MIN_VALUE) continue;
+    // 앱 '레전드 픽 매수 가격 따라가기' 의 두 표(이번 분기 매수 + 꾸준히 모으는 종목)와 같은 대상
+    const big = (v) => v >= RECENT_BUY_MIN_VALUE || v >= totalValue * RECENT_BUY_MIN_SHARE;
+    const recentPicks = f.latest.holdings.filter((h) => (h.change === "new" || h.change === "inc") && (big(guruBuyVal(h)) || big(h.value)));
+    const steady = f.latest.holdings.filter((h) => !recentPicks.includes(h)
+      && (h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))
+      && (h.value >= FOLLOW_MIN_VALUE || (totalValue && h.value / totalValue >= FOLLOW_MIN_WEIGHT)));
+    for (const h of [...recentPicks, ...steady]) {
       if (!h.ticker) continue;
       const buys = guruBuys(f.quarters, h);
       if (!buys.length) continue;
