@@ -1274,6 +1274,30 @@ async function initAdmin() {
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const auth = { user: null, profile: null, profileError: null, step: params.get("login") === "pw" ? "pw" : "email", email: "", code: "", busy: false, msg: "", msgError: false };
 const PLAN_NAME = { free: "무료", pro: "Pro", max: "Max" };
+// ── 유료 콘텐츠 서버 잠금 (2026-12-15) ──
+// 유료 원문(매일 주요 종목 뉴스 전체, 조커픽·판정 시리즈, 칼럼 회원 전용 부분)은 공개 파일에 두지 않고
+// Supabase paid_content 표에서 읽는다. 로그인한 회원만 읽을 수 있고 등급 확인은 DB 가 한다
+// (public.can_read_plan · 출시 전에는 app_settings.prelaunch_open 으로 로그인만 하면 열람). 원문은 워크플로가 올린다 (scripts/paid-content.mjs).
+// 권한이 없거나 아직 없는 키는 null. 같은 회원이면 maxAge 동안 다시 받지 않는다.
+const paidCache = new Map();
+function paidGet(key, maxAge = 10 * 60e3) {
+  if (!sb || !auth.user) return Promise.resolve(null);
+  const uid = auth.user.id, hit = paidCache.get(key);
+  if (hit && hit.uid === uid && Date.now() - hit.at < maxAge) return hit.p;
+  const p = sb.from("paid_content").select("data").eq("key", key).maybeSingle()
+    .then(({ data, error }) => (error ? null : data?.data ?? null), () => null);
+  paidCache.set(key, { uid, at: Date.now(), p });
+  return p;
+}
+// 로그인·로그아웃·계정이 바뀌면 받아 둔 유료 원문을 버리고 보고 있는 화면을 다시 그린다
+function onPaidAuthChange() {
+  paidCache.clear();
+  state.colMember = {};
+  if (moversPromise) { moversPromise = null; moversHistPromise = null; ensureMovers().then(() => { if (!$("#max-page").hidden && $("#max-body").dataset.screen === "movers") renderMaxMovers(); }); }
+  jokerPicksPromise = null; jokerApprovedPromise = null;
+  if (!$("#max-page").hidden && $("#max-body").dataset.screen === "joker") renderMaxJoker();
+  if (state.curTab === "column" && state.colOpen) renderColumnPanel();
+}
 function authErrText(err) {
   const m = String(err?.message || err || "");
   const wait = m.match(/after (\d+) seconds?/i);
@@ -1527,7 +1551,7 @@ function initAuth() {
     updateGate();
     renderAuthUI();
     // 콜백 안에서 바로 Supabase 를 호출하면 멈출 수 있어 다음 틱으로 미룸
-    if (changed) setTimeout(() => loadProfile().catch(() => {}), 0);
+    if (changed) setTimeout(() => { onPaidAuthChange(); loadProfile().catch(() => {}); }, 0);
   });
   $("#gate").addEventListener("click", (e) => {
     if (auth.busy) return;
@@ -2064,6 +2088,7 @@ function ensureNews() {
 // 본문의 "=== 회원 전용 ===" 줄 아래는 plan 등급("plus" 등) 이상 구독자에게만 열립니다 (plan 이 null 이면 모두 공개).
 let colPromise = null;
 state.colBodies = {};
+state.colMember = {}; // 칼럼 회원 전용 부분 (Supabase paid_content 'column:<id>')
 function ensureColumns() {
   if (!colPromise) colPromise = fetch(`columns/index.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
@@ -2130,6 +2155,7 @@ function colMd(src) {
   return out;
 }
 const COL_MEMBER_SPLIT = /^\s*={3,}\s*회원\s*전용\s*={3,}\s*$/m;
+const COL_LOCK_FILLER = "<p>이 부분에는 이번 글의 결론과 모픽이 그렇게 보는 근거, 앞으로 지켜볼 점을 정리했습니다. 구독 회원에게만 열리는 내용이라 지금은 흐리게 가려 두었습니다.</p>".repeat(3);
 function loadColBody(c) {
   if (state.colBodies[c.id] != null) return;
   state.colBodies[c.id] = false; // 불러오는 중
@@ -2176,12 +2202,27 @@ function renderColArticle(root, c) {
   if (body == null) loadColBody(c);
   let main;
   if (typeof body === "string") {
-    const [free, member] = body.split(COL_MEMBER_SPLIT);
-    const need = member != null && c.plan && PLAN_RANK[c.plan] ? c.plan : null;
+    const [free, member0] = body.split(COL_MEMBER_SPLIT);
+    const need = member0 != null && c.plan && PLAN_RANK[c.plan] ? c.plan : null;
     const locked = need && (adminOn ? state.colPreviewLock : planRank() < PLAN_RANK[need]);
+    // 등급이 걸린 회원 전용 부분은 배포 때 파일에서 빠지고 Supabase 에만 있다 (2026-12-15 서버 잠금).
+    // 잠금 화면은 진짜 본문 대신 자리 채움 글을 흐리게 보여준다 (원문이 화면 코드에 남지 않게)
+    let member = member0;
+    if (need && !locked && member0 != null && !member0.trim()) {
+      const got = state.colMember[c.id];
+      if (got === undefined) {
+        state.colMember[c.id] = false;
+        paidGet(`column:${c.id}`).then((d) => { state.colMember[c.id] = typeof d?.member === "string" ? d.member : null; if (state.curTab === "column" && state.colOpen === c.id) renderColumnPanel(); });
+      }
+      member = typeof got === "string" ? got : null;
+      if (member == null) member = got === false || got === undefined ? "__loading__" : "__none__";
+    }
     let mem = "";
     if (member != null) {
-      const inner = `<div class="col-body">${colMd(member)}</div>`;
+      const inner = member === "__loading__" ? `<div class="empty">회원 전용 부분을 불러오는 중</div>`
+        : member === "__none__" ? `<div class="empty">${auth.user ? "회원 전용 부분을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요." : `로그인하면 이어서 읽을 수 있습니다. <button type="button" class="btn" data-col-login style="margin-left:6px">로그인</button>`}</div>`
+        : locked ? `<div class="col-body">${COL_LOCK_FILLER}</div>`
+        : `<div class="col-body">${colMd(member)}</div>`;
       mem = `<div class="col-member">
         <div class="col-meta">${need ? `<span class="col-badge lock">${PLAN_LABEL[need]} 회원 전용</span>` : '<span class="col-badge lock">모픽의 생각</span>'}${need && adminOn ? ` <button type="button" class="col-back" style="font-size:12.5px" data-col-preview>${state.colPreviewLock ? "관리자 화면으로" : "잠금 화면 미리보기"}</button>` : ""}</div>
         ${locked ? `<div class="col-lock"><div class="col-blur" aria-hidden="true">${inner}</div><div class="col-lock-cta"><p><strong>이 글의 결론</strong>은 ${PLAN_LABEL[need]} 구독부터 읽을 수 있습니다.</p><button type="button" class="btn primary" data-col-sub="${need}">${PLAN_LABEL[need]} 구독하고 이어 읽기</button></div></div>` : inner}
@@ -2211,6 +2252,7 @@ $("#panel-column").addEventListener("click", (e) => {
   const o = e.target.closest("[data-col-open]"); if (o) return openColumn(o.dataset.colOpen);
   if (e.target.closest("[data-col-back]")) { if (history.state?.col) return history.back(); state.colOpen = null; renderColumnPanel(); return window.scrollTo({ top: 0 }); }
   const tk = e.target.closest("[data-col-tk]"); if (tk) return gotoStock(tk.dataset.colTk);
+  if (e.target.closest("[data-col-login]")) return askLogin();
   if (e.target.closest("[data-col-preview]")) { state.colPreviewLock = !state.colPreviewLock; return renderColumnPanel(); }
   const sub = e.target.closest("[data-col-sub]"); if (sub) return openGuruModal({ need: sub.dataset.colSub, feat: "칼럼의 결론", noun: "부분", stay: true });
   const sh = e.target.closest("[data-col-share]");
@@ -2236,6 +2278,7 @@ $("#panel-intro").addEventListener("click", (e) => {
   $(sel).addEventListener("click", (e) => {
     if (e.target.closest("[data-mv-open]")) { openMaxPage(); return maxShow("movers"); }
     if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "매일 주요 종목 뉴스" });
+    if (e.target.closest("[data-mv-login]")) return askLogin();
     const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
   });
 });
@@ -3023,8 +3066,11 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function ensureMovers() {
   const sample = () => fetch(`daily-movers-sample.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
   if (!moversPromise) moversLoadedAt = Date.now();
-  if (!moversPromise) moversPromise = fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  // 공개 파일(movers 브랜치)은 무료 3종목 원문 + 나머지 종목명·등락(locked)만 있다. 원문은 Supabase 에서 (로그인 회원)
+  if (!moversPromise) moversPromise = Promise.all([
+    fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    paidGet("movers", 60e3),
+  ]).then(([pub, full]) => mvPick(pub, full))
     .then((d) => (d?.items?.length ? d : sample())).catch(() => null)
     .then((d) => { d = mvClean(d); state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
   return moversPromise;
@@ -3033,6 +3079,14 @@ function ensureMovers() {
 // 2026-12-10 TECL -30.06%: 같은 날 기초 지수 ETF XLK 가 -4.15% 라 3배여도 -12% 안팎. 시세 오류(분배금·조정 전 종가로 추정).
 // 스크립트에 기초자산 대조 검사를 넣어 다음 발행부터는 걸러진다 (scripts/fetch-daily-movers.mjs levRef)
 const MOVERS_BAD = { "2026-12-10": ["TECL"] };
+// 공개본과 원문 중 더 최신(같으면 원문)을 쓴다. 원문 쪽이 오래됐으면(워크플로가 올리기 전) 공개본
+function mvPick(pub, full) {
+  if (!full?.items?.length) return pub;
+  if (!pub?.items?.length || String(full.tradeDate) >= String(pub.tradeDate)) return full;
+  return pub;
+}
+// 원문이 없는 회차(공개본): 무료 3종목 말고는 이유가 비어 있다
+const mvLocked = (d) => !!d?.locked;
 function mvClean(d) {
   const bad = MOVERS_BAD[d?.tradeDate];
   return bad && d.items ? { ...d, items: d.items.filter((x) => !bad.includes(x.ticker)) } : d;
@@ -3040,8 +3094,15 @@ function mvClean(d) {
 // 지난 정리 (movers 브랜치 daily-movers-history.json, 최근 20회). 실패하면 지난 목록만 안 보인다
 let moversHistPromise = null;
 function ensureMoversHistory() {
-  if (!moversHistPromise) moversHistPromise = fetch(`${MOVERS_BASE}daily-movers-history.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  if (!moversHistPromise) moversHistPromise = Promise.all([
+    fetch(`${MOVERS_BASE}daily-movers-history.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    paidGet("movers-history", 60e3),
+  ]).then(([pub, full]) => {
+      if (!full?.issues?.length) return pub;
+      // 회차별로 원문이 있으면 원문, 없으면 공개본
+      const byDate = new Map(full.issues.map((x) => [x.tradeDate, x]));
+      return pub?.issues ? { ...pub, issues: pub.issues.map((x) => byDate.get(x.tradeDate) || x).concat(full.issues.filter((x) => !pub.issues.some((y) => y.tradeDate === x.tradeDate))).sort((a, b) => String(b.tradeDate).localeCompare(String(a.tradeDate))) } : full;
+    })
     .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.map(mvClean).filter((x) => x?.items?.length) : []; renderMoversTeaser(); renderMaxMoversPast(); });
   return moversHistPromise;
 }
@@ -3065,7 +3126,7 @@ function mvItemHtml(it, no) {
   return `<div class="mv-item">
     <div class="mv-head"><span class="no">${no}</span><span class="nm">${escHtml(it.name)}</span><span class="tk ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${escHtml(it.ticker)}"` : ""}>${escHtml(it.ticker)}</span><span class="chg">${mvPct(it.chg)}</span></div>
     ${badges ? `<div class="mv-badges">${badges}</div>` : ""}
-    <ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>
+    ${it.locked ? `<p class="small faint mv-locked-line">${auth.user ? "이 종목의 이유는 Plus 구독부터 볼 수 있습니다." : "로그인하면 이 종목이 왜 움직였는지 볼 수 있습니다."}</p>` : `<ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>`}
     ${it.sources?.length ? `<div class="mv-foot"><span>출처 ${it.sources.map((x) => `<a href="${escHtml(x.u)}" target="_blank" rel="noopener">${escHtml(x.t)}</a>`).join(" · ")}</span></div>` : ""}
   </div>`;
 }
@@ -3085,7 +3146,10 @@ function mvTradeDay(d) {
 // 한 회차 본문: 지수·요약·무료 3종목, 나머지는 구독자면 (오늘) 라운지 버튼 또는 (지난 회차) 바로 펼침, 미구독자면 잠금 + Plus 안내
 function mvIssueBody(d, past) {
   const free = mvFreeItems(d), rest = d.items.filter((x) => !free.includes(x));
-  const unlocked = planRank() >= PLAN_RANK.plus || adminOn;
+  const planOk = planRank() >= PLAN_RANK.plus || adminOn;
+  const unlocked = planOk && !mvLocked(d);
+  // 구독 등급은 되는데 원문이 없으면(로그인 전이거나 서버가 등급을 아직 확인 못 함) 로그인부터 안내
+  const needLogin = planOk && mvLocked(d) && !auth.user && !!sb;
   return `${mvIdxHtml(d)}
     ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
     ${free.map((it, i) => mvItemHtml(it, i + 1)).join("")}
@@ -3093,6 +3157,9 @@ function mvIssueBody(d, past) {
       <div class="mv-lock-chips">${rest.map((it) => `<span>${escHtml(it.name)} ${mvPct(it.chg)}</span>`).join("")}</div>
       ${unlocked
         ? `<button class="btn primary" type="button" data-mv-open>나머지 ${rest.length}종목 이유까지 보기 →</button>`
+        : needLogin
+        ? `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 로그인하면 볼 수 있습니다.</p>
+           <button class="btn primary" type="button" data-mv-login>로그인하고 전체 보기</button>`
         : `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 <span class="nw"><span class="tag plan-plus">Plus 구독</span>부터</span> 볼 수 있습니다.</p>
            <p class="small faint">매일 아침 밤사이 미국장의 주요 종목과 이유를 출처와 함께 정리해 드립니다.</p>
            <button class="btn primary" type="button" data-mv-sub>Plus 구독하고 전체 보기</button>`}
@@ -3134,6 +3201,7 @@ function renderMaxMovers() {
     const groups = mvGroupsHtml(d);
     el.innerHTML = `<div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
       ${mvSampleNote(d)}
+      ${mvLocked(d) ? `<div class="notice" style="margin:10px 0 0">${auth.user ? "구독 등급을 확인하지 못해 무료 3종목만 이유가 보입니다. 잠시 뒤 다시 열어 주세요." : `무료 3종목만 이유가 보입니다. <button type="button" class="btn" data-mv-login style="margin-left:6px">로그인하고 전체 보기</button>`}</div>` : ""}
       ${mvIdxHtml(d)}
       ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
       <p class="small faint" style="margin-top:6px">선정 기준: 시총 상위 종목 ±3% 이상 · 테마·소형주 ±10% 이상 · 한국인 보유 상위 종목 · 모픽 레전드 보유 종목. 같은 이유로 함께 움직인 종목은 한 묶음으로 정리합니다.</p>
@@ -3638,8 +3706,11 @@ const JOKER_BASE = params.get("joker") || `https://raw.githubusercontent.com/${O
 let jokerPicksPromise = null;
 function ensureJokerPicks() {
   const local = () => fetch(`joker-picks.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("picks"); return r.json(); });
-  if (!jokerPicksPromise) jokerPicksPromise = fetch(`${JOKER_BASE}joker-picks.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error("joker"); return r.json(); })
+  // 원문은 Supabase(로그인 회원, 2026-12-15 서버 잠금). 워크플로가 처음 올리기 전까지는 joker 브랜치 파일, 그것도 없으면 데모 파일
+  const branch = () => fetch(`${JOKER_BASE}joker-picks.json?t=${Date.now()}`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error("joker"); return r.json(); });
+  if (!jokerPicksPromise) jokerPicksPromise = paidGet("joker-picks")
+    .then((d) => d || branch())
     .then((d) => (d.picks?.length ? d : local()))
     .catch(local);
   return jokerPicksPromise;
@@ -3649,8 +3720,10 @@ function ensureJokerPicks() {
 // (사업 지배구조·경제적 해자 같은 정성 판단은 숫자로 다 걸러지지 않기 때문)
 let jokerApprovedPromise = null;
 function ensureJokerApproved() {
-  if (!jokerApprovedPromise) jokerApprovedPromise = fetch(`joker-approved.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : { approved: [] })).catch(() => ({ approved: [] }));
+  // 승인 목록도 Supabase 에서 (배포 때 올리고 모픽 사이트 파일에서는 뺀다 · scripts/paid-content.mjs site-publish)
+  if (!jokerApprovedPromise) jokerApprovedPromise = paidGet("joker-approved")
+    .then((d) => d || fetch(`joker-approved.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+    .then((d) => d || { approved: [] }).catch(() => ({ approved: [] }));
   return jokerApprovedPromise;
 }
 const jkIsDemo = (p) => /데모/.test(String(p.source || ""));
@@ -3793,16 +3866,21 @@ async function renderMaxJoker() {
   ].join("");
   initCommaInputs(body);
   // 버핏 판정 시리즈는 별도 파일이라 픽 로딩과 독립적으로 채운다 (실패해도 픽 화면은 유지)
-  fetch(`joker-notes.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.notes) jkvNotes = j.notes; }).catch(() => {});
-  fetch(`${JOKER_BASE}joker-verdicts.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  // 운영진 노트·판정 시리즈 원문도 Supabase 에서 (없으면 예전 공개 파일)
+  paidGet("joker-notes")
+    .then((j) => j || fetch(`joker-notes.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+    .then((j) => { if (j && j.notes) jkvNotes = j.notes; }).catch(() => {});
+  paidGet("joker-verdicts")
+    .then((vd) => vd || fetch(`${JOKER_BASE}joker-verdicts.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+    .catch(() => null)
     .then((vd) => {
       if (!vd || $("#max-page").hidden || body.dataset.screen !== "joker") return;
       const el = $("#jk-verdicts"); if (!el) return;
       const html = jkVerdictSeriesHtml(vd);
       if (html) { el.innerHTML = html; el.hidden = false; }
     });
+  // 조커픽 원문은 로그인 회원만 받을 수 있다 (서버 잠금). 로그인 전에는 데모 픽이 이번 주 픽처럼 보이지 않게 안내만
+  if (sb && !auth.user) { $("#jk-latest").innerHTML = `<div class="empty">조커픽과 버핏 판정 시리즈는 로그인한 회원에게 보입니다.<div class="form-actions" style="justify-content:center;margin-top:10px"><button type="button" class="btn primary" data-mv-login>로그인하고 보기</button></div></div>`; return; }
   try {
     const [data, appr] = await Promise.all([ensureJokerPicks(), ensureJokerApproved()]);
     if ($("#max-page").hidden || body.dataset.screen !== "joker") return;
@@ -4323,6 +4401,7 @@ $("#max-page").addEventListener("click", (e) => {
     if (planRank() < PLAN_RANK[featPlan(k)] && !(k === "movers" && adminOn)) return openGuruModal(lockedFocus(feat));
     return maxShow(k);
   }
+  if (e.target.closest("[data-mv-login]")) return askLogin();
   if (e.target.closest("#jk-run")) return runJokerCalc();
   const jv = e.target.closest("[data-jkv]");
   if (jv) return toggleJkvDetail(+jv.dataset.jkv);

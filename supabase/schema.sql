@@ -229,3 +229,64 @@ create policy "lab_results admin read" on public.lab_results
   for select to authenticated
   using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin));
 revoke insert, update, delete on public.lab_results from anon, authenticated;
+
+-- ── 유료 콘텐츠 서버 잠금 (2026-12-15) ────────────────────────────
+-- 조커픽 · 매일 주요 종목 뉴스 전체 · 회원 전용 칼럼처럼 모픽이 만드는 유료 콘텐츠를 공개 파일 대신 여기에 둡니다.
+-- 워크플로가 service_role 키로 올리고(scripts/paid-content.mjs), 앱은 로그인한 회원 중 등급이 되는 사람만 읽습니다.
+-- min_plan: plus · pro · max (그 등급 이상) · admin (관리자만, 검수용 보관본 등)
+--
+-- 출시 전 스위치: app_settings 의 prelaunch_open 이 true 면 로그인한 회원은 등급과 상관없이 읽습니다 (시범 운영).
+-- 정식 출시 때 아래 한 줄로 끄면 그때부터 계정 등급(profiles.plan)만 봅니다.
+--   update public.app_settings set value = 'false' where key = 'prelaunch_open';
+-- 관리자(profiles.is_admin)는 항상 읽습니다. ?admin= 주소로만 관리자 화면을 쓰던 계정은 출시 전에 is_admin 을 켜 두세요.
+
+-- 구독 등급에 plus 추가 (앱은 plus · pro · max 3단계)
+alter table public.profiles drop constraint if exists profiles_plan_check;
+alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'plus', 'pro', 'max'));
+
+create table if not exists public.app_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+grant select, insert, update, delete on public.app_settings to service_role;
+insert into public.app_settings (key, value) values ('prelaunch_open', 'true') on conflict (key) do nothing;
+
+-- 지금 로그인한 회원이 need 등급 콘텐츠를 읽을 수 있는지
+create or replace function public.can_read_plan(need text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when (select auth.uid()) is null then false
+    when exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_admin) then true
+    when need = 'admin' then false
+    when coalesce((select s.value = 'true'::jsonb from public.app_settings s where s.key = 'prelaunch_open'), false) then true
+    else coalesce((
+      select (case p.plan when 'plus' then 1 when 'pro' then 2 when 'max' then 3 else 0 end)
+          >= (case need when 'plus' then 1 when 'pro' then 2 when 'max' then 3 else 99 end)
+      from public.profiles p where p.id = (select auth.uid())
+    ), false)
+  end;
+$$;
+revoke all on function public.can_read_plan(text) from public, anon;
+grant execute on function public.can_read_plan(text) to authenticated;
+
+create table if not exists public.paid_content (
+  key text primary key,
+  min_plan text not null check (min_plan in ('plus', 'pro', 'max', 'admin')),
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.paid_content enable row level security;
+drop policy if exists "paid_content read by plan" on public.paid_content;
+create policy "paid_content read by plan" on public.paid_content
+  for select to authenticated using (public.can_read_plan(min_plan));
+revoke all on public.paid_content from anon, authenticated;
+grant select on public.paid_content to authenticated;
+grant select, insert, update, delete on public.paid_content to service_role;
