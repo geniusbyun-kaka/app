@@ -2542,20 +2542,21 @@ function quarterBuyEst(stock, period) {
 // preData: 데이터 첫 분기(2021년 3분기)에 이미 들고 있었고 그 뒤 전량 매도한 적이 없음. 그 전에 산 주식의 단가는 13F 로 알 수 없어
 // 평균단가를 계산하지 않는다 (애플·BAC 처럼 데이터 이후 매수분만으로 평균을 내면 실제 단가와 동떨어진다 · 2026-12-15)
 function guruBuys(f, h) {
-  const buys = []; let prevShares = null, preData = false;
+  const buys = []; let prevShares = null, preData = false, inherited = false;
   for (const q of f.quarters) {
     const x = q.map.get(h.cusip);
     // 전량 매도한 분기가 있으면 그 전 매수분은 지금 보유분의 단가가 아니다. 다시 편입한 뒤부터 센다
     // (서드 포인트 META 처럼 팔았다가 재매수한 종목의 평균단가가 옛 매수가와 섞이던 문제 · 2026-12-14)
-    if (!x) { prevShares = null; buys.length = 0; preData = false; continue; }
+    if (!x) { prevShares = null; buys.length = 0; preData = false; inherited = false; continue; }
     if (x.change === "first") preData = true;
+    if (x.corpFrom) inherited = true;
     if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
     else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
     prevShares = x.shares;
   }
   const out = buys.filter((b) => b.shares > 0);
-  out.preData = preData;
+  out.preData = preData; out.inherited = inherited;
   return out;
 }
 // ── 최근 매수가 공용 로직 ─────────────────────────────────────────
@@ -2622,14 +2623,35 @@ const AVG_COST_UNKNOWN = {
   ackman: ["HHH", "PS"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜 · PS: 2026년 4월 상장 때 받은 퍼싱 스퀘어 자기 회사 주식 (시장 매수 아님)
 };
 const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
+//
+// 8명 전체 점검 뒤 자동 규칙 추가 (2026-12-15, 데이빗: "모르는 데 차이가 너무 크면 숫자 대신 –").
+// 퍼스트 이글처럼 종목이 많아 하나하나 볼 수 없는 경우에도 아래 규칙으로 걸러진다
+//  · buys.inherited: 합병·CUSIP 변경으로 받은 주식 (analyzeFilings 의 corpFrom)
+//  · 상장 분기 매수: 그 분기 안에 상장한 종목을 그 분기에 산 몫이 10% 이상 (공모·분할 신주로 받은 주식이 많고, 첫날 가격이 들쭉날쭉)
+//  · 극단적인 분기: 최고가가 최저가의 2배 이상인 분기에 산 몫이 25% 이상 (최저가 +5% 로는 실제 단가와 절반까지 어긋날 수 있음)
+//  실단가 공시·뉴스나 AVG_COST_QTR 로 단가를 아는 분기는 이 규칙에 걸리지 않는다
+function quarterRange(stock, period) {
+  const a = quarterStart(period), { dates, close } = stock.daily;
+  let lo = Infinity, hi = 0;
+  for (let i = 0; i < dates.length; i++) { const d = dates[i]; if (d >= a && d <= period) { const c = close[i]; if (c < lo) lo = c; if (c > hi) hi = c; } }
+  return isFinite(lo) ? { lo, hi } : null;
+}
 function avgBuyCost(stock, buys, events, lastPeriod, gid, ticker) {
-  if (buys.preData || (gid && ticker && AVG_COST_UNKNOWN[gid]?.includes(ticker))) return null;
+  if (buys.preData || buys.inherited || (gid && ticker && AVG_COST_UNKNOWN[gid]?.includes(ticker))) return null;
   const qtrFix = (gid && ticker && AVG_COST_QTR[gid]?.[ticker]) || {};
   const priced = events.filter((e) => e.shares > 0 && pricedEvDate(e));
+  const total = buys.reduce((s, b) => s + b.shares, 0);
   let cost = 0, sh = 0;
   for (const b of buys) {
     const inQ = priced.filter((e) => pricedEvDate(e) >= quarterStart(b.period) && pricedEvDate(e) <= b.period);
     const evSh = inQ.reduce((s, e) => s + e.shares, 0), evCost = inQ.reduce((s, e) => s + evMid(e) * e.shares, 0);
+    if (stock && qtrFix[b.period] == null && evSh < b.shares && total > 0) {
+      const part = (b.shares - evSh) / total;
+      const from = stock.daily.from || stock.daily.dates?.[0];
+      if (part >= 0.1 && from >= quarterStart(b.period) && from <= b.period) return null; // 상장 분기 매수
+      const rg = quarterRange(stock, b.period);
+      if (part >= 0.25 && rg && rg.hi >= rg.lo * 2) return null; // 극단적인 분기
+    }
     const est = qtrFix[b.period] ?? (stock ? quarterBuyEst(stock, b.period) : null);
     if (evSh >= b.shares || (evSh > 0 && est == null)) { cost += (evCost / evSh) * b.shares; sh += b.shares; }
     else if (est != null) { cost += evCost + est * (b.shares - evSh); sh += b.shares; }
@@ -4975,6 +4997,17 @@ function analyzeFilings(f) {
       h.change = h.pct > 0.005 ? "inc" : h.pct < -0.005 ? "dec" : "same";
     }
     if (prev) for (const p of prev.holdings) if (!q.map.has(p.cusip)) q.exits.push(p);
+    // 합병·CUSIP 변경 추정 (2026-12-15): 새로 편입한 종목이 같은 분기에 사라진 종목과 발행사 코드(CUSIP 앞 6자리)나
+    // 회사 이름 앞 두 단어가 같으면 새로 산 게 아니라 바뀐 주식을 받은 것으로 본다 (하워드 휴즈 HHC→HHH, 시리우스XM 합병 등).
+    // 이런 주식은 13F 로 매입 단가를 알 수 없어 평균단가를 계산하지 않는다 (guruBuys 의 inherited)
+    // ETF 는 운용사가 같으면 이름·발행사 코드가 겹치므로 (ISHARES TR 등) 비교하지 않는다. OF·THE 같은 말은 빼고 본다 (BANK OF AMER ≠ BANK OF NY)
+    const nameKey = (n) => String(n || "").toUpperCase().replace(/&AMP;/g, "&").replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !/^(OF|THE|AND|A)$/.test(w)).slice(0, 2).join(" ");
+    const isFund = (n) => /\b(ISHARES|SPDR|VANGUARD|INVESCO|PROSHARES|DIREXION|SELECT SECTOR|SCHWAB|ETF|TRUST|TR)\b/i.test(String(n || ""));
+    for (const h of q.holdings) {
+      if (h.change !== "new" || isFund(h.name)) continue;
+      const from = q.exits.find((e) => !isFund(e.name) && (e.cusip.slice(0, 6) === h.cusip.slice(0, 6) || (nameKey(e.name).includes(" ") && nameKey(e.name) === nameKey(h.name))));
+      if (from) h.corpFrom = from.cusip;
+    }
   });
   const latest = qs.at(-1);
   const isBuy = (c) => c === "inc" || c === "new";
