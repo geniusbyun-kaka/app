@@ -2619,7 +2619,7 @@ function applyPricedEvents(rec, events) {
 //    $32.6 로 잡혀 평균이 $45 로 나오던 것을, 분기 단가 $51.8 (평균 약 $55) 로 고침
 const AVG_COST_UNKNOWN = {
   buffett: ["SIRI", "LLYVK", "LLYVA"], // 리버티 시리우스XM 트래킹 주식(2021년 전부터 보유)이 2023 재편·2024 합병·2025 리버티 라이브 분할로 바뀐 주식
-  ackman: ["HHH"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜
+  ackman: ["HHH", "PS"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜 · PS: 2026년 4월 상장 때 받은 퍼싱 스퀘어 자기 회사 주식 (시장 매수 아님)
 };
 const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
 function avgBuyCost(stock, buys, events, lastPeriod, gid, ticker) {
