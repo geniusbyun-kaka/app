@@ -2539,19 +2539,24 @@ function quarterBuyEst(stock, period) {
   return isFinite(lo) ? lo * 1.05 : null;
 }
 // 분기별 순매수(주식수 증가분) 목록. 이후 분기에 액면분할이 있으면 이전 매수 수량을 현재 기준으로 환산한다.
+// preData: 데이터 첫 분기(2021년 3분기)에 이미 들고 있었고 그 뒤 전량 매도한 적이 없음. 그 전에 산 주식의 단가는 13F 로 알 수 없어
+// 평균단가를 계산하지 않는다 (애플·BAC 처럼 데이터 이후 매수분만으로 평균을 내면 실제 단가와 동떨어진다 · 2026-12-15)
 function guruBuys(f, h) {
-  const buys = []; let prevShares = null;
+  const buys = []; let prevShares = null, preData = false;
   for (const q of f.quarters) {
     const x = q.map.get(h.cusip);
     // 전량 매도한 분기가 있으면 그 전 매수분은 지금 보유분의 단가가 아니다. 다시 편입한 뒤부터 센다
     // (서드 포인트 META 처럼 팔았다가 재매수한 종목의 평균단가가 옛 매수가와 섞이던 문제 · 2026-12-14)
-    if (!x) { prevShares = null; buys.length = 0; continue; }
+    if (!x) { prevShares = null; buys.length = 0; preData = false; continue; }
+    if (x.change === "first") preData = true;
     if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
     else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
     prevShares = x.shares;
   }
-  return buys.filter((b) => b.shares > 0);
+  const out = buys.filter((b) => b.shares > 0);
+  out.preData = preData;
+  return out;
 }
 // ── 최근 매수가 공용 로직 ─────────────────────────────────────────
 // "최근 매수가"를 보여주는 모든 화면(My Page · Max 레전드 픽 따라가기 · 공통 매수 판단 태그)은
@@ -2605,13 +2610,27 @@ function applyPricedEvents(rec, events) {
 // 13F 매수 분기마다 늘린 주식수 중 그 분기 실단가 공시·뉴스로 확인된 물량은 실단가로, 나머지는 추정 단가(분기 최저가 +5%)로 센다
 // (알파벳 2분기: 2,454만 주 중 사모 매입 1,421만 주만 $351.81, 나머지 1,033만 주는 추정 단가).
 // 여기에 마지막 13F 분기말 뒤의 실단가 매수(아직 13F 에 안 잡힌 물량)를 더한다. stock 이 없으면 추정 단가 몫은 건너뛴다.
-function avgBuyCost(stock, buys, events, lastPeriod) {
+//
+// 평균단가 점검 (2026-12-15, 버크셔·퍼싱 전 종목 확인 후 데이빗 요청으로 정리)
+//  · 데이터 시작 전부터 보유(buys.preData): 계산하지 않는다 (애플 $131 처럼 실제와 동떨어진 값이 나왔다)
+//  · AVG_COST_UNKNOWN: 합병·분할·CUSIP 변경으로 받은 주식이 섞여 13F 로 단가를 알 수 없는 종목. 계산하지 않는다
+//  · AVG_COST_QTR: 분기 최저가 +5% 가 실제 매수 시기와 크게 어긋나는 분기의 단가를 직접 지정
+//    OXY 2022년 1분기: 그 분기 최저가는 1월의 $31 이지만 버크셔는 2월 28일부터 3월에 샀다 (그 기간 종가 $44~61, 평균 약 $55).
+//    $32.6 로 잡혀 평균이 $45 로 나오던 것을, 분기 단가 $51.8 (평균 약 $55) 로 고침
+const AVG_COST_UNKNOWN = {
+  buffett: ["SIRI", "LLYVK", "LLYVA"], // 리버티 시리우스XM 트래킹 주식(2021년 전부터 보유)이 2023 재편·2024 합병·2025 리버티 라이브 분할로 바뀐 주식
+  ackman: ["HHH"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜
+};
+const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
+function avgBuyCost(stock, buys, events, lastPeriod, gid, ticker) {
+  if (buys.preData || (gid && ticker && AVG_COST_UNKNOWN[gid]?.includes(ticker))) return null;
+  const qtrFix = (gid && ticker && AVG_COST_QTR[gid]?.[ticker]) || {};
   const priced = events.filter((e) => e.shares > 0 && pricedEvDate(e));
   let cost = 0, sh = 0;
   for (const b of buys) {
     const inQ = priced.filter((e) => pricedEvDate(e) >= quarterStart(b.period) && pricedEvDate(e) <= b.period);
     const evSh = inQ.reduce((s, e) => s + e.shares, 0), evCost = inQ.reduce((s, e) => s + evMid(e) * e.shares, 0);
-    const est = stock ? quarterBuyEst(stock, b.period) : null;
+    const est = qtrFix[b.period] ?? (stock ? quarterBuyEst(stock, b.period) : null);
     if (evSh >= b.shares || (evSh > 0 && est == null)) { cost += (evCost / evSh) * b.shares; sh += b.shares; }
     else if (est != null) { cost += evCost + est * (b.shares - evSh); sh += b.shares; }
   }
@@ -2653,7 +2672,7 @@ async function guruFollowRows(g, f) {
     for (const b of buys) { const mid = quarterBuyEst(stock, b.period); if (mid != null) recent = { period: b.period, mid }; }
     if (!recent) { missing.push(h.ticker); return null; }
     const pev = pricedBuyEvents(evs, g, h.ticker);
-    const avg = avgBuyCost(stock, buys, pev, L.period); // 공용 평균단가 (My Page 와 동일)
+    const avg = avgBuyCost(stock, buys, pev, L.period, g.id, h.ticker); // 공용 평균단가 (My Page 와 동일)
     recent = applyPricedEvents(recent, pev); // 실단가 공시·뉴스 우선 (My Page 와 동일)
     const cur = idxPrice(h.ticker) ?? stock.quote?.price ?? null;
     const rel = cur != null ? cur / recent.mid - 1 : null;
@@ -2708,7 +2727,7 @@ function followTagHtml(grade) {
 }
 const FOLLOW_KIND = { new: '<span class="tag new">신규</span>', rebuy: '<span class="tag new">재매수</span>', add: '<span class="tag inc">추가</span>' };
 function followPriceCells(r) {
-  return `<td>$${fmt.n(r.avg)}</td><td>$${fmt.n(r.recent.mid)}${r.recent.evLabel && r.recent.shares ? ` <span class="faint small">${fmtSh(r.recent.shares)}주</span>` : ""}</td><td>${r.cur != null ? "$" + fmt.n(r.cur) : "–"}</td><td class="${r.rel == null ? "" : r.rel <= 0 ? "pos" : "neg"}">${r.rel == null ? "–" : fmt.pct(r.rel)}</td>`;
+  return `<td>${r.avg != null ? "$" + fmt.n(r.avg) : '<span class="faint" title="2021년 이전 보유분이나 합병·분할로 받은 주식이 섞여 13F 로 계산할 수 없음">–</span>'}</td><td>$${fmt.n(r.recent.mid)}${r.recent.evLabel && r.recent.shares ? ` <span class="faint small">${fmtSh(r.recent.shares)}주</span>` : ""}</td><td>${r.cur != null ? "$" + fmt.n(r.cur) : "–"}</td><td class="${r.rel == null ? "" : r.rel <= 0 ? "pos" : "neg"}">${r.rel == null ? "–" : fmt.pct(r.rel)}</td>`;
 }
 function followSectionHtml(g, f, recentRows, rows, missing) {
   const L = f.latest;
@@ -5169,7 +5188,7 @@ async function myStockRows(stocks, cmpGurus) {
         } catch {}
       }
       // 추정 평균단가: Max 라운지 "매수 가격 따라가기"와 같은 공용 로직 (avgBuyCost)
-      avg = avgBuyCost(stock, buys, f4, f.latest.period);
+      avg = avgBuyCost(stock, buys, f4, f.latest.period, g.id, h?.ticker);
       // 2) 실단가 공시·뉴스 우선 — Max 라운지와 동일한 공용 로직 (applyPricedEvents)
       rec = applyPricedEvents(rec, f4);
       if (rec) {
@@ -5216,7 +5235,7 @@ function myStockTableHtml(rows) {
       const proCells = proOk
         ? `<td class="txt">${m.grade >= 0 ? followTagHtml(m.grade) : m.rec ? '<span class="faint">현재가 없음</span>' : '<span class="faint">최근 매수 이력 없음</span>'}</td>
         <td>${m.rec ? "$" + fmt.n(m.rec.mid) + (m.rec.form4 && m.rec.shares ? ` <span class="faint small">${fmtSh(m.rec.shares)}주</span>` : "") : "–"}</td>
-        <td>${m.avg != null ? "$" + fmt.n(m.avg) : "–"}</td>
+        <td>${m.avg != null ? "$" + fmt.n(m.avg) : '<span class="faint" title="2021년 이전 보유분이나 합병·분할로 받은 주식이 섞여 13F 로 계산할 수 없음">–</span>'}</td>
         <td class="${m.rel == null ? "" : m.rel <= 0 ? "pos" : "neg"}">${m.rel == null ? "–" : fmt.pct(m.rel)}</td>`
         : `<td class="txt faint" colspan="4">Pro 구독부터 🔒</td>`;
       return `<tr><td class="txt">${stockCell(r)}</td>${proCells}
