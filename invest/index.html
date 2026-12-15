@@ -2293,7 +2293,7 @@ function runStarterCalc() {
 // 핵심 셀링 포인트(Plus 종목추천, Pro 매입 가격 알림, Max 레버리지)는 <b> 로 강조. 기능 이름은 Max 라운지 카드와 맞춘다.
 const PLANS = [
   { id: "plus", name: "Plus 구독형", month: 29000, feats: ["투자 레전드들의 공통 매수 종목 따라하기 <b>(종목추천)</b>", "투자 레전드 연속 매수 종목 추천"] },
-  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
+  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매수·매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
   { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>AI 나스닥 레버리지 투자매매법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
@@ -2466,7 +2466,7 @@ let maxFocusId = null;
 function maxFocusScroll() { const el = maxFocusId && document.getElementById(maxFocusId); if (el) el.scrollIntoView({ block: "start" }); }
 ["wheel", "touchstart", "pointerdown", "keydown"].forEach((ev) => $("#max-page").addEventListener(ev, () => { maxFocusId = null; }, { passive: true }));
 function openPushRoute(go) {
-  if (go === "my") { // 관심 종목 레전드 매도 알림 → My Page (받은 알림에 전체 목록)
+  if (go === "my") { // 관심 종목 레전드 매수·매도 알림 → My Page (받은 알림에 전체 목록)
     if (!$("#max-page").hidden) closeMaxPage();
     selectTab("my");
     return;
@@ -2816,12 +2816,18 @@ function guruEventDescHtml(e) {
     const isAmend = form.indexOf("/A") >= 0;
     const activist = /^13D/i.test(form) ? " · 경영 참여 목적" : "";
     // 수정 공시인데 지분이 5% 아래면 5% 공시 의무에서 빠질 만큼 줄인 것, 0% 면 전량 정리
-    const pct = e.percent;
-    const kind = !isAmend ? '<strong class="pos">신규 지분</strong>'
-      : pct != null && pct < 0.05 ? '<strong class="neg">전량 정리</strong>'
-      : pct != null && pct < 5 ? '<strong class="neg">5% 아래로 축소</strong>'
+    // prevPercent: 같은 레전드가 같은 회사에 낸 바로 앞 13D/G 의 지분율 (fetch-filings 가 붙임 · 2026-12-14)
+    const pct = e.percent, prev = e.prevPercent;
+    const diff = pct != null && prev != null ? Math.round((pct - prev) * 10) / 10 : null;
+    const kind = pct != null && pct < 0.05 && isAmend ? '<strong class="neg">전량 정리</strong>'
+      : pct != null && pct < 5 && isAmend ? '<strong class="neg">5% 아래로 축소</strong>'
+      : diff != null ? (diff > 0 ? '<strong class="pos">지분 늘림</strong>' : diff < 0 ? '<strong class="neg">지분 줄임</strong>' : "지분 그대로")
+      : !isAmend ? '<strong class="pos">신규 지분</strong>'
       : "보유 지분 변동";
-    return `${co} 지분 ${pct != null ? `<strong>${fmt.n(pct, 1)}%</strong> ` : ""}보유 · ${kind}${activist} ${formTag}`;
+    const pctHtml = pct == null ? ""
+      : diff ? `${fmt.n(prev, 1)}% → <strong>${fmt.n(pct, 1)}%</strong> <span class="${diff > 0 ? "pos" : diff < 0 ? "neg" : "faint"}">(${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${fmt.n(Math.abs(diff), 1)}%p)</span> `
+      : `<strong>${fmt.n(pct, 1)}%</strong> `;
+    return `${co} 지분 ${pctHtml}보유 · ${kind}${activist} ${formTag}`;
   }
   const secTag = isCommonEv(e) ? "" : ` ${SECURITY_LABEL[e.security] || escHtml(String(e.security))}`;
   return `${co} <strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong>${secTag} ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} ${formTag}`;
@@ -2842,7 +2848,7 @@ function guruEventsCardHtml(evs) {
   const freshCut = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
   return `<div class="card"><div class="card-head"><h3>레전드 최근 공시 소식</h3><span class="small faint">13F 밖 지분·매매 공시 · 매일 오전 6시 갱신</span></div>
     ${rows.length ? rows.map((r) => `<div class="fresh-item"><span class="d">${String(r.date).slice(2, 10)}</span>${String(r.date).slice(0, 10) >= freshCut ? '<span class="fresh-badge">NEW</span>' : ""}<span style="min-width:0">${r.guru ? `<strong>${r.guru}</strong> · ` : ""}${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">${r.link}</a>` : ""}</span></div>`).join("") : `<div class="empty">최근 수집된 공시가 없습니다. 13F 스냅샷 워크플로가 실행되면(매일 오전 6시) 자동으로 채워집니다.</div>`}
-    <p class="small faint" style="margin-top:8px">지분 %는 그 회사 전체 주식 중 레전드가 가진 비율입니다. 13G·13D 는 한 회사 지분을 5% 넘게 가진 투자자가 내는 공시로, 처음 내면 <strong>신규 지분</strong>(5% 돌파), 수정 공시(/A)면 <strong>보유 지분 변동</strong>이고, 5% 아래로 줄이거나 다 팔면 그것도 수정 공시로 알립니다. 13D 는 경영 참여 목적일 때 냅니다. Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
+    <p class="small faint" style="margin-top:8px">지분 %는 그 회사 전체 주식 중 레전드가 가진 비율입니다. 13G·13D 는 한 회사 지분을 5% 넘게 가진 투자자가 내는 공시로, 처음 내면 <strong>신규 지분</strong>(5% 돌파), 수정 공시(/A)면 <strong>보유 지분 변동</strong>이며 직전 공시와 비교한 증감(%p)을 함께 보여 드립니다. 5% 아래로 줄이거나 다 팔면 그것도 수정 공시로 알립니다. 13D 는 경영 참여 목적일 때 냅니다. Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
 }
 async function renderMaxCommon() {
   const body = $("#max-body");
@@ -4089,7 +4095,7 @@ function pushAlertCardHtml() {
     <p class="desc">레전드 매수가 기준으로 <strong>매수 적정</strong> 종목이 나오면 알려 드립니다.</p>
     <div id="push-body" data-push-body class="small faint">알림 상태 확인 중…</div></div>`;
 }
-// 알림 켜기 버튼은 라운지 '매수 추천 매일 알림' 카드와 My Page '관심 종목 레전드 매도 알림' 카드 두 곳에 있다 (2026-12-12).
+// 알림 켜기 버튼은 라운지 '매수 추천 매일 알림' 카드와 My Page '관심 종목 레전드 매수·매도 알림' 카드 두 곳에 있다 (2026-12-12).
 // 같은 기기 구독 하나를 쓰므로 상태를 한 번 계산해 [data-push-body] 모두에 똑같이 그린다.
 async function refreshPushCard() {
   const els = $$("[data-push-body]"); if (!els.length) return;
@@ -5244,7 +5250,7 @@ async function myNewsHtml(stocks, guruObjs) {
     const groups = stocks.map((sym) => {
       const items = (sn?.items?.[sym] || sn?.items?.[myAlias(sym)] || []).slice(0, 2);
       return `<div class="my-news-group"><div class="hd"><span class="tk" data-stock="${sym}">${sym}</span><span class="nm">${state.stockIndex?.items.find((x) => x.symbol === sym)?.name || ""}</span></div>
-        ${items.length ? items.map(newsItem).join("") : `<div class="my-news-item"><div class="src">${sn ? "이 종목의 수집된 기사가 아직 없습니다" : "종목 뉴스 스냅샷이 아직 없습니다. 다음 뉴스 갱신(하루 4회, 0시·6시·12시·18시)부터 표시됩니다"}</div></div>`}
+        ${items.length ? items.map(newsItem).join("") : `<div class="my-news-item"><div class="src">${sn ? "이 종목의 수집된 기사가 아직 없습니다" : "종목 뉴스가 아직 수집되지 않았습니다. 다음 뉴스 갱신부터 표시됩니다"}</div></div>`}
       </div>`;
     });
     parts.push(`<div class="eyebrow">관심 종목 뉴스 ${sn?.updated ? `· ${fmt.time(sn.updated)} 수집` : ""}</div>${groups.join("")}`);
@@ -5261,12 +5267,11 @@ async function myNewsHtml(stocks, guruObjs) {
         ...evs.manual.filter((e) => String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name)).map((e) => ({ date: e.date, url: e.url, html: `${e.ticker ? `<strong>${escHtml(String(e.ticker))}</strong> ` : ""}${escHtml(e.title || "")}` })),
       ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
       return `<div class="my-news-group"><div class="hd"><span class="nm" style="font-weight:700;color:var(--ink);font-size:14px">${g.name}</span><span class="nm">${g.org} · 포트폴리오 매수·매도 소식</span></div>
-        ${rows.length ? rows.map((r) => `<div class="my-news-item"><div class="t">${r.html}</div><div class="src">${String(r.date).slice(0, 10)}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</div></div>`).join("") : `<div class="my-news-item"><div class="src">최근 수집된 공시가 없습니다 (SEC Form 4 · 13D/G · 매일 아침 갱신)</div></div>`}
+        ${rows.length ? rows.map((r) => `<div class="my-news-item"><div class="t">${r.html}</div><div class="src">${String(r.date).slice(0, 10)}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</div></div>`).join("") : `<div class="my-news-item"><div class="src">최근 수집된 공시가 없습니다</div></div>`}
       </div>`;
     });
     parts.push(`<div class="eyebrow" style="margin-top:${stocks.length ? "14px" : "0"}">관심 레전드 매수·매도 공시</div>${groups.join("")}`);
   }
-  parts.push(`<p class="small faint" style="margin-top:10px">종목 뉴스는 하루 4회(한국시간 0시·6시·12시·18시) 수집되고, 레전드 공시(SEC Form 4 · 13D/G)는 매일 아침 갱신됩니다.</p>`);
   return parts.join("");
 }
 // ── 관심 레전드 새 소식: 최근 7일 안의 매수·매도 이벤트(SEC 자동 수집 + 뉴스 등록)가 있으면
@@ -5364,13 +5369,13 @@ function saveMyPf() {
 // 받은 알림: push-alerts 워크플로가 실제로 보낸 매수 추천·매입 가격 알림을 Supabase push_log 에 남긴 것 (본인 것만, 최근 30건).
 // 데이터 업데이트 시각: status-data 워크플로가 모든 데이터의 마지막 갱신 시각을 모은 status 브랜치의 status.json.
 const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/status/status.json`;
-// 관심 종목 레전드 매도 알림 (2026-12-12): 관심 종목을 보유했던 레전드가 판 사실이 공시(13F · Form 4 · 13D/G)나
-// 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
+// 관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수 추가): 관심 종목을 레전드가 사거나 판 사실이
+// 공시(13F · Form 4 · 13D/G)나 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
 // Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
 function mySellCardHtml() {
   const locked = !adminOn && planRank() < PLAN_RANK.pro;
-  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 종목 레전드 매도 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
-    <p class="desc">관심 종목(☆)을 레전드가 <strong>매도</strong>하면 알려 드립니다.</p>
+  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 종목 레전드 매수·매도 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
+    <p class="desc">관심 종목(☆)을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다.</p>
     ${locked
       ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
       : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
@@ -5383,9 +5388,9 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
   const tiles = [
     stocks ? { go: "my-stocks", i: "⭐", t: "관심 종목", n: `${stocks}종목` } : null,
     gurus.length ? { go: `my-guru-${gurus[0]}`, i: "👤", t: "관심 레전드", n: `${gurus.length}명` } : null,
-    stocks || gurus.length ? { go: "my-news", i: "📰", t: "뉴스·공시", n: "하루 4회 갱신" } : null,
+    stocks || gurus.length ? { go: "my-news", i: "📰", t: "뉴스·공시", n: "최신 소식" } : null,
     { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: pfN ? `${pfN}종목 기록` : "기록하기" },
-    { go: "my-sell-card", i: "🔔", t: "알림 설정", n: sellLocked ? "Pro" : "레전드 매도", id: "my-tile-push" },
+    { go: "my-sell-card", i: "🔔", t: "알림 설정", n: sellLocked ? "Pro" : "레전드 매매", id: "my-tile-push" },
     { go: "my-alerts", i: "📬", t: "받은 알림", n: "확인 중", id: "my-tile-alerts" },
     { go: "my-lab", i: "🧪", t: "모픽 연구실", n: "관리자", admin: true },
     { go: "my-status", i: "🕒", t: "데이터 시각", n: "관리자", admin: true },
@@ -5405,9 +5410,9 @@ async function myAlertsHtml() {
   if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
   if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
   // 알림마다 제목과 시각만 보이고, 누르면 상세 내용이 펼쳐진다 (2026-12-13)
-  const icon = (k) => (k === "price" ? "🎯" : k === "sell" ? "📉" : "★");
+  const icon = (k, title = "") => (k === "price" ? "🎯" : k === "sell" ? (/매수·매도/.test(title) ? "📊" : /매수/.test(title) ? "📈" : "📉") : "★");
   return data.map((a) => {
-    const t = `<div class="t">${icon(a.kind)} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>`;
+    const t = `<div class="t">${icon(a.kind, a.title)} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>`;
     return a.body
       ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div></details>`
       : `<div class="my-alert"><div style="padding:10px 0">${t}</div></div>`;
@@ -5495,7 +5500,7 @@ async function renderMyPage() {
     `<div id="my-fresh" hidden></div>`,
     stocks.length ? `<div class="card" id="my-stocks"><div class="card-head"><h3>관심 종목</h3><span class="small faint">레전드들의 최근 매수가와 비교</span></div><div id="my-stocks-body"><div class="empty">13F 와 주가 이력으로 추정 단가를 계산하는 중…</div></div></div>` : "",
     guruObjs.map((g) => `<div class="card" id="my-guru-${g.id}"><div class="card-head"><h3>${guruTitle(g)}</h3></div><div class="empty">13F 데이터를 불러오는 중…</div></div>`).join(""),
-    `<div class="card" id="my-news"><div class="card-head"><h3>뉴스 및 공시</h3><span class="small faint">하루 4회 갱신</span></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
+    `<div class="card" id="my-news"><div class="card-head"><h3>뉴스 및 공시</h3></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
     myPfCardHtml(),
     myExtraCardsHtml(),
   ].join("");
@@ -5543,7 +5548,7 @@ $("#panel-my").addEventListener("click", (e) => {
   const go = e.target.closest("[data-mygo]");
   if (go) { const el = document.getElementById(go.dataset.mygo); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
-  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매도 알림" });
+  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매수·매도 알림" });
   if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
   const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
   if (e.target.closest("#mypf-save")) return saveMyPf();
