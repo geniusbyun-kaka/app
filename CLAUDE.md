@@ -34,6 +34,8 @@ mopick 의 GitHub Pages 가 mopickapp.com 으로 서비스합니다.
 
 1. **버핏 판정 시리즈의 공개된 회차는 바꾸지 않습니다.** 공개 순서는 `joker` 브랜치 `joker-verdicts.json` 의
    `published` 에 고정되어 있고 `scripts/joker-series.mjs` 가 지킵니다. 표기 수정은 괜찮지만 종목과 판정 결과는 그대로 둡니다.
+   (2026-12-15 데이빗 결정으로 기준을 제2 버크셔 투자원칙으로 바꾸며 시리즈를 2026-12-21 1회차부터 다시 시작했습니다.
+   이런 예외는 데이빗이 명시적으로 결정할 때만 합니다. 판정 로직은 `scripts/buffett-rules.mjs` 한 곳에 있습니다.)
 2. **조커픽은 사람이 승인한 것만 공개합니다.** `invest/joker-approved.json` 에 `{week, ticker}` 로 등록된 픽만
    라운지에 보입니다. 자동 스크리닝 결과만으로 등록하지 않습니다.
 3. 판정 시리즈의 정성 맥락(블록딜, 지배구조 이슈 등)은 `invest/joker-notes.json` 운영진 노트에 티커별로 적습니다.

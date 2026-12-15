@@ -583,6 +583,12 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .mv-lock-t .tag{margin-left:2px}
 .mv-lock .small{margin:2px 0 12px}
 .jkv-row{cursor:pointer}
+.jk-tbl td:first-child,.jk-tbl th:first-child{white-space:normal;max-width:none!important;overflow:visible;text-overflow:clip;min-width:120px}
+.jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:72px}
+.jk-tbl td{white-space:normal}
+.jk-tbl td:not(.txt),.jk-tbl .tag{white-space:nowrap}
+.jk-tbl tr.jk-gate td{background:var(--surface-2);text-align:left;font-family:var(--font)}
+.jk-score{font-size:28px;font-weight:700;margin-right:6px}
 .jkv-row:hover td{background:var(--surface-2)}
 .jkv-more{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
 .jkv-detail>td{position:static!important;max-width:none!important;white-space:normal;font-family:var(--font);text-align:left;border-right:0!important;box-shadow:none!important;background:color-mix(in srgb,var(--surface-2) 55%,var(--surface));padding:12px 12px 18px}
@@ -2547,7 +2553,7 @@ function renderMaxHome() {
       <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">레전드 공통 매수 · 최근 공시</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목, 그리고 13F 보다 빠른 레전드들의 최근 공시(어느 회사 지분을 몇 % 들고 있는지)를 한눈에 봅니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 8인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 이번 분기에 산 종목과 꾸준히 사 모으는 종목의 매수 단가를 현재가와 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
-      <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? ROE·부채비율·현금흐름 5가지 기준과 오너 어닝스 DCF로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? 버크셔의 성공·실패 사례에서 뽑은 제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개 · 100점 점수)으로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="divi"><span class="t">배당 대시보드</span>${mfPro}<span class="d">보유 배당주의 다음 12개월 예상 배당과 월별 일정, 종목별 기여도, 그리고 배당이 끊길 걱정이 없는지 보는 배당 퀄리티 점수(0~6)를 한눈에 봅니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="lev">${mfHot}<span class="t">AI 나스닥 레버리지 투자법 따라하기</span>${mfMax}<span class="d">나스닥 100이 200일 이동평균 위에 있을 때만 레버리지(TQQQ)를 보유하는 추세 전략. 오늘의 신호와 백테스트를 제공합니다.</span><span class="go" data-mf-go>열기 →</span></button>
@@ -3609,32 +3615,48 @@ function runPortfolioCalc() {
   r.hidden = false;
 }
 // ── 조커픽: 버핏·멍거가 2026년 한국 시장에 투자한다면 ──
-// 매주 1종목: 5가지 정량 체크리스트를 통과한 종목을 오너 어닝스 2단계 DCF 로 평가해
-// 안전마진이 충분한 순으로 올린다. 지금은 joker-picks.json 의 데모 데이터를 읽고,
-// 이후 DART 사업보고서 자동 수집 워크플로가 이 파일을 매주 갱신하는 구조로 확장한다.
+// 2026-12-15 부터 제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개 · 100점 점수표)으로 판정한다.
+// 판정 로직은 scripts/buffett-rules.mjs 한 곳에만 있고, 화면은 그 결과(gates · score · trackWhy)를 그대로 그린다.
+// JK_SCN 은 버핏 계산기 시나리오용
 const JK_SCN = [
-  { key: "cons", name: "보수적", g: 0.04, r: 0.12, tg: 0.01 },
-  { key: "base", name: "기본", g: 0.08, r: 0.10, tg: 0.02 },
-  { key: "bull", name: "낙관적", g: 0.11, r: 0.09, tg: 0.025 },
+  { key: "cons", name: "보수적", g: 0.03, r: 0.11, tg: 0.015 },
+  { key: "base", name: "기본", g: 0.05, r: 0.09, tg: 0.025 },
+  { key: "bull", name: "낙관적", g: 0.08, r: 0.09, tg: 0.025 },
 ];
-const JK_CHECKS = [
-  { k: "roe10", label: "ROE 10년 평균", rule: "15% 이상", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v >= 15 },
-  { k: "debt", label: "부채비율 (1차 안전판)", rule: "85% 이하", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v <= 85 },
-  { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: "5배 이상", fmt: (v) => `${fmt.n(v, 1)}배`, pass: (v) => v >= 5, opt: true },
-  { k: "opStd", label: "영업이익률 변동성 (10년 표준편차)", rule: "5%p 이하", fmt: (v) => `${fmt.n(v, 1)}%p`, pass: (v) => v <= 5 },
-  { k: "fcfYears", label: "잉여현금흐름 플러스", rule: "최근 10년 중 9년 이상", fmt: (v) => `${v}년`, pass: (v) => v >= 9 },
-  { k: "epsCagr", label: "순이익 10년 연평균 성장", rule: "7% 이상", fmt: (v) => (v <= -999 ? "계산 불가 (첫해·최근 연도 중 적자)" : `${fmt.n(v, 1)}%`), pass: (v) => v >= 7 },
-  // 밸류 트랩·지배구조·수급 필터 (신규 데이터라 옛 픽에는 값이 없을 수 있음 → opt)
-  // 꺾임 = 고점 대비 -15% 초과 감소 그리고 전년 대비로도 감소 중 (사이클 저점 회복 국면은 꺾임이 아님)
-  { k: "niBroken", label: "이익 방향 (직전 3년 고점 · 전년 대비)", rule: "꺾임 아님", fmt: (v) => (v ? "꺾임 (하락 지속)" : "유지·회복"), pass: (v) => !v, opt: true },
-  { k: "roeDown", label: "ROE 추세 (최근 3년)", rule: "연속 하락 아님", fmt: (v) => (v ? "3년 연속 하락" : "유지·상승"), pass: (v) => !v, opt: true },
-  { k: "majorHolder", label: "최대주주 지분율 (특수관계인 포함)", rule: "50% 이하", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v <= 50, opt: true },
-  { k: "avgValueEok", label: "일 거래대금 (5일 평균)", rule: "5억원 이상", fmt: (v) => `${fmt.n(v, 1)}억원`, pass: (v) => v >= 5, opt: true },
-  // 배당 삭감은 탈락 사유가 아니라 참고 플래그 (info: 판정 합계에 넣지 않음)
-  // 통행료 다리 테스트: 번 현금을 공장에 다시 쏟아붓는 사업인지 (참고 · 판정 합계에 안 들어감)
-  { k: "capexCfo", label: "CAPEX 집약도 (10년 CAPEX ÷ 영업현금흐름)", rule: "50% 이하 · 참고", fmt: (v) => `${fmt.n(v, 0)}%`, pass: (v) => v <= 50, opt: true, info: true },
-  { k: "divCut", label: "주당 배당 (전년 대비)", rule: "삭감 아님 · 참고", fmt: (v) => (v ? "삭감" : "유지·증가"), pass: (v) => !v, opt: true, info: true },
-];
+const JK_RULES = 2; // 이 버전이 아닌 데이터(옛 11개 기준)는 판정 화면에 그리지 않는다
+const JK_TRACK = { T1: "T1 훌륭한 기업, 합리적 가격", T2: "T2 일시적 훼손 할인", T3: "T3 구조적 디스카운트 딥밸류" };
+const JK_GRADE = { buy: '<span class="tag inc">매수 후보 (70점 이상)</span>', watch: '<span class="tag new">관찰 (60~69점)</span>', drop: '<span class="tag">제외 (60점 미만)</span>' };
+const jkMark = (i) => i.na ? '<span class="tag">판정 불가</span>'
+  : i.review ? '<span class="tag new">운영진 검토</span>'
+  : i.grey ? '<span class="tag dec">회색지대</span>'
+  : i.pass === true ? (i.warn ? '<span class="tag dec">경보</span>' : '<span class="tag inc">통과</span>')
+  : i.pass === false ? '<span class="tag exit">탈락</span>' : '<span class="tag">확인 못 함</span>';
+// 한 종목의 판정 근거 전체: 트랙 → 필수 게이트 5개 → (T2 진단) → 100점 점수 → 참고 지표
+function jkJudgeHtml(r) {
+  if (!r || r.rules !== JK_RULES || !r.gates) return '<p class="small faint">예전 기준으로 계산된 기록이라 새 기준 판정 근거가 없습니다.</p>';
+  const yr = r.years && r.years < 10 ? ` · ${r.years}년 기준` : "";
+  const track = `<div class="eyebrow" style="margin-top:14px">0단계 · 트랙 분류</div>
+    <div class="jk-verdict" style="margin-top:6px">${r.track ? `<span class="tag new">${r.track}</span>` : '<span class="tag exit">트랙 없음</span>'}<span>${r.track ? `<strong>${JK_TRACK[r.track]}</strong>. ` : "<strong>어느 트랙에도 들지 않습니다.</strong> "}${escHtml(r.trackWhy || "")}</span></div>`;
+  const gates = `<div class="eyebrow" style="margin-top:16px">필수 게이트 5개 · 하나라도 탈락이면 탈락${yr}</div>
+    <div class="tablewrap jk-tbl" style="margin-top:6px"><table><thead><tr><th>기준</th><th>커트라인</th><th>값</th><th>판정</th></tr></thead><tbody>${r.gates.map((gt) => `<tr class="jk-gate"><td class="txt" colspan="4"><strong>${escHtml(gt.title)}</strong></td></tr>${gt.items.map((i) => `<tr><td class="txt">${escHtml(i.label)}${[i.warn, i.na, i.note].filter(Boolean).map((t) => `<div class="small faint">${escHtml(t)}</div>`).join("")}</td><td class="txt">${escHtml(i.rule || "")}</td><td class="txt">${escHtml(i.value ?? "–")}</td><td class="txt">${jkMark(i)}</td></tr>`).join("")}${gt.note ? `<tr><td class="txt small faint" colspan="4">${escHtml(gt.note)}</td></tr>` : ""}`).join("")}</tbody></table></div>`;
+  const t2 = r.t2 ? `<div class="eyebrow" style="margin-top:16px">T2 일시적 훼손 진단 7문항 · 5개 이상 "예"여야 통과</div>
+    <div class="tablewrap jk-tbl" style="margin-top:6px"><table><thead><tr><th>문항</th><th>값</th><th>판정</th></tr></thead><tbody>${r.t2.map((q) => `<tr><td class="txt">${escHtml(q.label)}</td><td class="txt">${escHtml(q.value)}</td><td class="txt">${q.review ? '<span class="tag new">운영진 검토</span>' : q.pass === true ? '<span class="tag inc">예</span>' : q.pass === false ? '<span class="tag exit">아니오</span>' : '<span class="tag">해당 없음</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <p class="small faint" style="margin-top:6px">숫자로 확인할 수 있는 3문항만 자동으로 판정하고, 나머지 4문항은 운영진이 공시와 뉴스를 보고 판정합니다. 시장의 과잉반응은 자기 10년 PER 이력 대신 52주 고점 대비 하락폭으로 봅니다.</p>` : "";
+  const scored = r.verdict === "pass" || r.verdict === "grey";
+  const score = scored && r.score ? `<div class="eyebrow" style="margin-top:16px">100점 점수표 · 게이트를 통과한 종목만</div>
+    <div class="jk-verdict" style="margin-top:6px"><span class="jk-score">${r.score.total}점</span>${JK_GRADE[r.score.grade] || ""}</div>
+    <div class="tablewrap jk-tbl" style="margin-top:6px"><table><thead><tr><th>영역</th><th>점수</th><th>근거</th></tr></thead><tbody>${r.score.parts.map((p) => `<tr><td class="txt"><strong>${escHtml(p.label)}</strong></td><td>${fmt.n(p.pts, 1)} / ${p.max}</td><td class="txt small">${escHtml(p.why)}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const f = r.ref || {};
+  const refs = [
+    f.debtRatio != null && `부채비율 <strong>${fmt.n(f.debtRatio, 1)}%</strong> (한국식 지표라 판정에 쓰지 않고 참고만)`,
+    f.capexCfo != null && `CAPEX 집약도 <strong>${fmt.n(f.capexCfo, 0)}%</strong> (번 현금 중 설비투자로 다시 나간 비율)`,
+    f.shYield != null && `주주환원수익률 <strong>${fmt.n(f.shYield, 1)}%</strong> (FY${f.basisYear} 결산 기준 현금배당 + 자사주 순매입 ÷ 시총)`,
+    f.divCut && "주당 배당이 전년보다 줄었습니다",
+    f.pos52w != null && `현재가는 52주 밴드의 <strong>${f.pos52w}%</strong> 지점 (0=저점, 100=고점)`,
+    r.liq && `매매 가능성: ${r.liq.days}일 평균 거래대금 <strong>${fmt.n(r.liq.value, 1)}억원</strong> (${r.liq.min}억원 이상이어야 조커픽 후보 · 버핏 기준이 아니라 실제로 사고팔 수 있는지 보는 사전 필터)`,
+  ].filter(Boolean);
+  return track + gates + t2 + score + (refs.length ? `<div class="eyebrow" style="margin-top:16px">참고 지표 · 판정에 넣지 않음</div><p class="desc" style="margin-top:6px">${refs.join(" · ")}</p>` : "");
+}
 // 오너 어닝스 2단계 DCF: 10년 현재가치 합 + 영구가치(현재가치) + 순현금 → 주당 가치 (모두 원 단위)
 function jokerFair(oe, netCash, shares, { g, r, tg }) {
   if (!(shares > 0) || !(oe > 0) || r - tg < 0.005) return null;
@@ -3651,39 +3673,6 @@ function jkVerdictTag(m, passAll = true) {
   if (m >= 0.3) return '<span class="tag inc">버핏이라면 삽니다</span>';
   if (m >= 0.1) return '<span class="tag new">관심 목록</span>';
   return '<span class="tag">관망</span>';
-}
-// 판정: 필수 항목은 값이 있고 통과해야 하며, 신규(opt) 항목은 값이 있을 때만 판정, info 항목은 참고용
-const jkPassAll = (metrics) => JK_CHECKS.every((c) => {
-  if (c.info) return true;
-  const v = metrics?.[c.k];
-  return v == null ? !!c.opt : c.pass(v);
-});
-// basis: 판정 시리즈 '추가 판정'의 기준 정보 { years, kind, naKeys, naReason }.
-// years 가 10보다 작으면 '10년' 기준을 그 연도 수로 바꿔 보여주고(잉여현금흐름은 N년 중 N-1년),
-// naKeys 의 기준은 값 대신 '판정 불가'로 표시한다 (탈락 사유로 치지 않음)
-const JK_NA_KEY = { niTrend: "niBroken" }; // 판정 시리즈 기준 키 → 체크리스트 키
-function jkChecklistHtml(metrics, basis) {
-  const n = basis?.years && basis.years < 10 ? basis.years : null;
-  const na = new Set((basis?.naKeys || []).map((k) => JK_NA_KEY[k] || k));
-  const yr = (t) => (n ? t.replace(/10년/g, `${n}년`) : t);
-  return `<div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>기준</th><th>커트라인</th><th>값</th><th>판정</th></tr></thead><tbody>${JK_CHECKS.map((c) => {
-    const v = metrics?.[c.k];
-    if (na.has(c.k)) return `<tr><td class="txt">${yr(c.label)}</td><td class="txt">${yr(c.rule)}</td><td>–</td><td class="txt"><span class="tag">판정 불가</span></td></tr>`;
-    const rule = n && c.k === "fcfYears" ? `최근 ${n}년 중 ${n - 1}년 이상` : yr(c.rule);
-    const ok = n && c.k === "fcfYears" ? (x) => x >= n - 1 : c.pass;
-    return `<tr><td class="txt">${yr(c.label)}</td><td class="txt">${rule}</td><td>${v != null ? c.fmt(v) : "–"}</td><td class="txt">${v == null ? "–" : ok(v) ? '<span class="tag inc">통과</span>' : c.info ? '<span class="tag dec">주의</span>' : '<span class="tag exit">탈락</span>'}</td></tr>`;
-  }).join("")}</tbody></table></div>
-  ${na.size ? `<p class="small faint" style="margin-top:6px"><strong>판정 불가</strong>: ${escHtml(basis.naReason || "이 업종에는 맞지 않는 기준")}. 이 기준은 탈락 사유로 치지 않고, 나머지 기준으로 판정했습니다.</p>` : ""}
-  ${na.has("debt") ? "" : '<p class="small faint" style="margin-top:6px">부채비율은 매입채무처럼 이자 없는 부채까지 포함되어 산업별 적정 수준이 다릅니다. 그래서 85%를 상한으로 두되, 실질 상환능력은 이자보상배율로 판정합니다.</p>'}`;
-}
-// 밸류에이션 문지기 표시 (펀더멘털 판정과 독립 · 조커픽 선정은 둘 다 통과 필요)
-function jkValuationHtml(v) {
-  if (!v) return "";
-  const earn = v.basis === "earnings";
-  return `<div class="eyebrow" style="margin-top:16px">밸류에이션 문지기 · 펀더멘털과 독립 판정</div>
-    <div class="jk-verdict">${v.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'}<span>이 회사를 통째로 사면 <strong>연 ${fmt.n(earn ? v.eYield : v.fcfYield, 1)}%</strong>를 버는 셈입니다 (${earn ? "3년 평균 순이익 ÷ 시가총액 · 금융업은 잉여현금흐름이 맞지 않아 이익수익률로 대체" : "3년 평균 FCF ÷ 시가총액"}). 커트라인은 국고채 10년물 ${fmt.n(v.ktb10y, 1)}%의 2배인 <strong>${fmt.n(v.cut, 1)}%</strong>${v.evEbit != null ? ` · 참고 EV/EBIT <strong>${fmt.n(v.evEbit, 1)}배</strong> (버핏의 실제 매수 패턴은 10배 안팎)` : ""}</span></div>
-    ${v.shYield != null || v.pos52w != null ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag">참고</span><span>${v.shYield != null ? `주주환원 수익률 <strong>${fmt.n(v.shYield, 1)}%</strong> (현금배당 + 자사주 순매입 ÷ 시총 · <strong>FY${v.basisYear} 사업보고서 결산 기준</strong>이라 그 뒤 발표된 자사주 매입·배당 변경은 다음 보고서부터 반영)` : ""}${v.shYield != null && v.pos52w != null ? " · " : ""}${v.pos52w != null ? `현재가는 52주 밴드의 <strong>${v.pos52w}%</strong> 지점 (0=저점, 100=고점)` : ""}</span></div>` : ""}
-    <p class="small faint" style="margin-top:6px">싼 가격은 나쁜 사업의 면죄부가 아니므로 밸류에이션 통과가 펀더멘털 탈락을 상쇄하지 않습니다. 조커픽 선정은 펀더멘털 통과와 밸류에이션 통과를 모두 요구합니다.</p>`;
 }
 function jkScenarioKpis(oe, netCash, shares, price, scns = JK_SCN) {
   return `<div class="jk-scn" style="margin-top:10px">${scns.map((s) => {
@@ -3727,61 +3716,70 @@ function ensureJokerApproved() {
   return jokerApprovedPromise;
 }
 const jkIsDemo = (p) => /데모/.test(String(p.source || ""));
-// ── 버핏 판정 시리즈: 시총 상위 기업을 매주 월요일 1종목씩 공개하고, 기준 11개 판정 근거를 함께 보여준다 ──
-// 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 체크리스트 판정 근거가 펼쳐진다.
-const JK_FAIL_LABEL = { roe10: "ROE 10년 평균", debt: "부채비율", intCov: "이자보상배율", opStd: "이익 변동성", fcfYears: "잉여현금흐름", epsCagr: "이익 성장", niTrend: "이익 방향", roeDown: "ROE 추세", majorHolder: "대주주 지분", avgValueEok: "거래대금" };
+// ── 버핏 판정 시리즈: 시총 상위 기업을 매주 월요일 코스피·코스닥 1종목씩 공개하고, 제2 버크셔 투자원칙 판정 근거를 함께 보여준다 ──
+// 2026-12-15 기준을 전면 교체하면서 1회차부터 다시 시작 (seriesStart 2026-12-21). 옛 기준 데이터(rules 없음)는 그리지 않는다.
+// 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 판정 근거가 펼쳐진다.
+const JK_FAIL_LABEL = {
+  track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
+  rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
+};
 let jkvRows = []; // 지금까지 공개된 판정 시리즈 종목 (표에서 근거 토글용)
 let jkvNotes = {}; // 운영진 노트 (invest/joker-notes.json · 티커 → 블록딜 등 정성 맥락)
 const jkvTag = (r) => r.verdict === "pass" ? '<span class="tag inc">버핏 기준 통과</span>'
+  : r.verdict === "grey" ? '<span class="tag dec">회색지대</span>'
   : r.verdict === "fail" ? '<span class="tag exit">탈락</span>'
   : r.verdict === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">판정 불가</span>';
-// 추가 판정(상장 10년 미만 · 금융 · 지주 · 리츠)의 기준 표기: "6년 기준" · "금융업 기준 · 4개 판정 불가" 등
-const JKV_KIND = { fin: "금융업 기준", holding: "지주사 · 연결 기준", reit: "리츠 기준" };
+// 추가 판정(상장 10년 미만 · 금융 · 지주 · 리츠)의 기준 표기: "6년 기준" · "금융주 트랙" 등
+const JKV_KIND = { fin: "금융주 트랙", holding: "지주사 · 연결 기준", reit: "리츠" };
 const jkvBasisLabel = (r) => {
   const b = r.basis;
   if (!r.extra || !b) return "";
   const parts = [];
   if (b.years && b.years < 10) parts.push(`${b.years}년 기준`);
   if (JKV_KIND[b.kind]) parts.push(JKV_KIND[b.kind]);
-  if (b.naKeys?.length) parts.push(`${b.naKeys.length}개 판정 불가`);
   return parts.join(" · ");
 };
-const jkvHasDetail = (r) => r.verdict === "pass" || r.verdict === "fail";
-// 탈락 사유 라벨: N년 기준 추가 판정이면 'ROE 10년 평균'을 'ROE 6년 평균'처럼 바꿔 쓴다
-const jkvFailText = (r) => {
-  const n = r.extra && r.basis?.years < 10 ? r.basis.years : null;
-  return (r.failKeys || []).map((k) => { const t = JK_FAIL_LABEL[k] || k; return n ? t.replace("10년", `${n}년`) : t; }).join(" · ");
-};
+const jkvHasDetail = (r) => r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey" || (r.verdict === "nodata" && !!r.gates);
+const jkvFailText = (r) => [...new Set(r.failKeys || [])].map((k) => JK_FAIL_LABEL[k] || k).join(" · ");
 const jkvWhy = (r) => {
   const basis = jkvBasisLabel(r);
   const tail = basis ? ` <span class="faint small">(${escHtml(basis)})</span>` : "";
   return r.verdict === "fail" ? jkvFailText(r) + tail
-    : r.verdict === "pass" ? '<span class="faint">정량 기준 모두 통과</span>' + tail : `<span class="faint">${escHtml(r.note || "")}</span>`;
+    : r.verdict === "pass" ? `<span class="faint">게이트 모두 통과</span>` + tail
+    : r.verdict === "grey" ? '<span class="faint">기대수익률이 허들에 1%p 안쪽으로 못 미침 (운영진 검토)</span>' + tail
+    : `<span class="faint">${escHtml(r.note || "")}</span>`;
 };
 const jkvMcap = (v) => (v == null ? "–" : v >= 1e4 ? `${fmt.n(v / 1e4, 1)}조` : `${fmt.n(v, 0)}억`);
-// 한 종목의 판정 근거 전체: 판정 요약 + 기준 11개 체크리스트 + 밸류에이션 문지기
+// 한 종목의 판정 근거 전체: 판정 요약 + 트랙 + 게이트 + 점수 + 운영진 노트
 function jkvDetailHtml(r) {
-  // 판정 제외·이력 부족 종목은 체크리스트 숫자가 없으므로 사유만 보여준다
-  if (r.verdict !== "pass" && r.verdict !== "fail") return `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
-  const summary = r.verdict === "fail"
-    ? `탈락 기준: <strong>${jkvFailText(r)}</strong>`
-    : "정량 기준을 모두 통과했습니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.";
-  // 추가 판정: 회차 밖에서 판정한 종목. 어떤 기준으로 계산했는지(연도 수 · 판정 불가 기준)를 먼저 밝힌다
-  const nNa = r.basis?.naKeys?.length || 0;
-  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${nNa ? `펀더멘털 기준 10개 중 <strong>${10 - nNa}개 판정</strong>, ${nNa}개 판정 불가. ` : ""}${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표의 시총 자리에 올린 판정입니다.</span></div>` : "";
+  // 판정 제외·이력 부족 종목은 숫자가 없으므로 사유만 보여준다
+  if (!r.gates) return `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
+  const summary = r.verdict === "fail" ? `탈락 기준: <strong>${jkvFailText(r)}</strong>`
+    : r.verdict === "grey" ? "숫자 기준은 모두 통과했지만 기대수익률이 허들에 1%p 안쪽으로 못 미치는 회색지대입니다. 운영진이 해자·경영진·성장 가시성을 보고 판단합니다."
+    : r.verdict === "nodata" ? "시세를 받지 못해 가격 게이트를 판정하지 못했습니다."
+    : `숫자로 판정하는 게이트를 모두 통과했고 점수는 <strong>${r.score?.total ?? "–"}점</strong>입니다. 통과가 곧 추천은 아니며, 원칙 1(이해할 수 있고 10년 후 더 강할 사업)과 실제 조커픽 선정은 운영진 검토를 따로 거칩니다.`;
+  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표의 시총 자리에 올린 판정입니다.</span></div>`
+    : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
   return `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>
     ${extraBox}
-    <div class="eyebrow" style="margin-top:14px">버핏 체크리스트 (펀더멘털 · 기준 11개 + 참고 2개${r.basis?.years && r.basis.years < 10 ? ` · ${r.basis.years}년 기준` : ""})</div>
-    ${jkChecklistHtml(r.metrics, r.extra ? r.basis : null)}
-    ${jkValuationHtml(r.valuation)}
+    ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
+const JKV_DESC = `<p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목을 집중분석</strong>해, 버크셔의 성공·실패 사례 25건에서 뽑은 <strong>제2 버크셔 투자원칙</strong>을 통과하는지, 탈락이면 어디서 왜 탈락하는지를 근거와 함께 공개합니다. 먼저 회사를 <strong>세 트랙</strong>(T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류) 중 하나로 분류하고, <strong>필수 게이트 5개</strong>(이해할 수 있는 사업 · 정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 · 가격)를 하나라도 놓치면 탈락입니다. 게이트를 통과한 종목은 <strong>100점 점수</strong>(품질 · 생존력 · 가격 · 할인 근거 · 주주정렬)로 매깁니다. 금융·지주사와 상장 10년이 안 된 종목은 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다. <strong>표에서 종목을 누르면</strong> 판정 근거가 펼쳐집니다. 통과가 곧 추천은 아니며, 실제 조커픽은 운영진 검토를 따로 거칩니다.</p>`;
 function jkVerdictSeriesHtml(vd) {
   // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 집중분석해 공개한다 (David 로직).
   // 추가 판정(금융·지주·리츠 · 10년 이력 부족, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
-  // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다 (공개된 회차 번호는 바뀌지 않는다 · 2026-12-06 결정).
-  const judgeable = (r) => !r.extra && (r.verdict === "pass" || r.verdict === "fail");
-  const weeks = Math.max(0, Math.floor((Date.now() - new Date(vd.seriesStart + "T00:00:00+09:00")) / 6048e5));
+  // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다.
+  const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개${vd?.updated ? ` · ${escHtml(vd.updated)} 기준` : ""}</span></div>`;
+  const startStr = vd?.rules === JK_RULES && vd.seriesStart ? vd.seriesStart : "2026-12-21";
+  const start = new Date(`${startStr}T00:00:00+09:00`);
+  const [, sm, sd] = startStr.split("-").map(Number);
+  if (!vd || vd.rules !== JK_RULES || Date.now() < start) {
+    // 새 기준 시리즈 시작 전 (옛 기준 데이터는 보여주지 않는다)
+    return head + JKV_DESC + `<div class="notice" style="margin-top:12px"><strong>새 기준으로 1회차부터 다시 시작합니다.</strong> 판정 기준을 제2 버크셔 투자원칙으로 바꾸면서, 예전 기준(정량 11개)으로 공개했던 1~11회차 판정은 내렸습니다. 새 1회차(코스피·코스닥 시총 1위)는 <strong>${sm}월 ${sd}일 월요일</strong>에 공개됩니다.</div>`;
+  }
+  const judgeable = (r) => !r.extra && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
+  const weeks = Math.max(0, Math.floor((Date.now() - start) / 6048e5));
   const ep = weeks + 1; // 이번 주 회차
   // 이번 주까지 공개분: 판정 가능한 종목 ep개와, 그 사이를 지나간 제외·이력 부족 종목
   const take = (list) => {
@@ -3801,15 +3799,15 @@ function jkVerdictSeriesHtml(vd) {
   const epOf = new Map([...ko, ...kq].map((x) => [x.r, x.ep]));
   const nk = nextOf(vd.kospi, ko), nq = nextOf(vd.kosdaq, kq);
   const nextNote = [nk && `코스피 시총 ${nk.rank ?? "–"}위`, nq && `코스닥 시총 ${nq.rank ?? "–"}위`].filter(Boolean).join(" · ");
-  return `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개 · ${escHtml(vd.updated || "")} 기준</span></div>
-    <p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목을 집중분석</strong>해, <strong>버핏 정량 기준 11개를 통과하는지, 탈락이면 어떤 기준에서 왜 탈락하는지</strong>를 판정 근거와 함께 공개합니다. <strong>밸류에이션</strong>(3년 평균 FCF 수익률 ≥ 국고채 10년물 × 2)은 펀더멘털과 독립으로 표기되어, 펀더멘털은 미달이지만 가격이 충분히 싼 상태(버크셔가 레너를 산 이유 같은)도 그대로 보입니다. 금융·지주사와 상장 10년이 안 된 종목은 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다. 이력이 짧으면 있는 연도만으로(예: 6년 기준) 계산하고, 금융업처럼 일부 기준이 맞지 않는 업종은 그 기준만 <strong>판정 불가</strong>로 두고 나머지로 판정합니다. 공개된 종목은 아래 표에 차곡차곡 쌓이고, <strong>표에서 종목을 누르면</strong> 기준 11개 판정 근거가 펼쳐집니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.</p>
+  const scoreCell = (r) => (r.verdict === "pass" || r.verdict === "grey") && r.score ? `${r.score.total}점` : "–";
+  return head + JKV_DESC + `
     ${curs.map((cur) => `<div class="eyebrow" style="margin-top:16px">이번 주 판정 · ${epNow}회차 · ${escHtml(cur.market || "")} 시총 ${cur.rank ?? "–"}위</div>
     <div class="card-head" style="margin:8px 0 0"><h3>${escHtml(cur.name)} <span class="tk plain">${escHtml(cur.ticker)}</span></h3><span class="small faint">시총 ${jkvMcap(cur.mcapEok)}</span></div>
     ${jkvDetailHtml(cur)}`).join("")}
     <div class="eyebrow" style="margin-top:20px">지금까지의 판정 기록 · 종목을 누르면 근거가 펼쳐집니다</div>
-    <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>회차</th><th>종목</th><th>시장 · 순위</th><th>시총</th><th>펀더멘털</th><th>밸류에이션</th><th>탈락 사유 · 비고</th></tr></thead><tbody>
-    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${jkvTag(r)}</td><td class="txt">${r.valuation ? `${r.valuation.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'} <span class="faint small">${r.valuation.basis === "earnings" ? `이익 ${fmt.n(r.valuation.eYield, 1)}%` : `FCF ${fmt.n(r.valuation.fcfYield, 1)}%`}</span>` : "–"}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${jkvHasDetail(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
-    <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="7"></td></tr>`).join("")}
+    <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>회차</th><th>종목</th><th>시장 · 순위</th><th>시총</th><th>트랙</th><th>판정</th><th>점수</th><th>탈락 사유 · 비고</th></tr></thead><tbody>
+    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${r.track || (r.gates ? '<span class="faint">없음</span>' : "–")}</td><td class="txt">${jkvTag(r)}</td><td>${scoreCell(r)}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${jkvHasDetail(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
+    <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="8"></td></tr>`).join("")}
     </tbody></table></div>
     ${nextNote ? `<p class="small faint" style="margin-top:10px">다음 회차(${nextNote})는 다음 주 월요일에 공개됩니다.</p>` : ""}`;
 }
@@ -3827,21 +3825,18 @@ function toggleJkvDetail(i) {
 // 판정·선정 시점 주가도 화면에서 뺀다 (2026-12-13 데이빗 결정). 데이터 파일의 price 는 내부 기록용으로 남는다.
 // 내부 선정 로직(DCF 안전마진 30%)은 그대로 쓰되, 화면은 체크리스트·밸류에이션 문지기만 보여준다.
 function jkPickHtml(p, isLatest) {
-  const passAll = jkPassAll(p.metrics);
-  const ok = passAll && (p.valuation ? p.valuation.pass : true);
+  const fresh = p.rules === JK_RULES && p.score;
   return `<div class="card-head"><h3>${isLatest ? "이번 주 조커픽 · " : ""}${escHtml(p.name)} <span class="tk plain">${escHtml(p.ticker)}</span></h3><span class="small faint">${escHtml(p.week)} 주 선정 · ${escHtml(p.market || "")} · ${escHtml(p.source || "")}</span></div>
     ${p.moat ? `<p class="desc"><strong>왜 이 종목인가:</strong> ${escHtml(p.moat)}</p>` : ""}
-    <div class="jk-verdict">${ok ? '<span class="tag inc">정량 기준 통과</span>' : '<span class="tag">체크 참고</span>'}<span>오너 어닝스 <strong>${fmt.n(p.ownerEarnings, 0)}억원</strong> · 순현금 <strong>${fmt.n(p.netCash, 0)}억원</strong>${passAll ? " · 펀더멘털 체크리스트 모두 통과" : ""}</span></div>
-    <div class="eyebrow" style="margin-top:16px">버핏 체크리스트 (펀더멘털)</div>
-    ${jkChecklistHtml(p.metrics)}
-    ${jkValuationHtml(p.valuation)}`;
+    ${fresh ? `<div class="jk-verdict">${p.track ? `<span class="tag new">${p.track}</span>` : ""}<span><strong>${JK_TRACK[p.track] || ""}</strong> · 필수 게이트 통과 · <strong>${p.score.total}점</strong> · 운영진 검토 통과</span></div>${jkJudgeHtml(p)}`
+      : '<p class="small faint">예전 기준(정량 11개)으로 선정된 기록입니다.</p>'}`;
 }
 async function renderMaxJoker() {
   const body = $("#max-body");
   body.dataset.screen = "joker";
   body.innerHTML = [
     maxBackBtn,
-    `<p class="desc"><strong>자체 발굴 트랙</strong>입니다: "워렌 버핏과 찰리 멍거가 2026년 한국 시장에서 투자한다면 어떤 종목을 고를까"를 정해진 산식으로 재현합니다 (레전드들의 실제 매수 기록은 Max 라운지의 매수 가격 따라가기 화면에서 볼 수 있습니다). 1단계로 <strong>정량 체크리스트</strong>(ROE 10년 평균 15% 이상 · 부채비율 85% 이하 + 이자보상배율 5배 이상의 2단 구조 · 영업이익률 변동성 낮음 · 잉여현금흐름 계속 플러스 · 이익의 꾸준한 성장)를 통과한 회사만 남기고, 여기에 <strong>밸류 트랩·지배구조 필터</strong>(최근 이익 방향이 꺾인 회사 · ROE 3년 연속 하락 · 최대주주 지분 50% 초과 · 일 거래대금 5억원 미만 제외)와 <strong>밸류에이션 문지기</strong>(3년 평균 FCF 수익률이 국고채 10년물 금리의 2배 이상 · 펀더멘털과 독립 판정이며 서로 상쇄하지 않음)를 더해 거른 뒤, 2단계로 <strong>오너 어닝스(순이익 + 감가상각비 − 유지보수 설비투자) 2단계 DCF</strong>로 적정주가를 계산해 <strong>안전마진 30% 이상</strong>인 종목을 후보로 뽑습니다. 다만 숫자만으로는 <strong>경제적 해자</strong>와 <strong>사업 지배구조</strong>를 판단할 수 없어, 정량 후보는 매주 그 두 가지에 대한 <strong>운영진 검토를 통과한 종목만</strong> 이 화면에 올라옵니다.</p>`,
+    `<p class="desc"><strong>자체 발굴 트랙</strong>입니다: "워렌 버핏과 찰리 멍거가 2026년 한국 시장에서 투자한다면 어떤 종목을 고를까"를 정해진 산식으로 재현합니다 (레전드들의 실제 매수 기록은 Max 라운지의 매수 가격 따라가기 화면에서 볼 수 있습니다). 기준은 버크셔의 성공 사례 21건과 실패 사례 4건을 매수 시점 숫자로 되짚어 만든 <strong>제2 버크셔 투자원칙</strong>입니다. 먼저 회사를 <strong>세 트랙</strong>으로 나눕니다: <strong>T1</strong> 훌륭한 기업을 합리적 가격에(코카콜라·애플형), <strong>T2</strong> 본업은 멀쩡한데 일시적 사건으로 싸진 회사(아멕스·GEICO형), <strong>T3</strong> 국가·업종 디스카운트로 이익 대비 극단적으로 싼 회사(포스코·대한제분·일본 상사형). 그다음 <strong>필수 게이트 5개</strong>를 하나도 놓치지 않아야 합니다: ① 이해할 수 있고 10년 후 더 강할 사업 ② 정상 이익력(10년 중 8년 흑자 · ROE 중앙값 12% 이상 · 번 이익의 60% 이상이 현금으로 남음) ③ 영구 훼손 신호 없음(매출 정체 · 영업이익률 하락 추세 · 감사의견) ④ 최악에도 살아남는 재무(순차입금 ÷ EBITDA 2.5배 이하 · 이자보상배율 5배 이상) ⑤ 가격(정상 이익수익률 + 성장률이 max(10%, 국고채 + 6%p) 이상 · 트랙별 PER 상한). 통과한 회사는 <strong>100점 점수</strong>(품질 · 생존력 · 가격과 안전마진 · 할인 근거 · 주주정렬)로 매겨 <strong>70점 이상 중 1위</strong>를 후보로 뽑습니다. 숫자로 판정할 수 없는 원칙 ①과 해자·지배구조는 매주 <strong>운영진 검토를 통과한 종목만</strong> 이 화면에 올라옵니다. 회원이 실제로 사고팔 수 있도록 20일 평균 거래대금 10억원 미만 종목은 미리 뺍니다.</p>`,
     `<div class="card" id="jk-latest"><div class="empty">이번 주 조커픽을 불러오는 중…</div></div>`,
     `<div class="card" id="jk-history" hidden></div>`,
     `<div class="card" id="jk-verdicts" hidden></div>`,
@@ -3855,9 +3850,9 @@ async function renderMaxJoker() {
         <div class="field"><label for="jk-cash">순현금 (억원)</label><input id="jk-cash" type="number" step="1" placeholder="순부채면 음수"><span class="hint">현금성 자산 − 총차입금</span></div>
         <div class="field"><label for="jk-shares">발행주식수 (주)</label><input id="jk-shares" class="num-comma" placeholder="예: 15,242,370"></div>
         <div class="field"><label for="jk-price">현재 주가 (원)</label><input id="jk-price" class="num-comma" placeholder="예: 125,000"></div>
-        <div class="field"><label for="jk-g">성장률 % (향후 10년)</label><input id="jk-g" type="number" step="0.5" value="8"></div>
-        <div class="field"><label for="jk-r">할인율 %</label><input id="jk-r" type="number" step="0.5" value="10"></div>
-        <div class="field"><label for="jk-tg">영구성장률 %</label><input id="jk-tg" type="number" step="0.5" value="2"></div>
+        <div class="field"><label for="jk-g">성장률 % (향후 10년)</label><input id="jk-g" type="number" step="0.5" value="5"><span class="hint">이익 성장률 · ROE × 유보율 · 10% 중 가장 작은 값</span></div>
+        <div class="field"><label for="jk-r">할인율 %</label><input id="jk-r" type="number" step="0.5" value="9"><span class="hint">9%와 국고채 10년물 + 4%p 중 큰 값</span></div>
+        <div class="field"><label for="jk-tg">영구성장률 %</label><input id="jk-tg" type="number" step="0.5" value="2.5"></div>
       </div>
       <div class="form-actions" style="margin-top:12px"><button class="btn primary" type="button" id="jk-run">적정주가 계산</button></div>
       <div id="jk-result" hidden style="margin-top:14px"></div>
@@ -3899,9 +3894,9 @@ async function renderMaxJoker() {
     const past = picks.slice(1);
     if (past.length) {
       const hist = $("#jk-history");
-      hist.innerHTML = `<div class="card-head"><h3>지난 조커픽</h3><span class="small faint">매주 1종목 · 선정 당시 기준</span></div>
+      hist.innerHTML = `<div class="card-head"><h3>지난 조커픽</h3><span class="small faint">매주 1종목 · 트랙 · 선정 당시 점수</span></div>
         <div class="tablewrap"><table><thead><tr><th>주차</th><th>종목</th><th>판정</th></tr></thead><tbody>${past.map((p) => {
-          return `<tr><td class="txt">${escHtml(p.week)}</td><td class="txt"><strong>${escHtml(p.name)}</strong> <span class="tk plain">${escHtml(p.ticker)}</span></td><td class="txt">${jkPassAll(p.metrics) ? '<span class="tag inc">정량 기준 통과</span>' : '<span class="tag">체크 참고</span>'}</td></tr>`;
+          return `<tr><td class="txt">${escHtml(p.week)}</td><td class="txt"><strong>${escHtml(p.name)}</strong> <span class="tk plain">${escHtml(p.ticker)}</span></td><td class="txt">${p.rules === JK_RULES && p.score ? `${p.track || ""} · ${p.score.total}점` : '<span class="faint">예전 기준</span>'}</td></tr>`;
         }).join("")}</tbody></table></div>`;
       hist.hidden = false;
     }
