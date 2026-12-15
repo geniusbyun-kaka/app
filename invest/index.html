@@ -4646,7 +4646,9 @@ let stockIndexPromise = null;
 function ensureStockIndex() {
   if (!stockIndexPromise) stockIndexPromise = getStocksJson("index.json").then((idx) => {
     state.stockIndex = idx;
-    $("#stocks-status").textContent = `${idx.count}종목 · ${fmt.time(idx.updated)} 기준${idx.failed?.length ? ` · ${idx.failed.length}개 갱신 실패` : ""}`;
+    // 갱신 실패·거래 종료 개수는 화면에 쓰지 않는다 (2026-12-15 데이빗 요청). 관리자 기기 푸시(check-stocks.mjs)와
+    // My Page '데이터 업데이트 시각' 카드(관리자 전용)에서만 본다.
+    $("#stocks-status").textContent = `${idx.count}종목 · ${fmt.time(idx.updated)} 기준`;
     buildSymList();
     renderStockList();
     const pick = idx.items.find((x) => x.symbol === state.stockSel) || idx.items.find((x) => x.symbol === "AAPL") || idx.items[0];
@@ -4687,7 +4689,7 @@ function renderStockList() {
   const items = q ? searchStocks(q, Infinity) : idx.items.filter((x) => x.kind !== "coin");
   const shown = items.slice(0, 200);
   const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
-  $("#stock-table tbody").innerHTML = shown.length ? shown.map((x) => `<tr data-sym="${x.symbol}" aria-selected="${x.symbol === state.stockSel}"><td class="sym">${x.symbol}</td><td class="name">${KO_NAME[x.symbol] ? `${escHtml(KO_NAME[x.symbol])} <span class="faint">${x.name}</span>` : x.name}</td><td class="txt small faint">${x.sector}</td><td>${fmt.n(x.price)}</td><td class="${cls(x.changePercent)}">${x.changePercent == null ? "–" : fmt.signed(x.changePercent) + "%"}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="5">검색 결과가 없습니다</td></tr>`;
+  $("#stock-table tbody").innerHTML = shown.length ? shown.map((x) => `<tr data-sym="${x.symbol}" aria-selected="${x.symbol === state.stockSel}"><td class="sym">${x.symbol}</td><td class="name">${KO_NAME[x.symbol] ? `${escHtml(KO_NAME[x.symbol])} <span class="faint">${x.name}</span>` : x.name}</td><td class="txt small faint">${x.sector}</td><td>${fmt.n(x.price)}</td><td class="${x.ended ? "small faint" : cls(x.changePercent)}">${x.ended ? "거래 종료" : x.changePercent == null ? "–" : fmt.signed(x.changePercent) + "%"}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="5">검색 결과가 없습니다</td></tr>`;
   $("#stock-count").textContent = items.length > shown.length ? `${items.length}개 중 ${shown.length}개 표시. 검색어로 좁혀 보세요.` : `${items.length}개`;
 }
 async function selectStock(sym) {
@@ -4763,6 +4765,8 @@ function renderStockDetail() {
   const d = state.stocks[state.stockSel]; if (!d) return;
   const range = RANGES.includes(state.stockRange) ? state.stockRange : "1Y";
   const sl = sliceRange(d, range), q = d.quote;
+  // 거래가 끝난 종목 (2026-12-15): 스냅샷이 마지막 거래일이 열흘 넘게 지난 종목에 ended 를 붙인다
+  const ended = !!state.stockIndex?.items?.find((x) => x.symbol === d.symbol)?.ended;
   const first = sl.values[0], last = sl.values.at(-1);
   const base = range === "1D" ? (sl.prev ?? first) : first;
   const chg = last - base, chgPct = base ? chg / base : null;
@@ -4778,8 +4782,9 @@ function renderStockDetail() {
     <div class="stock-price">
       <span class="big">${fmt.n(q.price)}<span class="cur" style="font-family:var(--font);font-size:13px;color:var(--ink-3);margin-left:4px">${d.currency}</span></span>
       <span class="chg ${dir}">${arrow} ${fmt.n(Math.abs(chg))} (${fmt.signed(chgPct * 100)}%) <span style="font-weight:400;font-family:var(--font)">${rangeLabel}</span></span>
-      <span class="when">${q.marketTime ? `마감 ${fmt.time(q.marketTime)} 기준 · 스냅샷 ${fmt.ago(d.updated)}` : ""}</span>
+      <span class="when">${ended ? `마지막 거래일 ${d.daily.to} 종가` : q.marketTime ? `마감 ${fmt.time(q.marketTime)} 기준 · 스냅샷 ${fmt.ago(d.updated)}` : ""}</span>
     </div>
+    ${ended ? `<p class="small faint" style="margin:4px 0 0">${d.daily.to} 이후 거래가 없는 종목입니다 (인수합병·상장폐지 등). 가격과 차트는 마지막 거래일까지의 기록입니다.</p>` : ""}
     <div class="ranges" role="group">${RANGES.map((r) => `<button type="button" data-range="${r}" aria-pressed="${r === range}">${r}</button>`).join("")}</div>
     <div class="chart tall"><canvas id="chart-stock"></canvas></div>
     <div class="stats">
@@ -5461,7 +5466,14 @@ async function loadDataStatus() {
   return r.json();
 }
 function dataStatusHtml(st) {
-  const rows = (st.datasets || []).map((d) => `<div class="ds-row${d.late ? " late" : ""}"><span class="nm">${escHtml(d.name)}<br><span class="sc">${escHtml(d.schedule || "")}</span></span><span class="at">${d.updated ? `${fmt.time(d.updated)}<br>${fmt.ago(d.updated)}` : "기록 없음"}${d.late ? "<br>늦어지는 중" : ""}</span></div>`);
+  // 종목 스냅샷의 갱신 실패·거래 종료 목록 (2026-12-15): 예전엔 종목 탭에 모두에게 보였던 것을 관리자 카드로 옮김
+  const issuesHtml = (iss) => {
+    if (!iss) return "";
+    const f = iss.failed || [], e = iss.ended || [];
+    return (f.length ? `<br><span class="sc" style="color:#B07F00">갱신 실패 ${f.length}개 (직전 데이터 유지): ${f.map(escHtml).join(", ")}</span>` : "")
+      + (e.length ? `<br><span class="sc">거래 종료 ${e.length}개 (인수합병·상장폐지): ${e.map(escHtml).join(", ")}</span>` : "");
+  };
+  const rows = (st.datasets || []).map((d) => `<div class="ds-row${d.late ? " late" : ""}"><span class="nm">${escHtml(d.name)}<br><span class="sc">${escHtml(d.schedule || "")}</span>${issuesHtml(d.issues)}</span><span class="at">${d.updated ? `${fmt.time(d.updated)}<br>${fmt.ago(d.updated)}` : "기록 없음"}${d.late ? "<br>늦어지는 중" : ""}</span></div>`);
   return rows.join("") || `<div class="empty">아직 기록이 없습니다.</div>`;
 }
 async function fillMyExtras(alive) {

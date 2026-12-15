@@ -42,6 +42,19 @@ jobs:
           EDGAR_USER_AGENT: ${{ secrets.EDGAR_USER_AGENT }}
         run: node scripts/fetch-div-quality.mjs out
 
+      # 갱신 실패·새로 거래 종료된 종목은 화면에 쓰지 않고 관리자 기기로만 알린다 (2026-12-15, scripts/check-stocks.mjs)
+      - name: Notify admins about stock update problems
+        continue-on-error: true
+        env:
+          VAPID_PUBLIC_KEY: "BBnYA41yeJeuE7v-oUUqzSCYlWno4B_rMg3Wq8b-XBgERq-vLmO47UHSmBCDKec7ziJTJjvhhuoal0se_OHut1c"
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+        run: |
+          npm install --no-save --no-audit --no-fund web-push@4
+          node scripts/check-stocks.mjs out/index.json
+
       - name: Publish to stocks branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
