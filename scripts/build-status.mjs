@@ -28,7 +28,7 @@ const DATASETS = [
   { key: "market", name: "시세 (나스닥 선물·환율·코인)", branch: "data", file: "latest.json", field: "updated", schedule: "10분마다", limitMin: 60, workflow: "market-data.yml" },
   { key: "news", name: "CNBC 뉴스", branch: "news", file: "news.json", field: "updated", schedule: "하루 4번 (6·12·18·0시 무렵)", limitMin: 8 * H, workflow: "news-data.yml" },
   { key: "stockNews", name: "종목 뉴스 (My Page)", branch: "news", file: "stock-news.json", field: "updated", schedule: "하루 4번 (6·12·18·0시 무렵)", limitMin: 8 * H, workflow: "news-data.yml" },
-  { key: "stocks", name: "종목 가격·매수 가격", branch: "stocks", file: "index.json", field: "updated", schedule: "평일 아침 (뉴욕 마감 후)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml" },
+  { key: "stocks", name: "종목 가격·매수 가격", branch: "stocks", file: "index.json", field: "updated", schedule: "평일 아침 (뉴욕 마감 후)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml", issues: true },
   { key: "divQuality", name: "배당 품질", branch: "stocks", file: "div-quality.json", field: "updated", schedule: "평일 아침 (종목 가격과 함께)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml" },
   { key: "movers", name: "매일 주요 종목 뉴스", branch: "movers", file: "daily-movers.json", field: "publishAt", schedule: "화~토 아침", limitMin: 30 * H, weekday: true, workflow: "daily-movers.yml" },
   { key: "filings", name: "레전드 13F·공시", branch: "filings", file: "events.json", field: "updated", schedule: "매일 아침", limitMin: 30 * H, workflow: "filings-data.yml" },
@@ -60,11 +60,13 @@ function toIso(v) {
 
 async function fileUpdated(ds) {
   const j = await getJson(`https://raw.githubusercontent.com/${REPO}/${ds.branch}/${ds.file}?t=${Date.now()}`);
+  // 종목 스냅샷의 갱신 실패·거래 종료 목록 (2026-12-15): 화면 대신 관리자 전용 '데이터 업데이트 시각' 카드에 보여 준다
+  const issues = ds.issues && j ? { failed: j.failed || [], ended: j.ended || [] } : undefined;
   const v = toIso(j?.[ds.field]);
-  if (v) return v;
+  if (v) return { updated: v, issues };
   // 파일에 시각이 없으면 브랜치 마지막 커밋 시각
   const c = await getJson(`https://api.github.com/repos/${REPO}/commits/${ds.branch}`, headers);
-  return toIso(c?.commit?.committer?.date);
+  return { updated: toIso(c?.commit?.committer?.date), issues };
 }
 
 async function lastRun(workflow) {
@@ -89,11 +91,11 @@ async function main() {
   for (const ds of DATASETS) {
     const run = await lastRun(ds.workflow);
     // 파일이 없는 항목(매수 알림)은 마지막 성공 실행 시각을 갱신 시각으로 본다
-    const updated = ds.branch ? await fileUpdated(ds) : (run?.lastSuccessAt ?? null);
+    const { updated, issues } = ds.branch ? await fileUpdated(ds) : { updated: run?.lastSuccessAt ?? null };
     const ageMin = updated ? Math.round((now - new Date(updated)) / 60000) : null;
     const limitMin = limitFor(ds, now);
     const late = ageMin == null || ageMin > limitMin;
-    datasets.push({ key: ds.key, name: ds.name, branch: ds.branch, file: ds.file, schedule: ds.schedule, updated, ageMin, limitMin, late, workflow: ds.workflow, lastRun: run });
+    datasets.push({ key: ds.key, name: ds.name, branch: ds.branch, file: ds.file, schedule: ds.schedule, updated, ageMin, limitMin, late, workflow: ds.workflow, lastRun: run, ...(issues ? { issues } : {}) });
     console.log(`[status] ${late ? "늦음" : "정상"} ${ds.key}: ${updated ?? "알 수 없음"} (${ageMin ?? "?"}분 전, 한도 ${limitMin}분)`);
   }
   const out = { updated: now.toISOString(), late: datasets.filter((d) => d.late).map((d) => d.key), datasets };
