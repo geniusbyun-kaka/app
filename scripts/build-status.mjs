@@ -32,7 +32,7 @@ const DATASETS = [
   { key: "divQuality", name: "배당 품질", branch: "stocks", file: "div-quality.json", field: "updated", schedule: "평일 아침 (종목 가격과 함께)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml" },
   { key: "movers", name: "매일 주요 종목 뉴스", branch: "movers", file: "daily-movers.json", field: "publishAt", schedule: "화~토 아침", limitMin: 30 * H, weekday: true, workflow: "daily-movers.yml" },
   { key: "filings", name: "레전드 13F·공시", branch: "filings", file: "events.json", field: "updated", schedule: "매일 아침", limitMin: 30 * H, workflow: "filings-data.yml" },
-  { key: "joker", name: "조커픽", branch: "joker", file: "joker-picks.json", field: "updated", schedule: "매주 토요일 아침", limitMin: 8 * 24 * H, workflow: "joker-picks.yml" },
+  { key: "joker", name: "조커픽", branch: "joker", file: "meta.json", field: "updated", schedule: "매주 토요일 아침", limitMin: 8 * 24 * H, workflow: "joker-picks.yml" },
   { key: "pushAlerts", name: "매수 알림 발송", branch: null, file: null, field: null, schedule: "화~토 아침 (뉴욕 마감 15분 뒤)", limitMin: 30 * H, weekday: true, workflow: "push-alerts.yml" },
 ];
 
