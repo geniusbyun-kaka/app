@@ -5360,7 +5360,10 @@ async function myStockRows(stocks, cmpGurus) {
         rel = cur != null ? cur / rec.mid - 1 : null;
         grade = rel == null ? -1 : rel <= 0 ? 2 : rel <= 0.1 ? 1 : 0;
       }
-      matches.push({ g, h, rec, avg, cur, rel, grade });
+      // 대가가 다른 클래스(예: LEN 관심인데 LEN-B 보유)를 들고 있으면 대비 계산은 그 클래스 가격으로 하므로,
+      // 현재가·전일비 칸도 같은 클래스 시세로 보여준다 (대비 % 와 현재가가 서로 다른 종목을 가리키지 않도록)
+      const quoteItem = holdSym && holdSym !== sym ? idx.find((x) => x.symbol === holdSym) || null : null;
+      matches.push({ g, h, rec, avg, cur, rel, grade, quoteItem });
     }
     // 관심 레전드 중 보유자가 없으면 나머지 추적 레전드의 보유 여부를 찾아 보여준다.
     // '보유 없음'이라고만 쓰면 다른 레전드(예: 매클레모어의 UNH)가 보유 중인 사실을 가리게 된다.
@@ -5393,6 +5396,10 @@ function myStockTableHtml(rows) {
       return [`<tr><td class="txt">${stockCell(r)}</td><td class="txt faint" colspan="6">${msg}</td>${quote}${tail}</tr>`];
     }
     return r.matches.map((m) => {
+      const qi = m.quoteItem;
+      const mQuote = qi
+        ? `<td>${fmt.n(qi.price)} <span class="faint small">${qi.symbol}</span></td><td class="${cls(qi.changePercent)}">${qi.changePercent == null ? "–" : fmt.signed(qi.changePercent) + "%"}</td>`
+        : quote;
       const gname = GURU_SHORT[m.g.id] || m.g.name;
       const holdNote = m.h?.ticker && m.h.ticker !== r.sym ? ` <span class="faint small">(${m.h.ticker} 보유)</span>` : "";
       const weightNote = m.h ? `<span class="faint small">비중 ${fmt.n(m.h.weight * 100, 1)}%</span>` : `<span class="faint small">13F 반영 전 신규 지분</span>`;
@@ -5404,7 +5411,7 @@ function myStockTableHtml(rows) {
         : `<td class="txt faint" colspan="4">Pro 구독부터 🔒</td>`;
       return `<tr><td class="txt">${stockCell(r)}</td>${proCells}
         <td class="txt">${gname}${holdNote} ${weightNote}</td>
-        <td class="txt">${m.rec ? m.rec.period + (m.rec.form4 ? ` <span class="tag new">${m.rec.evLabel || "Form 4"}</span>` : "") : "–"}</td>${quote}${tail}</tr>`;
+        <td class="txt">${m.rec ? m.rec.period + (m.rec.form4 ? ` <span class="tag new">${m.rec.evLabel || "Form 4"}</span>` : "") : "–"}</td>${mQuote}${tail}</tr>`;
     });
   });
   const upsell = proOk ? "" : `<p class="small faint" style="margin:0 0 8px">레전드 <strong>판단·최근 매수가(추정)·추정 평균단가 비교</strong>는 <strong>Pro 구독부터</strong> 제공됩니다. <button class="chip" type="button" id="my-pro-upsell">구독 안내 →</button></p>`;
