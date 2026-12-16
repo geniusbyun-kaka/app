@@ -71,7 +71,7 @@ a{color:var(--accent)}
 /* 소개 탭 강조 문구: 로고의 세 산 색(초록·파랑·빨강)을 순서대로 입혀 모바일에서도 bold 가 또렷이 보이게 */
 #panel-intro strong{font-weight:700}
 .mt-g{color:var(--mt-green)} .mt-b{color:var(--mt-blue)} .mt-r{color:var(--mt-red)}
-/* 글자 크기는 전 탭 공통으로 기사 본문 수준(본문 16px 안팎)으로 키움 (2026-10 David 요청) */
+/* 글자 크기는 전 탭 공통으로 기사 본문 수준(본문 16px 안팎)으로 키움 (2026-10 운영자 요청) */
 
 /* header */
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
@@ -352,6 +352,9 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 .my-alert .t{font-size:14px;font-weight:600;color:var(--ink);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .my-alert .t .when{font-size:11.5px;font-weight:500;color:var(--ink-3)}
 .my-alert .b{font-size:12.5px;color:var(--ink-2);white-space:pre-line;padding:0 0 10px;line-height:1.55;font-family:var(--mono)}
+.my-alert-more>summary{list-style:none;cursor:pointer;text-align:center;padding:12px 0 4px;font-size:13px;font-weight:600;color:var(--accent)}
+.my-alert-more>summary::-webkit-details-marker{display:none}
+.my-alert-more[open]>summary{display:none}
 .ds-row{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line-2);font-size:13.5px}
 .ds-row:last-child{border-bottom:0}
 .ds-row .nm{flex:1;min-width:0;color:var(--ink)}
@@ -799,7 +802,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 뉴스 -->
   <!-- 소개 탭: 회사 소개와 투자 인증. 글은 계속 추가됩니다 -->
   <section class="panel" id="panel-intro" role="tabpanel" hidden>
-    <!-- 워렌 버핏 추모 (2026-12-05 David 결정). <strong> 을 쓰지 않는다: 아래 소개 글 강조 색 순서가 밀리지 않게 -->
+    <!-- 워렌 버핏 추모 (2026-12-05 운영자 결정). <strong> 을 쓰지 않는다: 아래 소개 글 강조 색 순서가 밀리지 않게 -->
     <div class="card tribute">
       <p class="tribute-name">워렌 버핏<span>1930. 8. 30 ~ 2026. 12. 1</span></p>
       <p class="desc">모픽이 배우는 투자 원칙을 세상에 보여준 워렌 버핏이 2026년 12월 1일, 96세로 세상을 떠났습니다. 고인의 명복을 빕니다. 좋은 기업을 사서 오래 기다리는 그의 원칙은 모픽이 계속 이어가겠습니다.</p>
@@ -914,8 +917,50 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
 
   <!-- 백테스트 -->
   <section class="panel" id="panel-backtest" role="tabpanel" hidden>
+    <!-- 종목 비교는 가장 단순한 백테스트(바이 앤 홀드)라 종목 탭에서 이 탭 맨 위로 옮김 (2026-12-16). 종목 상세의 '다른 종목과 비교' 버튼이 여기로 온다 -->
     <div class="card">
-      <div class="card-head"><h3>전략 설정</h3><span class="small faint" id="bt-datarange">일봉 데이터 불러오는 중</span></div>
+      <div class="card-head"><h3>종목 비교 (사서 들고 있었다면)</h3><span class="small faint">같은 날, 같은 금액으로 사서 그대로 두었을 때</span></div>
+      <div class="cmp-inputs">
+        <div class="field"><label for="cmp-s1"><span class="sw" style="--c:var(--nq)"></span>종목 1</label><input id="cmp-s1" list="sym-list" value="QQQ" placeholder="티커"></div>
+        <div class="field"><label for="cmp-s2"><span class="sw" style="--c:var(--fx)"></span>종목 2</label><input id="cmp-s2" list="sym-list" value="TQQQ" placeholder="티커"></div>
+        <div class="field"><label for="cmp-s3"><span class="sw" style="--c:var(--strat)"></span>종목 3</label><input id="cmp-s3" list="sym-list" placeholder="(선택)"></div>
+        <div class="field"><label for="cmp-s4"><span class="sw" style="--c:var(--c4)"></span>종목 4</label><input id="cmp-s4" list="sym-list" placeholder="(선택)"></div>
+      </div>
+      <datalist id="sym-list"></datalist>
+      <div class="cmp-row">
+        <div class="chips" aria-label="기간">
+          <button class="chip" type="button" data-cy="1">1년</button><button class="chip" type="button" data-cy="3">3년</button><button class="chip" type="button" data-cy="5">5년</button><button class="chip" type="button" data-cy="10">10년</button><button class="chip" type="button" data-cy="20">20년</button><button class="chip" type="button" data-cy="0">최대</button>
+        </div>
+        <div class="field cmp-dates"><label for="cmp-start">시작일</label><input id="cmp-start" type="date"></div>
+        <div class="field cmp-dates"><label for="cmp-end">종료일</label><input id="cmp-end" type="date"></div>
+        <div class="field"><label for="cmp-amt">시작 금액</label><input id="cmp-amt" class="num-comma" type="number" min="0" step="1000" value="10000"></div>
+        <div class="field"><label for="cmp-div">배당</label><select id="cmp-div"><option value="tr">재투자</option><option value="pr">미포함</option></select></div>
+        <div class="field"><label for="cmp-cur">기준 통화</label><select id="cmp-cur"><option value="USD">달러</option><option value="KRW">원화 환산</option></select></div>
+        <button class="btn primary" id="cmp-run" type="button">비교</button>
+      </div>
+      <div class="cmp-note" id="cmp-note"></div>
+    </div>
+    <div id="cmp-results" hidden>
+      <div class="panel">
+        <div class="card">
+          <div class="card-head"><h3 id="cmp-title">1만 달러의 성장</h3><label class="small"><input type="checkbox" id="cmp-log"> 로그 스케일</label></div>
+          <div class="chart tall"><canvas id="chart-cmp"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>결과 요약</h3></div>
+          <div class="cmp-note" id="cmp-report" style="margin-top:0"></div>
+        </div>
+        <div class="card">
+          <div class="tablewrap"><table id="cmp-table"><thead><tr><th>종목</th><th>시작</th><th>최종 금액</th><th>총 수익률</th><th>연평균</th><th>최대 낙폭</th><th>연 변동성</th><th>샤프</th><th>최악의 해</th><th>최고의 해</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>고점 대비 낙폭</h3></div>
+          <div class="chart short"><canvas id="chart-cmp-dd"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>전략 백테스트</h3><span class="small faint" id="bt-datarange">일봉 데이터 불러오는 중</span></div>
       <div class="form">
         <div class="field"><label for="bt-asset">투자 대상</label><select id="bt-asset">
           <option value="NQ=F">나스닥 100 선물 (NQ)</option>
@@ -1001,47 +1046,6 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     </div>
     <div class="card" id="stock-detail">
       <div class="empty">종목을 선택하면 30년 차트가 여기에 표시됩니다</div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h3>종목 비교</h3><span class="small faint">같은 기간, 같은 금액으로 시작했을 때</span></div>
-      <div class="cmp-inputs">
-        <div class="field"><label for="cmp-s1"><span class="sw" style="--c:var(--nq)"></span>종목 1</label><input id="cmp-s1" list="sym-list" value="QQQ" placeholder="티커"></div>
-        <div class="field"><label for="cmp-s2"><span class="sw" style="--c:var(--fx)"></span>종목 2</label><input id="cmp-s2" list="sym-list" value="TQQQ" placeholder="티커"></div>
-        <div class="field"><label for="cmp-s3"><span class="sw" style="--c:var(--strat)"></span>종목 3</label><input id="cmp-s3" list="sym-list" placeholder="(선택)"></div>
-        <div class="field"><label for="cmp-s4"><span class="sw" style="--c:var(--c4)"></span>종목 4</label><input id="cmp-s4" list="sym-list" placeholder="(선택)"></div>
-      </div>
-      <datalist id="sym-list"></datalist>
-      <div class="cmp-row">
-        <div class="chips" aria-label="기간">
-          <button class="chip" type="button" data-cy="1">1년</button><button class="chip" type="button" data-cy="3">3년</button><button class="chip" type="button" data-cy="5">5년</button><button class="chip" type="button" data-cy="10">10년</button><button class="chip" type="button" data-cy="20">20년</button><button class="chip" type="button" data-cy="0">최대</button>
-        </div>
-        <div class="field cmp-dates"><label for="cmp-start">시작일</label><input id="cmp-start" type="date"></div>
-        <div class="field cmp-dates"><label for="cmp-end">종료일</label><input id="cmp-end" type="date"></div>
-        <div class="field"><label for="cmp-amt">시작 금액</label><input id="cmp-amt" class="num-comma" type="number" min="0" step="1000" value="10000"></div>
-        <div class="field"><label for="cmp-div">배당</label><select id="cmp-div"><option value="tr">재투자</option><option value="pr">미포함</option></select></div>
-        <div class="field"><label for="cmp-cur">기준 통화</label><select id="cmp-cur"><option value="USD">달러</option><option value="KRW">원화 환산</option></select></div>
-        <button class="btn primary" id="cmp-run" type="button">비교</button>
-      </div>
-      <div class="cmp-note" id="cmp-note"></div>
-    </div>
-    <div id="cmp-results" hidden>
-      <div class="panel">
-        <div class="card">
-          <div class="card-head"><h3 id="cmp-title">1만 달러의 성장</h3><label class="small"><input type="checkbox" id="cmp-log"> 로그 스케일</label></div>
-          <div class="chart tall"><canvas id="chart-cmp"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3>결과 요약</h3></div>
-          <div class="cmp-note" id="cmp-report" style="margin-top:0"></div>
-        </div>
-        <div class="card">
-          <div class="tablewrap"><table id="cmp-table"><thead><tr><th>종목</th><th>시작</th><th>최종 금액</th><th>총 수익률</th><th>연평균</th><th>최대 낙폭</th><th>연 변동성</th><th>샤프</th><th>최악의 해</th><th>최고의 해</th></tr></thead><tbody></tbody></table></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3>고점 대비 낙폭</h3></div>
-          <div class="chart short"><canvas id="chart-cmp-dd"></canvas></div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -1349,7 +1353,7 @@ function renderGate() {
     return;
   }
   // 비밀번호 로그인: 스토어 심사 담당자처럼 메일 인증을 받을 수 없는 계정용 (계정은 Supabase 대시보드에서 관리자가 만든다)
-  // 일반 회원이 헷갈리지 않게 첫 화면에는 버튼을 두지 않는다 (2026-12-13 데이빗 결정).
+  // 일반 회원이 헷갈리지 않게 첫 화면에는 버튼을 두지 않는다 (2026-12-13 운영자 결정).
   // 여는 방법: 로그인 화면의 모픽 로고를 3초 안에 5번 누르기, 또는 주소에 ?login=pw (심사 안내문: docs/launch-checklist.md)
   if (auth.step === "pw") {
     $("#gate-body").innerHTML = `
@@ -1660,7 +1664,7 @@ function renderQuotes() {
   if (!$("#panel-crypto").hidden) { renderCoinTiles(); renderKimchi(); }
 }
 // 맨 위 시세 줄에 '몇 시 기준'을 늘 붙여, 받은 시각을 보여 준다.
-// (2026-12-11: 1시간 넘으면 붙던 노란 '갱신 안 됨' 경고는 데이빗 요청으로 빼고 시각만 남김)
+// (2026-12-11: 1시간 넘으면 붙던 노란 '갱신 안 됨' 경고는 운영자 요청으로 빼고 시각만 남김)
 // 주말·휴장일에는 받은 시각(예: 일요일 07:47)이 아니라 선물 장이 닫힌 시각을 '마감 기준'으로 보여 준다
 // (2026-12-13: 일요일 아침에 '07:47 기준'이 떠서 그 시각 시세처럼 읽히던 문제)
 function markStripStale() {
@@ -2649,7 +2653,7 @@ function applyPricedEvents(rec, events) {
 // (알파벳 2분기: 2,454만 주 중 사모 매입 1,421만 주만 $351.81, 나머지 1,033만 주는 추정 단가).
 // 여기에 마지막 13F 분기말 뒤의 실단가 매수(아직 13F 에 안 잡힌 물량)를 더한다. stock 이 없으면 추정 단가 몫은 건너뛴다.
 //
-// 평균단가 점검 (2026-12-15, 버크셔·퍼싱 전 종목 확인 후 데이빗 요청으로 정리)
+// 평균단가 점검 (2026-12-15, 버크셔·퍼싱 전 종목 확인 후 운영자 요청으로 정리)
 //  · 데이터 시작 전부터 보유(buys.preData): 계산하지 않는다 (애플 $131 처럼 실제와 동떨어진 값이 나왔다)
 //  · AVG_COST_UNKNOWN: 합병·분할·CUSIP 변경으로 받은 주식이 섞여 13F 로 단가를 알 수 없는 종목. 계산하지 않는다
 //  · AVG_COST_QTR: 분기 최저가 +5% 가 실제 매수 시기와 크게 어긋나는 분기의 단가를 직접 지정
@@ -2661,7 +2665,7 @@ const AVG_COST_UNKNOWN = {
 };
 const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
 //
-// 8명 전체 점검 뒤 자동 규칙 추가 (2026-12-15, 데이빗: "모르는 데 차이가 너무 크면 숫자 대신 –").
+// 8명 전체 점검 뒤 자동 규칙 추가 (2026-12-15, 운영자: "모르는 데 차이가 너무 크면 숫자 대신 –").
 // 퍼스트 이글처럼 종목이 많아 하나하나 볼 수 없는 경우에도 아래 규칙으로 걸러진다
 //  · buys.inherited: 합병·CUSIP 변경으로 받은 주식 (analyzeFilings 의 corpFrom)
 //  · 상장 분기 매수: 그 분기 안에 상장한 종목을 그 분기에 산 몫이 10% 이상 (공모·분할 신주로 받은 주식이 많고, 첫날 가격이 들쭉날쭉)
@@ -3161,7 +3165,7 @@ function renderMoversTeaser() {
   const d = state.movers;
   if (!moversVisible()) { el.innerHTML = ""; if (pastEl) pastEl.innerHTML = ""; return; }
   const open = new Set([...(pastEl || el).querySelectorAll("details.mv-past[open]")].map((x) => x.dataset.date));
-  // 지난 회차는 직전 하나만, 뉴스 탭 맨 아래에 (2026-12-08 David 결정): 새 회차가 나오면 오늘 것이 지난 회차로 내려가고 그 전 것은 사라진다
+  // 지난 회차는 직전 하나만, 뉴스 탭 맨 아래에 (2026-12-08 운영자 결정): 새 회차가 나오면 오늘 것이 지난 회차로 내려가고 그 전 것은 사라진다
   const past = d.sample ? [] : (state.moversHistory || []).filter((h) => h.tradeDate < d.tradeDate).slice(0, 1);
   el.innerHTML = `<div class="card mv-teaser">
     <div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
@@ -3212,7 +3216,7 @@ function mvGroupsHtml(d) {
       ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
   }).join("");
 }
-// 라운지 '지난 주요 종목 뉴스': 직전 5회를 접어 두고, 누르면 그 회차 전체가 펼쳐진다 (2026-12-13 데이빗 결정).
+// 라운지 '지난 주요 종목 뉴스': 직전 5회를 접어 두고, 누르면 그 회차 전체가 펼쳐진다 (2026-12-13 운영자 결정).
 // 새 회차가 나오면 가장 오래된 회차가 빠진다 (movers 브랜치도 최근 6회만 남긴다).
 const MV_LOUNGE_PAST = 5;
 function renderMaxMoversPast() {
@@ -3556,8 +3560,8 @@ function renderMaxPortfolio() {
       <p class="small faint" style="margin-top:12px">출처: 버크셔 해서웨이 10-Q(현금성 자산·영업이익·주식 매매)와 13F(상장주식 구성). 영업이익·매매 금액은 약식 수치이고 업종 구분은 모픽이 임의로 묶은 것입니다. 비율을 쉽게 보여주는 예시일 뿐, 특정 비중을 권유하는 것이 아닙니다.</p>
     </div>`,
   ].join("");
-  // 화면 순서: 버핏식 매월 월급 관리 → 현금 비중 원칙 (David 2026-10-07)
-  // VOO 적립 시뮬레이션은 초보 탭 맨 아래로 이동 (David 2026-10-10)
+  // 화면 순서: 버핏식 매월 월급 관리 → 현금 비중 원칙 (운영자 2026-10-07)
+  // VOO 적립 시뮬레이션은 초보 탭 맨 아래로 이동 (운영자 2026-10-10)
   body.appendChild($("#pf-card", body));
   initCommaInputs(body);
   // 버크셔 현금 비중: 현금성 자산 ÷ (현금성 자산 + 13F 상장주식 평가액)
@@ -3767,7 +3771,7 @@ function jkvDetailHtml(r) {
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
 function jkVerdictSeriesHtml(vd) {
-  // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 집중분석해 공개한다 (David 로직).
+  // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 집중분석해 공개한다 (운영자 로직).
   // 추가 판정(금융·지주·리츠 · 10년 이력 부족, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
   // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다 (공개된 회차 번호는 바뀌지 않는다 · 2026-12-06 결정).
   const judgeable = (r) => !r.extra && (r.verdict === "pass" || r.verdict === "fail");
@@ -3813,8 +3817,8 @@ function toggleJkvDetail(i) {
   const more = $(`#jk-verdicts [data-jkv="${i}"] .jkv-more`);
   if (more) more.textContent = d.hidden ? "근거 ▾" : "접기 ▴";
 }
-// 적정주가·안전마진 숫자는 화면에 보여주지 않는다 (서비스가 가격을 단정하는 리스크 — David 결정 2026-10-02).
-// 판정·선정 시점 주가도 화면에서 뺀다 (2026-12-13 데이빗 결정). 데이터 파일의 price 는 내부 기록용으로 남는다.
+// 적정주가·안전마진 숫자는 화면에 보여주지 않는다 (서비스가 가격을 단정하는 리스크 — 운영자 결정 2026-10-02).
+// 판정·선정 시점 주가도 화면에서 뺀다 (2026-12-13 운영자 결정). 데이터 파일의 price 는 내부 기록용으로 남는다.
 // 내부 선정 로직(DCF 안전마진 30%)은 그대로 쓰되, 화면은 체크리스트·밸류에이션 문지기만 보여준다.
 function jkPickHtml(p, isLatest) {
   const passAll = jkPassAll(p.metrics);
@@ -4319,12 +4323,40 @@ async function addPriceAlert(sym, price) {
   if (error) return alert(`저장하지 못했습니다: ${error.message}`);
   priceAlerts.push(data); refreshAlertsCard();
 }
+// 목표가 수정 (2026-12-16): 표의 '수정' 을 누르면 그 줄 목표가가 입력칸으로 바뀌고 저장·취소가 나온다.
+// 계정 목록은 DB 권한(수정 권한 없음)을 늘리지 않으려고 새 목표가로 한 줄 넣고 예전 줄을 지운다 (같은 날 다시 도달하면 한 번 더 알림이 갈 수 있음).
+var alEditIdx = -1; // (var: 위와 같은 이유) 수정 중인 줄 번호, -1 이면 없음
+async function editPriceAlert(i, price) {
+  if (!(price > 0)) return alert("목표 매입가를 입력하세요.");
+  if (!priceAlerts) { const l = localAlerts(); if (!l[i]) return; l[i] = { ...l[i], price }; cacheSet("md:alerts", l); alEditIdx = -1; return refreshAlertsCard(); }
+  const a = priceAlerts[i]; if (!a) return;
+  if (Number(a.target) === price) { alEditIdx = -1; return refreshAlertsCard(); }
+  const ins = await sb.from("price_alerts").insert({ user_id: auth.user.id, ticker: a.ticker, target: price }).select("id,ticker,target,hit").single();
+  if (ins.error) return alert(`수정하지 못했습니다: ${ins.error.message}`);
+  const del = await sb.from("price_alerts").delete().eq("id", a.id);
+  if (del.error) { await sb.from("price_alerts").delete().eq("id", ins.data.id); return alert(`수정하지 못했습니다: ${del.error.message}`); }
+  priceAlerts[i] = ins.data; alEditIdx = -1; refreshAlertsCard();
+}
+document.addEventListener("keydown", (e) => {
+  if (!e.target.matches?.("[data-al-edit-input]")) return;
+  if (e.key === "Enter") { e.preventDefault(); e.target.closest("tr")?.querySelector("[data-al-save]")?.click(); }
+  if (e.key === "Escape") { alEditIdx = -1; refreshAlertsCard(); }
+});
+// 라운지·My Page 공용 클릭 처리 (수정 · 저장 · 취소). 처리했으면 true
+function onAlertEditClick(e) {
+  const ed = e.target.closest("[data-al-edit]");
+  if (ed) { alEditIdx = +ed.dataset.alEdit; refreshAlertsCard(); const inp = document.querySelector("[data-al-edit-input]"); if (inp) { inp.focus(); inp.select(); } return true; }
+  const sv = e.target.closest("[data-al-save]");
+  if (sv) { const inp = sv.closest("tr")?.querySelector("[data-al-edit-input]"); editPriceAlert(+sv.dataset.alSave, Number(inp?.value)); return true; }
+  if (e.target.closest("[data-al-cancel]")) { alEditIdx = -1; refreshAlertsCard(); return true; }
+  return false;
+}
 async function delPriceAlert(i) {
-  if (!priceAlerts) { const l = localAlerts(); l.splice(i, 1); cacheSet("md:alerts", l); return refreshAlertsCard(); }
+  if (!priceAlerts) { const l = localAlerts(); l.splice(i, 1); cacheSet("md:alerts", l); alEditIdx = -1; return refreshAlertsCard(); }
   const a = priceAlerts[i]; if (!a) return;
   const { error } = await sb.from("price_alerts").delete().eq("id", a.id);
   if (error) return alert(`삭제하지 못했습니다: ${error.message}`);
-  priceAlerts.splice(i, 1); refreshAlertsCard();
+  priceAlerts.splice(i, 1); alEditIdx = -1; refreshAlertsCard();
 }
 // 매수 가격 따라가기 화면 하단에 들어가는 매입 가격 알림 카드.
 // My Page 에도 같은 카드를 넣는다 (2026-12-15, ctx "my"). 목록·저장은 하나를 함께 쓰고 입력칸 id 만 ctx 로 나눈다.
@@ -4340,7 +4372,7 @@ function alertsCardHtml(ctx = "max") {
   const favChips = ctx === "my" ? favStocks().filter((sym) => !list.some((a) => a.sym === sym)).slice(0, 12) : [];
   const head = cloud ? "뉴욕 장 마감 15분 뒤 · 한국시간 06:15 (서머타임 05:15)" : "로그인하면 알림 발송";
   const desc = cloud
-    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하인 날마다</strong> 장 마감 15분 뒤에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 그만 받으려면 목록에서 삭제하세요.`
+    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하인 날마다</strong> 장 마감 15분 뒤에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 목표가는 <strong>수정</strong>으로 바꾸고, 그만 받으려면 <strong>삭제</strong>하세요.`
     : priceAlertsErr
       ? `알림 목록을 계정에서 불러오지 못해 지금은 이 브라우저에만 저장됩니다. (${escHtml(priceAlertsErr)})`
       : `눈여겨본 종목의 목표 매입가를 등록해 두세요. <strong>로그인</strong>하면 계정에 저장되고, 뉴욕 종가가 목표가 이하로 내려온 날 아침에 알림을 보내 드립니다. 로그인 전에는 이 브라우저에만 저장됩니다.`;
@@ -4355,7 +4387,12 @@ function alertsCardHtml(ctx = "max") {
       ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>종목</th><th>목표가</th><th>현재가</th><th>상태</th><th></th></tr></thead><tbody>${list.map((a, i) => {
         const cur = state.stockIndex?.items.find((x) => x.symbol === a.sym)?.price ?? null;
         const hit = cur != null && cur <= a.price;
-        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>$${fmt.n(a.price)}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td><button class="chip" type="button" data-al-del="${i}">삭제</button></td></tr>`;
+        const editing = i === alEditIdx;
+        const target = editing ? `<input data-al-edit-input type="number" min="0" step="0.01" value="${a.price}" aria-label="${escHtml(a.sym)} 새 목표 매입가" style="width:7em;text-align:right">` : `$${fmt.n(a.price)}`;
+        const acts = editing
+          ? `<button class="chip" type="button" data-al-save="${i}">저장</button> <button class="chip" type="button" data-al-cancel>취소</button>`
+          : `<button class="chip" type="button" data-al-edit="${i}">수정</button> <button class="chip" type="button" data-al-del="${i}">삭제</button>`;
+        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>${target}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td style="white-space:nowrap">${acts}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<div class="empty">등록된 알림이 없습니다</div>`}
     </div>`;
 }
@@ -4417,6 +4454,7 @@ $("#max-page").addEventListener("click", (e) => {
   if (e.target.closest("#push-on")) return pushSubscribe();
   if (e.target.closest("#push-off")) return pushUnsubscribe();
   if (e.target.closest("#max-al-add")) return addPriceAlertFrom("max");
+  if (onAlertEditClick(e)) return;
   const del = e.target.closest("[data-al-del]");
   if (del) return delPriceAlert(+del.dataset.alDel);
   const cm = e.target.closest("[data-cm-i]");
@@ -4514,7 +4552,8 @@ function selectTab(name, fromPop) {
   try { localStorage.setItem("md:tab", name); } catch {}
   if (name === "backtest" && !state.history) { /* 일봉이 오면 initBacktestForm 이 채움 */ }
   if (name === "backtest" && state.lastBacktest) renderBacktest();
-  if (name === "stocks") ensureStockIndex().catch(() => {}).then(() => { if (state.cmpLast) renderCompare(); else if (state.history) runCompare(true); });
+  if (name === "backtest") ensureStockIndex().catch(() => {}).then(() => { if (state.cmpLast) renderCompare(); else if (state.history) runCompare(true); });
+  if (name === "stocks") ensureStockIndex().catch(() => {});
   // 브라우저 히스토리에 탭 전환을 기록해 뒤로가기(모바일 제스처·Backspace)가 이전 화면으로 돌아가게 한다.
   // 로그인 메일 링크의 토큰 해시(#access_token=...)는 건드리지 않는다.
   if (!fromPop && state.curTab !== name) {
@@ -4775,7 +4814,7 @@ let stockIndexPromise = null;
 function ensureStockIndex() {
   if (!stockIndexPromise) stockIndexPromise = getStocksJson("index.json").then((idx) => {
     state.stockIndex = idx;
-    // 갱신 실패·거래 종료 개수는 화면에 쓰지 않는다 (2026-12-15 데이빗 요청). 관리자 기기 푸시(check-stocks.mjs)와
+    // 갱신 실패·거래 종료 개수는 화면에 쓰지 않는다 (2026-12-15 운영자 요청). 관리자 기기 푸시(check-stocks.mjs)와
     // My Page '데이터 업데이트 시각' 카드(관리자 전용)에서만 본다.
     $("#stocks-status").textContent = `${idx.count}종목 · ${fmt.time(idx.updated)} 기준`;
     buildSymList();
@@ -4905,7 +4944,7 @@ function renderStockDetail() {
   $("#stock-detail").innerHTML = `
     <div class="stock-head">
       <div class="ttl"><h3>${d.name}</h3><div class="sub"><span class="num">${d.symbol}</span> · ${d.sector}${d.kind === "etf" ? " · ETF" : ""}</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${favStarHtml("stock", d.symbol, isFavStock(d.symbol))}<button class="btn" type="button" data-compare="${d.symbol}">비교에 추가</button><span id="sd-legends"></span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${favStarHtml("stock", d.symbol, isFavStock(d.symbol))}<button class="btn" type="button" data-compare="${d.symbol}">다른 종목과 비교 →</button><span id="sd-legends"></span></div>
     </div>
     <div id="sd-legends-panel" hidden></div>
     <div class="stock-price">
@@ -5038,11 +5077,12 @@ function renderCompare() {
   makeChart("chart-cmp-dd", { type: "line", data: { datasets: rows.map(({ l, m }) => ({ label: l.symbol, data: m.dd.map((v, i) => ({ x: i, y: v })), borderColor: l.color, borderWidth: 1.5, fill: false })) }, options: ddOpts });
   $("#cmp-results").hidden = false;
 }
+// 종목 상세의 '다른 종목과 비교' (2026-12-16): 백테스트 탭 종목 비교에 그 종목과 S&P 500(SPY)을 넣고 바로 비교한다.
+// 기준 종목은 비교 칸에서 바꾸거나 더 넣으면 된다.
 function addToCompare(sym) {
   const ids = ["cmp-s1", "cmp-s2", "cmp-s3", "cmp-s4"];
-  const vals = ids.map((id) => normSym($(`#${id}`).value));
-  if (!vals.includes(sym)) { const slot = ids[vals.findIndex((v) => !v)] || ids[3]; $(`#${slot}`).value = sym; }
-  selectTab("stocks"); runCompare(false);
+  [sym, sym === "SPY" ? "QQQ" : "SPY", "", ""].forEach((v, i) => { $(`#${ids[i]}`).value = v; });
+  selectTab("backtest"); runCompare(false);
 }
 
 // ───────────────────────── 버핏 (버크셔 13F) ─────────────────────────
@@ -5520,7 +5560,7 @@ const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${
 // 관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수 추가): 관심 종목을 레전드가 사거나 판 사실이
 // 공시(13F · Form 4 · 13D/G)나 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
 // Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
-// 관심 레전드와 합침 (2026-12-15, 데이빗 요청): 한 카드에 관심 레전드 목록(누르면 그 레전드 카드로)과 매매 알림 켜기를 같이 두고,
+// 관심 레전드와 합침 (2026-12-15, 운영자 요청): 한 카드에 관심 레전드 목록(누르면 그 레전드 카드로)과 매매 알림 켜기를 같이 두고,
 // 관심 레전드 카드들이 바로 아래에 이어진다. 바로가기 타일도 '관심 레전드' 하나로 합쳤다.
 function mySellCardHtml(guruObjs = []) {
   const locked = !adminOn && planRank() < PLAN_RANK.pro;
@@ -5559,6 +5599,7 @@ function myExtraCardsHtml() {
     <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>
     <button class="my-top" id="my-top" type="button" data-mygo="my-tiles" hidden>↑ 바로가기</button>`;
 }
+const MY_ALERTS_SHOW = 5;
 async function myAlertsHtml() {
   if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
   const { data, error } = await sb.from("push_log").select("kind,title,body,url,sent_at").order("sent_at", { ascending: false }).limit(30);
@@ -5566,16 +5607,21 @@ async function myAlertsHtml() {
   if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
   // 알림마다 제목과 시각만 보이고, 누르면 상세 내용이 펼쳐진다 (2026-12-13)
   const icon = (k, title = "") => (k === "price" ? "🎯" : k === "sell" ? (/매수·매도/.test(title) ? "📊" : /매수/.test(title) ? "📈" : "📉") : "★");
-  return data.map((a) => {
+  const row = (a) => {
     const t = `<div class="t">${icon(a.kind, a.title)} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>`;
     return a.body
       ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div></details>`
       : `<div class="my-alert"><div style="padding:10px 0">${t}</div></div>`;
-  }).join("");
+  };
+  // 최근 MY_ALERTS_SHOW 건만 보이고 나머지는 접어 둔다 (2026-12-16). 삭제 버튼은 두지 않는다:
+  // push_log 는 같은 소식을 두 번 보내지 않게 하는 발송 기록이기도 해서, 지우면 같은 알림이 다시 갈 수 있다.
+  const rest = data.slice(MY_ALERTS_SHOW);
+  return data.slice(0, MY_ALERTS_SHOW).map(row).join("")
+    + (rest.length ? `<details class="my-alert-more"><summary>지난 알림 ${rest.length}건 더 보기</summary>${rest.map(row).join("")}</details>` : "");
 }
 // ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
-// 데이빗이 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
-// 자동 수집·자동 실행은 하지 않는다 (2026-12-13 데이빗 결정). 공식과 계산은 비공개 저장소 lab-mopck 에 둔다.
+// 운영자가 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
+// 자동 수집·자동 실행은 하지 않는다 (2026-12-13 운영자 결정). 공식과 계산은 비공개 저장소 lab-mopck 에 둔다.
 // 기록 형식: { title, kind: "note", body: "문단은 빈 줄로, **굵게**" } 또는 백테스트 결과({ runs, now, ... })
 async function labHtml() {
   if (!sb || !auth.user) return { html: `<div class="empty">로그인이 필요합니다.</div>` };
@@ -5718,6 +5764,7 @@ $("#panel-my").addEventListener("click", (e) => {
   if (e.target.closest("#push-off")) return pushUnsubscribe();
   // 원하는 매입 가격 알림 (2026-12-15)
   if (e.target.closest("#my-al-add")) return addPriceAlertFrom("my");
+  if (onAlertEditClick(e)) return;
   const alPick = e.target.closest("[data-al-pick]");
   if (alPick) { $("#my-al-sym").value = alPick.dataset.alPick; $("#my-al-price").focus(); return; }
   const alDel = e.target.closest("[data-al-del]"); if (alDel) return delPriceAlert(+alDel.dataset.alDel);
@@ -5936,9 +5983,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
   if (e.data?.type === "mopick-go") openPushRoute(e.data.go);
 });
 // 접속 직후에는 더보기 줄을 항상 접어 간단하게 보여준다 (마지막에 보던 탭은 그대로 열린 채,
-// 더보기를 누르거나 그 줄의 탭을 고르면 다시 펼쳐진다 · 2026-10-09 David 결정)
+// 더보기를 누르거나 그 줄의 탭을 고르면 다시 펼쳐진다 · 2026-10-09 운영자 결정)
 toggleMoreTabs(false);
-loadAll().then(() => { if (!$("#panel-stocks").hidden && !state.cmpLast) runCompare(true); });
+loadAll().then(() => { if (!$("#panel-backtest").hidden && !state.cmpLast) runCompare(true); });
 ensureColumns().catch(() => {}); // 새 칼럼 붉은 점
 ensureMovers(); // 라운지 카드 노출 여부(실제 데이터가 있는지)를 미리 알아 둔다
 })();
