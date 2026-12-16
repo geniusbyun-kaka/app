@@ -229,6 +229,8 @@ create policy "lab_results admin read" on public.lab_results
   for select to authenticated
   using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin));
 revoke insert, update, delete on public.lab_results from anon, authenticated;
+-- 이 프로젝트는 새 표에 authenticated 읽기 권한이 자동으로 붙지 않는다. 이 줄이 없어 관리자도 '연구 기록을 불러오지 못했습니다' 가 났음 (2026-12-16)
+grant select on public.lab_results to authenticated;
 
 -- ── 유료 콘텐츠 서버 잠금 (2026-12-15) ────────────────────────────
 -- 조커픽 · 매일 주요 종목 뉴스 전체 · 회원 전용 칼럼처럼 모픽이 만드는 유료 콘텐츠를 공개 파일 대신 여기에 둡니다.
