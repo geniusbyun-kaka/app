@@ -185,9 +185,10 @@ function summarizeDividends(divs, tz, price) {
   const gap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
   const freq = gap == null ? "irregular" : gap <= 40 ? "monthly" : gap <= 110 ? "quarterly" : gap <= 220 ? "semiannual" : gap <= 400 ? "annual" : "irregular";
   const perYear = { monthly: 12, quarterly: 4, semiannual: 2, annual: 1, irregular: ttmItems.length || 1 }[freq];
-  // 정기 배당 금액: 최근 3회의 중앙값. 한 번짜리 특별배당은 걸러지고, 배당 인상은 두 번째 지급부터 반영된다
+  // 정기 배당 금액: 최근 3회의 중앙값. 한 번짜리 특별배당은 걸러지고, 배당 인상은 두 번째 지급부터 반영된다.
+  // 지급 이력이 2회뿐이면 작은 쪽 (2026-12-17: 상장 직후 $0.07 다음 특별배당 $1.57 을 낸 SLDE 의 정기 배당이 $1.57 로 잡혀 24% 로 보이던 문제)
   const amts = items.slice(-3).map((x) => x.a).sort((a, b) => a - b);
-  const regular = amts.length ? amts[Math.floor(amts.length / 2)] : last.a;
+  const regular = amts.length ? amts[Math.floor((amts.length - 1) / 2)] : last.a;
   let nextEx = null;
   if (gap != null && freq !== "irregular") {
     const d = new Date(last.d); d.setDate(d.getDate() + Math.round(gap));

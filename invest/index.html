@@ -1117,7 +1117,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <section class="panel" id="panel-dividend" role="tabpanel" hidden>
     <div class="card">
       <div class="card-head"><h3>배당 종목</h3><span class="small faint" id="dv-status">불러오는 중</span></div>
-      <p class="desc">배당락일 전날까지 사야 그 회차 배당을 받습니다. 앞으로의 날짜는 지급 간격으로 계산한 <strong>예상일</strong>이고, 세후는 미국 원천징수 15%를 뺀 값입니다.</p>
+      <p class="desc">배당락일 전날까지 사야 그 회차 배당을 받습니다. 앞으로의 날짜는 지급 간격으로 계산한 <strong>예상일</strong>이고, 세후는 미국 원천징수 15%를 뺀 값입니다. 시가배당률은 한 번만 나온 특별배당을 빼고 <strong>정기 배당 × 1년 지급 횟수</strong>로 계산합니다.</p>
       <div class="chips dv-cats" id="dv-market" aria-label="시장">
         <button class="chip" aria-pressed="true" data-mkt="kr" type="button">한국장</button>
         <button class="chip" data-mkt="us" type="button">미국장</button>
@@ -4028,6 +4028,14 @@ function searchStocks(q, limit = 8) {
   out.sort((a, b) => a.score - b.score || (b.x.div?.ttm > 0) - (a.x.div?.ttm > 0) || a.x.symbol.length - b.x.symbol.length);
   return out.slice(0, limit).map((o) => o.x);
 }
+// 정기 배당 기준 (2026-12-17 데이빗 결정): 시가배당률과 연 배당은 정기 배당(최근 3회 중앙값, regular) × 1년 지급 횟수로 본다.
+// 최근 12개월 합계(ttm)는 한 번짜리 특별배당이 그대로 들어가 PDBC 39% · Ethan Allen 33% 처럼 부풀려졌다.
+// ttm 은 '최근 12개월 안에 배당이 있었는지'(배당 종목인지) 판단과, 아래 배당이 끊긴 것으로 보이는 종목에만 쓴다.
+// 배당이 끊긴 것으로 보이면(마지막 배당락이 지급 간격의 1.5배보다 오래됐거나, 최근 12개월 지급 횟수가 예상의 절반 미만)
+// 앞으로도 정기 배당을 준다고 가정하지 않고 최근 12개월 실제 지급액을 쓴다 (제이알글로벌리츠 6월 미지급, METCB 18개월 만의 재개)
+const divStale = (d) => (d.gapDays > 0 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 > d.gapDays * 1.5) || d.count12 < d.perYear / 2;
+const divAnnual = (d) => (divStale(d) ? d.ttm : d.regular * d.perYear);
+const divYield = (x) => (x.price > 0 ? divAnnual(x.div) / x.price : 0);
 // '내 보유 종목' 중 종목 스냅샷에 배당 이력이 있는 종목. 금액은 전부 달러로 환산한다.
 function diviMyStocks() {
   const idx = state.stockIndex?.items || [], fx = dvFx(), qty = diviQty();
@@ -4037,7 +4045,7 @@ function diviMyStocks() {
       const kr = isKRSym(x.symbol), toUsd = (v) => (kr ? v / fx : v);
       const q = qty[x.symbol] || {};
       const rawCost = Number(q.cost) || x.price;
-      return { sym: x.symbol, name: x.name, shares: Number(q.sh) || 0, price: toUsd(x.price), cost: toUsd(rawCost), rawPrice: x.price, rawCost: Number(q.cost) || 0, kr, dps: toUsd(x.div.ttm), payMonths: diviPayMonths(x.div) };
+      return { sym: x.symbol, name: x.name, shares: Number(q.sh) || 0, price: toUsd(x.price), cost: toUsd(rawCost), rawPrice: x.price, rawCost: Number(q.cost) || 0, kr, dps: toUsd(divAnnual(x.div)), payMonths: diviPayMonths(x.div) };
     });
 }
 function saveDiviInputs() {
@@ -4081,7 +4089,7 @@ function diviResultsHtml(q) {
   if (!rs.length) return `<div class="divi-res-empty">"${escHtml(q)}" 에 맞는 종목이 없습니다. 티커(예: KO)나 다른 이름으로 찾아보세요.</div>`;
   return rs.map((x) => {
     const has = list.includes(x.symbol), div = x.div?.ttm > 0, krNoFx = isKRSym(x.symbol) && !fx;
-    const yld = div && x.price > 0 ? `배당 ${fmt.n((x.div.ttm / x.price) * 100, 1)}%` : "배당 없음";
+    const yld = div && x.price > 0 ? `배당 ${fmt.n(divYield(x) * 100, 1)}%` : "배당 없음";
     const ko = KO_NAME[x.symbol];
     return `<button class="divi-res" type="button" data-divi-add="${x.symbol}" ${has || !div || krNoFx ? "disabled" : ""}>
       <span class="s">${x.symbol.replace(/\.(KS|KQ)$/, "")}</span><span class="n">${escHtml(ko || x.name)}${ko ? ` <span class="faint">${escHtml(x.name)}</span>` : ""}</span>
@@ -6015,13 +6023,13 @@ function renderDividend() {
   const weekEv = inRange(w.week), monthEv = inRange(w.month);
   // 배당률 TOP 20: 선택한 시장의 모든 배당 종목 중 시가배당률 높은 순
   $("#dv-top20-scope").textContent = DV_MKT_LABEL[mkt];
-  const top20 = items.filter((x) => inMarket(x, mkt) && x.div.yieldTtm > 0).sort((a, b) => b.div.yieldTtm - a.div.yieldTtm).slice(0, 20);
-  $("#dv-top20 tbody").innerHTML = top20.length ? top20.map((x, i) => `<tr><td>${i + 1}</td><td class="txt"><span class="tk" data-stock="${x.symbol}" style="font-weight:700;font-family:var(--mono);color:var(--accent);cursor:pointer">${x.symbol}</span> <span class="faint small">${x.name}</span></td><td><strong>${fmt.pct(x.div.yieldTtm, 2, false)}</strong></td><td class="txt">${x.div.nextEx ? `${x.div.nextEx.slice(2).replace(/-/g, "/")}*` : "–"}</td><td>${dvMoney(x.div.regular, itemCur(x))}</td><td>${dvMoney(x.div.regular * (1 - tax), itemCur(x))}</td><td class="txt">${FREQ_LABEL[x.div.freq]}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="7">배당 종목이 없습니다</td></tr>`;
-  const top = [...items].filter((x) => inMarket(x, mkt)).sort((a, b) => b.div.yieldTtm - a.div.yieldTtm)[0];
+  const top20 = items.filter((x) => inMarket(x, mkt) && divYield(x) > 0).sort((a, b) => divYield(b) - divYield(a)).slice(0, 20);
+  $("#dv-top20 tbody").innerHTML = top20.length ? top20.map((x, i) => `<tr><td>${i + 1}</td><td class="txt"><span class="tk" data-stock="${x.symbol}" style="font-weight:700;font-family:var(--mono);color:var(--accent);cursor:pointer">${x.symbol}</span> <span class="faint small">${x.name}</span></td><td><strong>${fmt.pct(divYield(x), 2, false)}</strong></td><td class="txt">${x.div.nextEx ? `${x.div.nextEx.slice(2).replace(/-/g, "/")}*` : "–"}</td><td>${dvMoney(x.div.regular, itemCur(x))}</td><td>${dvMoney(x.div.regular * (1 - tax), itemCur(x))}</td><td class="txt">${FREQ_LABEL[x.div.freq]}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="7">배당 종목이 없습니다</td></tr>`;
+  const top = [...items].filter((x) => inMarket(x, mkt)).sort((a, b) => divYield(b) - divYield(a))[0];
   $("#dv-kpis").innerHTML = [
     kpi("이번 주 배당락", `${new Set(weekEv.map((e) => e.x.symbol)).size}종목`, weekEv.slice(0, 4).map((e) => e.x.symbol).join(", ") || "없음"),
     kpi("이번 달 배당락", `${new Set(monthEv.map((e) => e.x.symbol)).size}종목`, `${monthEv.filter((e) => e.d < w.today).length}건 지남 · ${monthEv.filter((e) => e.d >= w.today).length}건 예정`),
-    kpi("최고 시가배당률", top ? fmt.pct(top.div.yieldTtm, 2, false) : "–", top ? `${top.name} · 세후 ${fmt.pct(top.div.yieldTtm * (1 - tax), 2, false)}` : ""),
+    kpi("최고 시가배당률", top ? fmt.pct(divYield(top), 2, false) : "–", top ? `${top.name} · 세후 ${fmt.pct(divYield(top) * (1 - tax), 2, false)}` : ""),
   ].join("");
   renderDividendList();
 }
@@ -6033,9 +6041,9 @@ function renderDividendList() {
     ? items.filter((x) => x.symbol.toLowerCase().includes(q) || x.name.toLowerCase().includes(q))
     : items.filter((x) => inMarket(x, mkt)
       && (sub === "all" || (sub === "stock" && x.kind === "stock" && x.sector !== "국내 리츠") || (sub === "reit" && x.sector === "국내 리츠") || (sub === "etf" && x.kind === "etf") || (sub === "monthly" && x.div.freq === "monthly")));
-  if (sort === "yield") list.sort((a, b) => b.div.yieldTtm - a.div.yieldTtm);
+  if (sort === "yield") list.sort((a, b) => divYield(b) - divYield(a));
   else if (sort === "next") list.sort((a, b) => (a.div.nextEx || "9999").localeCompare(b.div.nextEx || "9999"));
-  else if (sort === "annual") list.sort((a, b) => b.div.regular * b.div.perYear - a.div.regular * a.div.perYear);
+  else if (sort === "annual") list.sort((a, b) => divAnnual(b.div) - divAnnual(a.div));
   else list.sort((a, b) => a.symbol.localeCompare(b.symbol));
   const limit = state.dvLimit || 30;
   const shown = list.slice(0, limit);
@@ -6048,12 +6056,12 @@ function renderDividendList() {
   more.hidden = !open || list.length <= shown.length;
   if (!more.hidden) more.textContent = `더 보기 (${list.length - shown.length}개 남음)`;
   $("#dv-list").innerHTML = shown.length ? shown.map((x) => {
-    const d = x.div, annual = d.regular * d.perYear, C = itemCur(x);
+    const d = x.div, annual = divAnnual(d), C = itemCur(x);
     const nextSoon = d.nextEx && d.nextEx <= w.month[1];
     return `<div class="dv-row" data-sym="${x.symbol}">
       <div class="id"><span class="tk" data-stock="${x.symbol}">${x.symbol}</span><span class="freq ${d.freq === "monthly" ? "m" : ""}">${FREQ_LABEL[d.freq]}</span><span class="nm">${x.name}</span></div>
       <div class="dates">다음 배당락 <b>${d.nextEx || "–"}</b> <span class="est">${nextSoon ? "이번 달 · " : ""}예상</span><br>최근 <b>${d.lastEx}</b> · ${dvMoney(d.lastAmount, C)}</div>
-      <div class="yld"><div class="big">${fmt.pct(d.yieldTtm, 2, false)}</div><div class="sub">${dvMoney(d.regular, C)} × ${d.perYear} = ${dvMoney(annual, C)} · 세후 ${fmt.pct(d.yieldTtm * (1 - tax), 2, false)}</div></div>
+      <div class="yld"><div class="big">${fmt.pct(divYield(x), 2, false)}</div><div class="sub">${divStale(d) ? `최근 12개월 실제 지급 ${dvMoney(annual, C)} (지급이 끊긴 것으로 보임)` : `${dvMoney(d.regular, C)} × ${d.perYear} = ${dvMoney(annual, C)}`} · 세후 ${fmt.pct(divYield(x) * (1 - tax), 2, false)}</div></div>
       <div class="qty"><span class="faint">현재가 ${C === "KRW" ? fmt.krw(x.price) : `$${fmt.n(x.price)}`}</span></div>
     </div>`;
   }).join("") : `<div class="empty">조건에 맞는 종목이 없습니다</div>`;
@@ -6077,7 +6085,7 @@ async function runDividendCompare() {
   const thisYear = new Date().getFullYear();
   const years = []; for (let y = thisYear - 5; y <= thisYear; y++) years.push(String(y));
   const growth = (r) => { const a = r.byYear[String(thisYear - 5)], b = r.byYear[String(thisYear - 1)]; return a > 0 && b > 0 ? Math.pow(b / a, 1 / 4) - 1 : null; };
-  $("#dvc-table tbody").innerHTML = rows.map((r) => { const d = r.item.div, g = growth(r); return `<tr><td class="txt"><span class="sw" style="--c:${r.color}"></span><strong>${r.sym}</strong> <span class="faint small">${r.item.name}</span></td><td class="txt">${FREQ_LABEL[d.freq]}</td><td>${fmt.pct(d.yieldTtm, 2, false)}</td><td>${fmt.pct(d.yieldTtm * (1 - tax), 2, false)}</td><td>${dvMoney(d.regular * d.perYear, itemCur(r.item))}</td><td>${dvMoney(d.lastAmount, itemCur(r.item))}</td><td class="txt">${d.nextEx || "–"} <span class="est">예상</span></td><td class="${g == null ? "" : g >= 0 ? "pos" : "neg"}">${g == null ? "–" : fmt.pct(g, 1)}</td></tr>`; }).join("");
+  $("#dvc-table tbody").innerHTML = rows.map((r) => { const d = r.item.div, g = growth(r); return `<tr><td class="txt"><span class="sw" style="--c:${r.color}"></span><strong>${r.sym}</strong> <span class="faint small">${r.item.name}</span></td><td class="txt">${FREQ_LABEL[d.freq]}</td><td>${fmt.pct(divYield(r.item), 2, false)}</td><td>${fmt.pct(divYield(r.item) * (1 - tax), 2, false)}</td><td>${dvMoney(divAnnual(d), itemCur(r.item))}</td><td>${dvMoney(d.lastAmount, itemCur(r.item))}</td><td class="txt">${d.nextEx || "–"} <span class="est">예상</span></td><td class="${g == null ? "" : g >= 0 ? "pos" : "neg"}">${g == null ? "–" : fmt.pct(g, 1)}</td></tr>`; }).join("");
   const opts = baseOptions(years, { yFmt: (v) => `$${fmt.n(v, 2)}`, tooltipLabel: (it) => `${it.dataset.label}: $${fmt.n(it.parsed.y, 4)}` });
   opts.scales.x = { type: "category", grid: { display: false }, ticks: { color: css("--ink-2"), font: { family: css("--mono"), size: 11 } }, border: { display: false } };
   opts.parsing = true; opts.interaction = { mode: "index", intersect: false };
