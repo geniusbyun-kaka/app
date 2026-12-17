@@ -3626,7 +3626,7 @@ const JK_RULES = 2; // 이 버전이 아닌 데이터(옛 11개 기준)는 판�
 const JK_TRACK = { T1: "T1 훌륭한 기업, 합리적 가격", T2: "T2 일시적 훼손 할인", T3: "T3 구조적 디스카운트 딥밸류" };
 const JK_GRADE = { buy: '<span class="tag inc">매수 후보 (70점 이상)</span>', watch: '<span class="tag new">관찰 (60~69점)</span>', drop: '<span class="tag">제외 (60점 미만)</span>' };
 const jkMark = (i) => i.na ? '<span class="tag">판정 불가</span>'
-  : i.review ? '<span class="tag new">운영진 검토</span>'
+  : i.review && i.pass !== false ? '<span class="tag new">운영진 검토</span>' // 운영진이 탈락시킨 원칙 1 은 아래 '탈락' 으로
   : i.grey ? '<span class="tag dec">회색지대</span>'
   : i.pass === true ? (i.warn ? '<span class="tag dec">경보</span>' : '<span class="tag inc">통과</span>')
   : i.pass === false ? '<span class="tag exit">탈락</span>' : '<span class="tag">확인 못 함</span>';
@@ -3719,7 +3719,7 @@ const jkIsDemo = (p) => /데모/.test(String(p.source || ""));
 // 2026-12-15 기준을 전면 교체하면서 1회차부터 다시 시작 (seriesStart 2026-12-21). 옛 기준 데이터(rules 없음)는 그리지 않는다.
 // 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 판정 근거가 펼쳐진다.
 const JK_FAIL_LABEL = {
-  track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
+  biz: "원칙 1 (운영진 판단)", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
   rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
 };
 let jkvRows = []; // 지금까지 공개된 판정 시리즈 종목 (표에서 근거 토글용)

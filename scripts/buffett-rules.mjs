@@ -186,7 +186,8 @@ export function prePass(f, audit = null) {
 export const hurdleOf = (ktb) => Math.max(R.hurdleFloor, ktb + R.hurdleSpread);
 
 // 2단계: 시세까지 넣어 트랙·게이트·점수·판정을 모두 계산
-// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb }
+// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb, opsReject }
+// opsReject: 운영진이 원칙 1 에서 탈락시킨 사유 (invest/joker-approved.json 의 rejected). 있으면 원칙 1 탈락으로 판정한다
 export function judge(f, mkt = {}) {
   const ktb = mkt.ktb ?? 4.3;
   const hurdle = hurdleOf(ktb);
@@ -225,7 +226,9 @@ export function judge(f, mkt = {}) {
     ].join(" / ");
   // 게이트
   const roeMin = track === "T3" ? R.roeNormT3 : R.roeNorm;
-  const g1 = [{ k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "운영진 검토", pass: null, review: true }];
+  const g1 = [mkt.opsReject
+    ? { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "탈락 (운영진 판단)", pass: false, review: true, note: String(mkt.opsReject) }
+    : { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "운영진 검토", pass: null, review: true }];
   const g2 = gate2(f, roeMin), g3 = gate3(f, mkt.audit ?? null), g4 = gate4(f);
   const perCap = track === "T1" ? R.perT1 : track === "T2" ? (t1q ? R.perT1 : R.perT2) : track === "T3" ? R.perT3 : null;
   const hurdleState = epg == null ? null : epg >= hurdle ? true : epg >= hurdle - R.grey ? "grey" : false;
@@ -302,6 +305,6 @@ export function judge(f, mkt = {}) {
 
 // 화면 표기용 짧은 이름
 export const FAIL_LABEL = {
-  track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
+  biz: "원칙 1 (운영진 판단)", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
   rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
 };

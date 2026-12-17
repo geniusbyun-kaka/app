@@ -417,9 +417,15 @@ async function main() {
     const audit = await cachedFetch(e, "audit", fetchAudit);
     return { shares: shares || null, quote, mh, div, audit };
   }
-  const mktArgs = (m) => ({
+  // 운영진 탈락 목록 (invest/joker-approved.json 의 rejected, 2026-12-17): 원칙 1(이해할 수 있고 10년 후 더 강할 사업)은
+  // 숫자로 판정하지 않으므로, 운영진이 탈락시킨 종목은 여기서 원칙 1 탈락으로 넣어 조커픽 후보에서 빼고 판정 시리즈에 사유를 보인다
+  const reviewFile = process.env.JOKER_REVIEW_FILE || new URL("../invest/joker-approved.json", import.meta.url).pathname;
+  const opsRejected = new Map(((await readJson(reviewFile, {})).rejected || []).map((r) => [String(r.ticker), r.reason || "운영진 판단"]));
+  if (opsRejected.size) console.log(`[joker] 운영진 탈락 목록 ${opsRejected.size}개: ${[...opsRejected.keys()].join(", ")}`);
+  const mktArgs = (m, ticker) => ({
     price: m.quote?.price, shares: m.shares, hi52: m.quote?.hi52, lo52: m.quote?.lo52, avgValueEok: m.quote?.avgValueEok,
     majorHolder: m.mh, divTotEok: m.div?.totEok ?? null, divCut: m.div?.cut ?? null, audit: m.audit, ktb: KTB10Y,
+    opsReject: opsRejected.get(String(ticker)) || null,
   });
 
   // 시세 전 게이트(원칙 2·3·4)를 통과한 종목의 시세를 받아 트랙·가격 게이트·점수까지 판정해 후보 목록에 넣는다.
@@ -445,13 +451,14 @@ async function main() {
       }
       const m = await marketOf(e);
       if (!m.shares || !m.quote) continue;
-      const j = judge(f, mktArgs(m));
+      const j = judge(f, mktArgs(m, e.corp.stock));
       // 매매 가능성 사전 필터 (버핏 기준이 아니라, 회원이 실제로 사고팔 수 있는지)
       if (j.liq && !j.liq.pass) {
         rejected.add(e.corp.stock);
         console.log(`[joker] ${e.corp.name} 제외 — ${R.liqDays}일 평균 거래대금 ${j.liq.value}억원 < ${R.liqEok}억원`);
         continue;
       }
+      if (j.failKeys.includes("biz")) console.log(`[joker] ${e.corp.name} 제외 — 운영진 탈락 (원칙 1)`);
       if (j.verdict === "fail" || j.verdict === "nodata") { rejected.add(e.corp.stock); continue; }
       candidates.set(e.corp.stock, {
         name: e.corp.name, ticker: e.corp.stock, market: m.quote.market, price: Math.round(m.quote.price), shares: m.shares,
@@ -590,7 +597,7 @@ async function main() {
       if (fopts.infra) notes.push("규제·인프라 업종이라 순차입금 ÷ EBITDA 3.5배, 이자보상배율 3배 기준을 씁니다");
       // 시세·지분·배당·감사의견. 판정 시리즈는 통과 여부와 무관하게 조회한다 (연 단위 캐시)
       const m = await marketOf(e);
-      const { internal, ...j } = judge(f, mktArgs(m)); // 적정주가·안전마진은 회원에게 가는 파일에 넣지 않는다
+      const { internal, ...j } = judge(f, mktArgs(m, t.t)); // 적정주가·안전마진은 회원에게 가는 파일에 넣지 않는다
       return {
         ...base,
         price: m.quote ? Math.round(m.quote.price) : null,
