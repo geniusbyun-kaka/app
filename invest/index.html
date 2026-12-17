@@ -1298,6 +1298,19 @@ function onPaidAuthChange() {
   if (!$("#max-page").hidden && $("#max-body").dataset.screen === "joker") renderMaxJoker();
   if (state.curTab === "column" && state.colOpen) renderColumnPanel();
 }
+// ── 유료 화면 열람 기록 (2026-12-17) ──
+// 구독 회원이 유료 화면(라운지 기능, 회원 전용 칼럼, My Page 매수가 비교)을 열면 Supabase paid_views 에 하루 단위로 남긴다.
+// 같은 화면은 30분에 한 번만 보낸다. 약관 제6조 '7일 이내 유료 기능을 이용하지 않은 경우 전액 환불' 의 이용 여부 근거이고,
+// 관리자는 My Page '유료 화면 열람 기록' 카드에서 이메일로 조회한다. 표가 아직 없거나 실패해도 화면에는 영향이 없다.
+// 관리자 계정은 환불 대상이 아니라 기록하지 않는다 (2026-12-17 데이빗 요청, 서버 log_paid_view 도 is_admin 이면 건너뜀)
+const paidViewAt = new Map();
+function logPaidView(feature) {
+  if (!sb || !auth.user || adminOn || !planRank()) return;
+  const k = `${auth.user.id}|${feature}`, now = Date.now();
+  if (now - (paidViewAt.get(k) || 0) < 30 * 60e3) return;
+  paidViewAt.set(k, now);
+  sb.rpc("log_paid_view", { p_feature: feature, p_client_plan: guruPlan || null }).then(() => {}, () => {});
+}
 function authErrText(err) {
   const m = String(err?.message || err || "");
   const wait = m.match(/after (\d+) seconds?/i);
@@ -2221,6 +2234,7 @@ function renderColArticle(root, c) {
       member = typeof got === "string" ? got : null;
       if (member == null) member = got === false || got === undefined ? "__loading__" : "__none__";
     }
+    if (need && !locked && typeof member === "string" && !member.startsWith("__")) logPaidView(`column:${c.id}`);
     let mem = "";
     if (member != null) {
       const inner = member === "__loading__" ? `<div class="empty">회원 전용 부분을 불러오는 중</div>`
@@ -2349,6 +2363,8 @@ const PLANS = [
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
 // 유사투자자문업자가 밝혀야 하는 내용 (자본시장법 2024-08 개정): 개별 상담 불가 · 원금 손실 가능 · 손실은 투자자 귀속
+// 청약철회 제한 사전 안내 (2026-12-17): 결제 뒤 유료 화면을 열면 이용을 시작한 것으로 보고, 그 근거로 열람 기록을 남긴다는 사실을 미리 알린다
+const REFUND_NOTE = "결제일로부터 7일 이내이고 유료 화면을 한 번도 열지 않았다면 전액 환불됩니다. 월간 구독은 해지하면 다음 결제부터 멈추고 이미 결제한 기간은 끝까지 이용하며, 연간 구독은 이용한 달을 할인 전 월 요금으로 계산해 나머지를 환불합니다. 결제 뒤 유료 화면을 열면 유료 기능 이용을 시작한 것으로 보며, 이를 확인하기 위해 유료 화면 열람 기록(화면 이름·날짜·횟수)을 남깁니다. 자세한 환불 기준은 이용약관 제6조를 따릅니다.";
 const LEGAL_NOTE = "모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.";
 const PLAN_RANK = { plus: 1, pro: 2, max: 3 };
 const PLAN_LABEL = { plus: "Plus", pro: "Pro", max: "Max" };
@@ -2422,7 +2438,8 @@ function renderPlanMenu() {
       <button class="chip" type="button" data-bill="year" aria-pressed="${yearly}">연간 결제 · 15% 할인</button>
     </div>
     <div class="plan-grid">${(rank ? [...PLANS].sort((a, b) => (PLAN_RANK[a.id] <= rank) - (PLAN_RANK[b.id] <= rank) || (PLAN_RANK[a.id] > rank ? PLAN_RANK[a.id] - PLAN_RANK[b.id] : PLAN_RANK[b.id] - PLAN_RANK[a.id])) : PLANS).map(card).join("")}</div>
-    <p class="small faint" style="margin-top:14px">${LEGAL_NOTE} <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>
+    <p class="small faint" style="margin-top:14px">${REFUND_NOTE}</p>
+    <p class="small faint" style="margin-top:6px">${LEGAL_NOTE} <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>
     ${rank ? `<div class="form-actions"><button class="btn" type="button" id="gu-max-lounge">${$("#max-page").hidden ? `${PLAN_LABEL[guruPlan]} 그대로 쓰기 · 라운지 바로가기 →` : `${PLAN_LABEL[guruPlan]} 그대로 쓰기 · 라운지로 돌아가기`}</button></div>` : ""}`;
 }
 const guruFilings = {};
@@ -2506,6 +2523,7 @@ function maxShow(k, fromPop) {
   const fn = { home: renderMaxHome, gurus: renderMaxGurus, prices: renderMaxPrices, common: renderMaxCommon, portfolio: renderMaxPortfolio, lev: renderMaxLev, joker: renderMaxJoker, divi: renderMaxDivi, movers: renderMaxMovers }[k] || renderMaxHome;
   restoreGuruPanel(); // innerHTML 덮어쓰기에 투자 레전드 패널이 지워지지 않게 먼저 제자리로
   fn();
+  if (k !== "home" && planRank() >= PLAN_RANK[featPlan(k)]) logPaidView(`lounge:${k}`);
   if (!fromPop) maxPush(k);
 }
 function openMaxPage(fromPop) { if (isGuest()) return askLogin(); $("#max-page").hidden = false; document.body.style.overflow = "hidden"; renderMaxHome(); $("#max-page").scrollTop = 0; if (!fromPop) maxPush("home"); }
@@ -5417,6 +5435,7 @@ function myStockTableHtml(rows) {
         <td class="txt">${m.rec ? m.rec.period + (m.rec.form4 ? ` <span class="tag new">${m.rec.evLabel || "Form 4"}</span>` : "") : "–"}</td>${mQuote}${tail}</tr>`;
     });
   });
+  if (proOk && rows.some((r) => r.matches.length)) logPaidView("my:compare");
   const upsell = proOk ? "" : `<p class="small faint" style="margin:0 0 8px">레전드 <strong>판단·최근 매수가(추정)·추정 평균단가 비교</strong>는 <strong>Pro 구독부터</strong> 제공됩니다. <button class="chip" type="button" id="my-pro-upsell">구독 안내 →</button></p>`;
   return `${upsell}<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>최근 매수가 (추정)</th><th>추정 평균단가</th><th>최근 매수가 대비</th><th>관심 레전드</th><th>마지막 매수</th><th>현재가</th><th>전일비</th><th>관리</th></tr></thead><tbody>${trs.join("")}</tbody></table></div>`;
 }
@@ -5608,6 +5627,20 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
 function myExtraCardsHtml() {
   return alertsCardHtml("my") + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-lab"${adminOn ? "" : " hidden"}><div class="card-head"><h3>모픽 연구실 <span class="tag">관리자</span></h3><span class="small faint" id="my-lab-when"></span></div><div id="my-lab-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card admin-only" id="my-views"${adminOn ? "" : " hidden"}><div class="card-head"><h3>유료 화면 열람 기록 <span class="tag">관리자</span></h3><span class="small faint">환불 판단용</span></div>
+      <p class="desc">환불 요청이 오면 회원 이메일과 결제일을 넣어, 결제 뒤 유료 화면을 열었는지 확인합니다. 약관 제6조: 결제일로부터 7일 이내이고 유료 기능을 이용하지 않았으면 전액 환불. 그 밖에는 월간은 환불 없이 다음 결제부터 멈추고, 연간은 이용한 달(30일 단위 올림)을 할인 전 월 요금으로 빼고 환불합니다.</p>
+      <div class="cmp-row" style="margin-top:10px">
+        <div class="field"><label for="my-views-email">회원 이메일</label><input id="my-views-email" type="email" autocomplete="off" placeholder="name@example.com"></div>
+        <div class="field"><label for="my-views-since">결제일</label><input id="my-views-since" type="date"></div>
+        <div class="field"><label for="my-views-amt">결제 금액 (원)</label><input id="my-views-amt" class="num-comma" inputmode="numeric" placeholder="예: 49,000"></div>
+        <div class="field"><label for="my-views-cycle">결제 주기</label><select id="my-views-cycle"><option value="30">월간</option><option value="365">연간</option></select></div>
+        <button class="btn primary" type="button" id="my-views-run">조회</button>
+      </div>
+      <div id="my-views-body" style="margin-top:12px"></div></div>
+    <div class="card admin-only" id="my-bec"${adminOn ? "" : " hidden"}><div class="card-head"><h3>추정 단가 서버 비교 <span class="tag">관리자</span></h3><span class="small faint" id="my-bec-when"></span></div>
+      <p class="desc">레전드 매수 단가 계산을 서버로 옮기는 중입니다 (1단계). 라운지 '레전드 픽 매수 가격 따라가기' 에 보이는 종목마다, 앱이 계산한 최근 매수가·추정 평균단가와 서버(scripts/buy-est.mjs)가 계산해 올린 값을 맞춰 봅니다. 1~2주 동안 차이가 없으면 앱 계산을 끄고 서버 값만 씁니다.</p>
+      <div class="form-actions"><button class="btn primary" type="button" id="my-bec-run">비교 실행</button></div>
+      <div id="my-bec-body" style="margin-top:12px"></div></div>
     <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>
     <button class="my-top" id="my-top" type="button" data-mygo="my-tiles" hidden>↑ 바로가기</button>`;
 }
@@ -5630,6 +5663,100 @@ async function myAlertsHtml() {
   const rest = data.slice(MY_ALERTS_SHOW);
   return data.slice(0, MY_ALERTS_SHOW).map(row).join("")
     + (rest.length ? `<details class="my-alert-more"><summary>지난 알림 ${rest.length}건 더 보기</summary>${rest.map(row).join("")}</details>` : "");
+}
+// ── 유료 화면 열람 기록 조회 (관리자 전용, 2026-12-17) ──
+// 결제일 이후(한국 날짜) 열람 기록을 보여주고, 약관 제6조 기준으로 청약철회(전액 환불) 대상인지와 중도 해지 참고 환불액을 계산한다.
+const PAID_VIEW_LABEL = { "lounge:movers": "매일 주요 종목 뉴스", "lounge:common": "레전드 공통 매수 · 최근 공시", "lounge:gurus": "레전드 연속 매수 종목", "lounge:prices": "레전드 픽 매수 가격 따라가기", "lounge:joker": "버핏이 한국주식에 투자한다면?", "lounge:portfolio": "버핏식 포트폴리오 비교 도구", "lounge:divi": "배당 대시보드", "lounge:lev": "나스닥 레버리지 추세 투자법", "my:compare": "My Page 관심 종목 매수가 비교" };
+function paidViewLabel(f) {
+  if (PAID_VIEW_LABEL[f]) return PAID_VIEW_LABEL[f];
+  if (f.startsWith("column:")) { const id = f.slice(7), c = (state.columns?.items || []).find((x) => x.id === id); return `칼럼 회원 전용 · ${c?.title || id}`; }
+  return f;
+}
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400e3);
+async function runPaidViews() {
+  const out = $("#my-views-body"); if (!out) return;
+  const email = ($("#my-views-email").value || "").trim(), since = $("#my-views-since").value || null;
+  const amt = numVal("#my-views-amt"), period = +$("#my-views-cycle").value || 30;
+  if (!email) { out.innerHTML = `<div class="empty">회원 이메일을 넣어 주세요.</div>`; return; }
+  if (!sb || !auth.user) { out.innerHTML = `<div class="empty">로그인이 필요합니다.</div>`; return; }
+  out.innerHTML = `<div class="empty">불러오는 중…</div>`;
+  const { data, error } = await sb.rpc("admin_paid_views", { p_email: email, p_since: since });
+  if (error) {
+    const m = /no user/.test(error.message) ? "이 이메일로 가입한 회원이 없습니다." : /not admin/.test(error.message) ? "관리자 계정만 조회할 수 있습니다." : /admin_paid_views|schema cache|function/.test(error.message) ? "열람 기록 표가 아직 없습니다. supabase/schema.sql 의 '유료 화면 열람 기록' 블록을 실행해 주세요." : `조회하지 못했습니다. (${escHtml(error.message)})`;
+    out.innerHTML = `<div class="empty">${m}</div>`; return;
+  }
+  const rows = data || [];
+  const total = rows.reduce((s, r) => s + (r.views || 0), 0), feats = new Set(rows.map((r) => r.feature));
+  let verdict = "";
+  if (since) {
+    const d = dayDiff(since, kstToday()), used = Math.max(1, d + 1), within7 = d >= 0 && d < 7, yearly = period === 365;
+    // 제6조 3항 월간: 환불 없이 다음 결제부터 멈춤 · 4항 연간: 이용한 달(30일 단위 올림) × 할인 전 월 요금을 빼고 환불 (2026-12-17 구글 플레이 방식)
+    const months = Math.min(12, Math.ceil(used / 30)), listMonth = amt ? Math.round(amt / (12 * (1 - YEAR_OFF)) / 10) * 10 : null;
+    const yearRefund = listMonth == null ? null : Math.max(0, amt - months * listMonth);
+    const restLine = !yearly
+      ? `월간 구독: <strong>환불 없음</strong> (제6조 3항). 해지하면 다음 결제부터 멈추고 이번 결제 기간이 끝날 때까지 이용합니다.`
+      : `연간 구독 중도 해지 (제6조 4항): 이용 ${used}일 → ${months}개월 × 할인 전 월 요금 ${listMonth == null ? "?" : won(listMonth)} 공제 → 환불액 ${yearRefund == null ? "결제 금액을 넣으면 계산합니다" : `<strong>${won(yearRefund)}</strong>`}`;
+    verdict = !rows.length && within7
+      ? `<div class="notice" style="margin:0 0 10px"><strong>전액 환불 대상 (청약철회)</strong> · 결제 후 ${d + 1}일째이고 유료 화면 열람 기록이 없습니다.${amt ? ` 환불액 ${won(amt)}` : ""}</div>`
+      : !rows.length
+        ? `<div class="notice" style="margin:0 0 10px"><strong>열람 기록 없음, 7일 경과</strong> · 청약철회 기간(7일)은 지났습니다.<br>${restLine}</div>`
+        : `<div class="notice" style="margin:0 0 10px"><strong>유료 기능 이용함 → 청약철회(전액 환불) 대상 아님</strong> · 첫 열람 ${fmt.time(rows[0].first_at)} · 화면 ${feats.size}개 · 총 ${total}회<br>${restLine}</div>`;
+  }
+  out.innerHTML = verdict + (rows.length
+    ? `<div class="tablewrap"><table><thead><tr><th>날짜</th><th>화면</th><th>횟수</th><th>처음</th><th>마지막</th><th>등급</th></tr></thead><tbody>${rows.map((r) =>
+        `<tr><td class="txt">${escHtml(r.day)}</td><td class="txt">${escHtml(paidViewLabel(r.feature))}</td><td>${r.views}</td><td class="txt">${fmt.time(r.first_at)}</td><td class="txt">${fmt.time(r.last_at)}</td><td class="txt">${escHtml(PLAN_LABEL[r.plan] || r.plan || "–")}${r.client_plan && r.client_plan !== r.plan ? ` <span class="faint">(앱 ${escHtml(PLAN_LABEL[r.client_plan] || r.client_plan)})</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
+       <p class="small faint" style="margin-top:8px">같은 화면은 30분에 한 번만 기록합니다. 날짜는 한국 날짜입니다.</p>`
+    : `<div class="empty">${since ? "결제일 이후" : "지금까지"} 유료 화면 열람 기록이 없습니다.</div>`);
+}
+// ── 추정 단가 서버 비교 (관리자 전용, 2026-12-17 서버 이전 1단계) ──
+// 서버 계산(scripts/buy-est.mjs → paid_content 'buy-est')과 앱 계산(guruFollowRows)을 라운지에 보이는 종목마다 맞춰 본다.
+// 같은 공식을 같은 데이터로 계산하므로 값이 정확히 같아야 한다. 다르면 둘 중 한쪽 계산이 바뀐 것이거나, 서버 계산 뒤 공시가 새로 들어온 것이다.
+const becSame = (a, b) => (a == null || b == null ? a == null && b == null : Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-9));
+async function runBuyEstCompare() {
+  const out = $("#my-bec-body"); if (!out) return;
+  const btn = $("#my-bec-run"); if (btn) btn.disabled = true;
+  out.innerHTML = `<div class="empty">서버 값을 받고 레전드 8명의 앱 계산을 다시 하는 중… (1분 정도 걸릴 수 있습니다)</div>`;
+  try {
+    const srv = await paidGet("buy-est", 0);
+    if (!srv?.gurus) { out.innerHTML = `<div class="empty">서버 계산 결과가 아직 없습니다. GitHub Actions 의 'Buy price estimates (server)' 작업이 한 번 돌면 생깁니다.</div>`; return; }
+    if ($("#my-bec-when")) $("#my-bec-when").textContent = `서버 계산 ${fmt.time(srv.updated)} (${fmt.ago(srv.updated)})`;
+    try { await ensureStockIndex(); } catch {}
+    const diffs = [], sum = [];
+    const usd = (v) => (v == null ? "–" : "$" + fmt.n(v, 4));
+    for (const g of GURUS.filter((x) => x.ready)) {
+      const S = srv.gurus[g.id];
+      let f; try { f = await ensureGuruFilings(g); } catch { sum.push({ g, err: "13F 를 불러오지 못함" }); continue; }
+      const { recentRows, rows } = await guruFollowRows(g, f);
+      const list = [...recentRows, ...rows];
+      let ok = 0;
+      const stale = S && S.period !== f.latest.period;
+      for (const r of list) {
+        const s = S?.rows?.[r.h.cusip];
+        const d = [];
+        if (!s) d.push(["서버에 없음", "있음", "없음"]);
+        else {
+          if (s.r.period !== r.recent.period) d.push(["최근 매수 시점", r.recent.period, s.r.period]);
+          if (!becSame(r.recent.mid, s.r.mid)) d.push(["최근 매수가", usd(r.recent.mid), usd(s.r.mid)]);
+          if ((r.recent.evLabel || "") !== (s.r.evLabel || "")) d.push(["실단가 출처", r.recent.evLabel || "13F 추정", s.r.evLabel || "13F 추정"]);
+          if (!becSame(r.avg, s.a)) d.push(["추정 평균단가", usd(r.avg), usd(s.a)]);
+          if (r.nBuys !== s.n) d.push(["매수 분기 수", r.nBuys, s.n]);
+        }
+        if (d.length) d.forEach(([what, app, server]) => diffs.push({ g, t: r.h.ticker || r.h.name, what, app, server }));
+        else ok++;
+      }
+      sum.push({ g, n: list.length, ok, stale, period: f.latest.period, sp: S?.period, total: S ? Object.keys(S.rows).length : 0, missingGuru: !S });
+    }
+    const allOk = !diffs.length && sum.every((x) => !x.err && !x.missingGuru && !x.stale);
+    out.innerHTML = `<div class="notice" style="margin:0 0 10px">${allOk ? "<strong>모두 일치</strong> · 라운지에 보이는 종목의 앱 계산과 서버 계산이 같습니다." : `<strong>차이 ${diffs.length}건</strong> · 아래 표를 확인하세요. 서버 계산 뒤 새 공시가 들어왔으면 다음 서버 계산 때 맞춰집니다.`}</div>
+      <div class="tablewrap"><table><thead><tr><th>레전드</th><th>13F 분기 (앱 / 서버)</th><th>비교 종목</th><th>일치</th><th>서버 전체 종목</th></tr></thead><tbody>${sum.map((x) => x.err
+        ? `<tr><td class="txt">${escHtml(x.g.name)}</td><td class="txt" colspan="4">${x.err}</td></tr>`
+        : `<tr><td class="txt">${escHtml(x.g.name)}</td><td class="txt">${x.period} / ${x.missingGuru ? "없음" : x.sp}${x.stale ? ' <span class="tag dec">분기 다름</span>' : ""}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.total}</td></tr>`).join("")}</tbody></table></div>
+      ${diffs.length ? `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>레전드</th><th>종목</th><th>항목</th><th>앱</th><th>서버</th></tr></thead><tbody>${diffs.map((x) =>
+        `<tr><td class="txt">${escHtml(x.g.name)}</td><td class="txt">${escHtml(String(x.t))}</td><td class="txt">${x.what}</td><td class="txt">${escHtml(String(x.app))}</td><td class="txt">${escHtml(String(x.server))}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  } catch (err) {
+    out.innerHTML = `<div class="empty">비교하지 못했습니다. (${escHtml(err.message || String(err))})</div>`;
+  } finally { if (btn) btn.disabled = false; }
 }
 // ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
 // 운영자가 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
@@ -5783,6 +5910,8 @@ $("#panel-my").addEventListener("click", (e) => {
   if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
   const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
   if (e.target.closest("#mypf-save")) return saveMyPf();
+  if (e.target.closest("#my-views-run")) return runPaidViews();
+  if (e.target.closest("#my-bec-run")) return runBuyEstCompare();
   const po = e.target.closest("[data-port-open]"); if (po) return openGuruPortfolio(po.dataset.portOpen); // 관심 레전드 카드의 상세 보기
   const t = e.target.closest("[data-stock]"); if (t) { gotoStock(t.dataset.stock); }
 });
