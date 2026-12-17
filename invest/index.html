@@ -1302,9 +1302,10 @@ function onPaidAuthChange() {
 // 구독 회원이 유료 화면(라운지 기능, 회원 전용 칼럼, My Page 매수가 비교)을 열면 Supabase paid_views 에 하루 단위로 남긴다.
 // 같은 화면은 30분에 한 번만 보낸다. 약관 제6조 '7일 이내 유료 기능을 이용하지 않은 경우 전액 환불' 의 이용 여부 근거이고,
 // 관리자는 My Page '유료 화면 열람 기록' 카드에서 이메일로 조회한다. 표가 아직 없거나 실패해도 화면에는 영향이 없다.
+// 관리자 계정은 환불 대상이 아니라 기록하지 않는다 (2026-12-17 데이빗 요청, 서버 log_paid_view 도 is_admin 이면 건너뜀)
 const paidViewAt = new Map();
 function logPaidView(feature) {
-  if (!sb || !auth.user || !(planRank() || adminOn)) return;
+  if (!sb || !auth.user || adminOn || !planRank()) return;
   const k = `${auth.user.id}|${feature}`, now = Date.now();
   if (now - (paidViewAt.get(k) || 0) < 30 * 60e3) return;
   paidViewAt.set(k, now);
@@ -2363,7 +2364,7 @@ const PLANS = [
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
 // 유사투자자문업자가 밝혀야 하는 내용 (자본시장법 2024-08 개정): 개별 상담 불가 · 원금 손실 가능 · 손실은 투자자 귀속
 // 청약철회 제한 사전 안내 (2026-12-17): 결제 뒤 유료 화면을 열면 이용을 시작한 것으로 보고, 그 근거로 열람 기록을 남긴다는 사실을 미리 알린다
-const REFUND_NOTE = "결제일로부터 7일 이내이고 유료 화면을 한 번도 열지 않았다면 전액 환불됩니다. 결제 뒤 유료 화면을 열면 유료 기능 이용을 시작한 것으로 보며, 이를 확인하기 위해 유료 화면 열람 기록(화면 이름·날짜·횟수)을 남깁니다. 자세한 환불 기준은 이용약관 제6조를 따릅니다.";
+const REFUND_NOTE = "결제일로부터 7일 이내이고 유료 화면을 한 번도 열지 않았다면 전액 환불됩니다. 월간 구독은 해지하면 다음 결제부터 멈추고 이미 결제한 기간은 끝까지 이용하며, 연간 구독은 이용한 달을 할인 전 월 요금으로 계산해 나머지를 환불합니다. 결제 뒤 유료 화면을 열면 유료 기능 이용을 시작한 것으로 보며, 이를 확인하기 위해 유료 화면 열람 기록(화면 이름·날짜·횟수)을 남깁니다. 자세한 환불 기준은 이용약관 제6조를 따릅니다.";
 const LEGAL_NOTE = "모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.";
 const PLAN_RANK = { plus: 1, pro: 2, max: 3 };
 const PLAN_LABEL = { plus: "Plus", pro: "Pro", max: "Max" };
@@ -2522,7 +2523,7 @@ function maxShow(k, fromPop) {
   const fn = { home: renderMaxHome, gurus: renderMaxGurus, prices: renderMaxPrices, common: renderMaxCommon, portfolio: renderMaxPortfolio, lev: renderMaxLev, joker: renderMaxJoker, divi: renderMaxDivi, movers: renderMaxMovers }[k] || renderMaxHome;
   restoreGuruPanel(); // innerHTML 덮어쓰기에 투자 레전드 패널이 지워지지 않게 먼저 제자리로
   fn();
-  if (k !== "home" && (adminOn || planRank() >= PLAN_RANK[featPlan(k)])) logPaidView(`lounge:${k}`);
+  if (k !== "home" && planRank() >= PLAN_RANK[featPlan(k)]) logPaidView(`lounge:${k}`);
   if (!fromPop) maxPush(k);
 }
 function openMaxPage(fromPop) { if (isGuest()) return askLogin(); $("#max-page").hidden = false; document.body.style.overflow = "hidden"; renderMaxHome(); $("#max-page").scrollTop = 0; if (!fromPop) maxPush("home"); }
@@ -5627,7 +5628,7 @@ function myExtraCardsHtml() {
   return alertsCardHtml("my") + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-lab"${adminOn ? "" : " hidden"}><div class="card-head"><h3>모픽 연구실 <span class="tag">관리자</span></h3><span class="small faint" id="my-lab-when"></span></div><div id="my-lab-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-views"${adminOn ? "" : " hidden"}><div class="card-head"><h3>유료 화면 열람 기록 <span class="tag">관리자</span></h3><span class="small faint">환불 판단용</span></div>
-      <p class="desc">환불 요청이 오면 회원 이메일과 결제일을 넣어, 결제 뒤 유료 화면을 열었는지 확인합니다. 약관 제6조: 결제일로부터 7일 이내이고 유료 기능을 이용하지 않았으면 전액 환불, 그 밖의 중도 해지는 이용 기간 금액을 빼고 환불합니다.</p>
+      <p class="desc">환불 요청이 오면 회원 이메일과 결제일을 넣어, 결제 뒤 유료 화면을 열었는지 확인합니다. 약관 제6조: 결제일로부터 7일 이내이고 유료 기능을 이용하지 않았으면 전액 환불. 그 밖에는 월간은 환불 없이 다음 결제부터 멈추고, 연간은 이용한 달(30일 단위 올림)을 할인 전 월 요금으로 빼고 환불합니다.</p>
       <div class="cmp-row" style="margin-top:10px">
         <div class="field"><label for="my-views-email">회원 이메일</label><input id="my-views-email" type="email" autocomplete="off" placeholder="name@example.com"></div>
         <div class="field"><label for="my-views-since">결제일</label><input id="my-views-since" type="date"></div>
@@ -5685,14 +5686,18 @@ async function runPaidViews() {
   const total = rows.reduce((s, r) => s + (r.views || 0), 0), feats = new Set(rows.map((r) => r.feature));
   let verdict = "";
   if (since) {
-    const d = dayDiff(since, kstToday()), used = Math.max(1, d + 1), within7 = d >= 0 && d < 7;
-    const left = Math.max(0, period - used), partial = amt ? Math.floor((amt * left) / period / 10) * 10 : null;
-    const partialLine = `중도 해지 참고 환불액 (현재 약관 제6조 3항, 이용 ${used}일 / ${period}일 공제): ${partial == null ? "결제 금액을 넣으면 계산합니다" : `<strong>${won(partial)}</strong>`}`;
+    const d = dayDiff(since, kstToday()), used = Math.max(1, d + 1), within7 = d >= 0 && d < 7, yearly = period === 365;
+    // 제6조 3항 월간: 환불 없이 다음 결제부터 멈춤 · 4항 연간: 이용한 달(30일 단위 올림) × 할인 전 월 요금을 빼고 환불 (2026-12-17 구글 플레이 방식)
+    const months = Math.min(12, Math.ceil(used / 30)), listMonth = amt ? Math.round(amt / (12 * (1 - YEAR_OFF)) / 10) * 10 : null;
+    const yearRefund = listMonth == null ? null : Math.max(0, amt - months * listMonth);
+    const restLine = !yearly
+      ? `월간 구독: <strong>환불 없음</strong> (제6조 3항). 해지하면 다음 결제부터 멈추고 이번 결제 기간이 끝날 때까지 이용합니다.`
+      : `연간 구독 중도 해지 (제6조 4항): 이용 ${used}일 → ${months}개월 × 할인 전 월 요금 ${listMonth == null ? "?" : won(listMonth)} 공제 → 환불액 ${yearRefund == null ? "결제 금액을 넣으면 계산합니다" : `<strong>${won(yearRefund)}</strong>`}`;
     verdict = !rows.length && within7
       ? `<div class="notice" style="margin:0 0 10px"><strong>전액 환불 대상 (청약철회)</strong> · 결제 후 ${d + 1}일째이고 유료 화면 열람 기록이 없습니다.${amt ? ` 환불액 ${won(amt)}` : ""}</div>`
       : !rows.length
-        ? `<div class="notice" style="margin:0 0 10px"><strong>열람 기록 없음, 7일 경과</strong> · 청약철회 기간(7일)은 지났습니다.<br>${partialLine}</div>`
-        : `<div class="notice" style="margin:0 0 10px"><strong>유료 기능 이용함 → 청약철회(전액 환불) 대상 아님</strong> · 첫 열람 ${fmt.time(rows[0].first_at)} · 화면 ${feats.size}개 · 총 ${total}회<br>${partialLine}</div>`;
+        ? `<div class="notice" style="margin:0 0 10px"><strong>열람 기록 없음, 7일 경과</strong> · 청약철회 기간(7일)은 지났습니다.<br>${restLine}</div>`
+        : `<div class="notice" style="margin:0 0 10px"><strong>유료 기능 이용함 → 청약철회(전액 환불) 대상 아님</strong> · 첫 열람 ${fmt.time(rows[0].first_at)} · 화면 ${feats.size}개 · 총 ${total}회<br>${restLine}</div>`;
   }
   out.innerHTML = verdict + (rows.length
     ? `<div class="tablewrap"><table><thead><tr><th>날짜</th><th>화면</th><th>횟수</th><th>처음</th><th>마지막</th><th>등급</th></tr></thead><tbody>${rows.map((r) =>

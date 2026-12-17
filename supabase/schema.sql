@@ -298,7 +298,7 @@ grant select, insert, update, delete on public.paid_content to service_role;
 -- 약관 제6조의 "7일 이내 유료 기능을 이용하지 않은 경우 전액 환불" 에서 '이용했는지' 를 판단하는 근거입니다.
 -- (구독 직후 레전드 매수 단가 등을 베껴 두고 바로 환불받는 반복을 막기 위함)
 -- 앱이 화면을 열 때 log_paid_view 를 부르고(같은 화면은 30분에 한 번), 회원은 자기 기록을 읽기만 할 수 있습니다.
--- 회원이 직접 쓰거나 지울 수 없어 기록이 바뀌지 않습니다. 관리자는 My Page 의 '유료 화면 열람 기록' 카드에서 이메일로 조회합니다.
+-- 관리자 계정(is_admin)은 기록하지 않습니다. 회원이 직접 쓰거나 지울 수 없어 기록이 바뀌지 않습니다. 관리자는 My Page 의 '유료 화면 열람 기록' 카드에서 이메일로 조회합니다.
 -- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
 create table if not exists public.paid_views (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -330,6 +330,10 @@ declare
   uid uuid := (select auth.uid());
 begin
   if uid is null or p_feature is null or char_length(p_feature) not between 1 and 60 then
+    return;
+  end if;
+  -- 관리자 계정은 환불 대상이 아니라 기록하지 않는다 (2026-12-17)
+  if exists (select 1 from public.profiles a where a.id = uid and a.is_admin) then
     return;
   end if;
   insert into public.paid_views as v (user_id, day, feature, plan, client_plan)
