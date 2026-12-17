@@ -186,8 +186,9 @@ export function prePass(f, audit = null) {
 export const hurdleOf = (ktb) => Math.max(R.hurdleFloor, ktb + R.hurdleSpread);
 
 // 2단계: 시세까지 넣어 트랙·게이트·점수·판정을 모두 계산
-// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb, opsReject }
+// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb, opsReject, oneOffNote }
 // opsReject: 운영진이 원칙 1 에서 탈락시킨 사유 (invest/joker-approved.json 의 rejected). 있으면 원칙 1 탈락으로 판정한다
+// oneOffNote: 일회성 손익을 조정해 계산했다는 안내 (invest/joker-approved.json 의 oneOff). 원칙 2 에 그대로 보여준다
 export function judge(f, mkt = {}) {
   const ktb = mkt.ktb ?? 4.3;
   const hurdle = hurdleOf(ktb);
@@ -238,7 +239,7 @@ export function judge(f, mkt = {}) {
   if (track === "T3") g5.push({ k: "pbrCap", label: "PBR (T3 상한)", rule: `${n1(R.pbrT3)}배 이하`, value: `${n1(pbr)}배`, pass: pbr <= R.pbrT3 });
   const gates = [
     { k: "g1", title: "원칙 1. 이해할 수 있고 10년 후 더 강할 사업", items: g1 },
-    { k: "g2", title: "원칙 2. 정상 이익력", items: g2 },
+    { k: "g2", title: "원칙 2. 정상 이익력", items: g2, ...(mkt.oneOffNote ? { note: String(mkt.oneOffNote) } : {}) },
     { k: "g3", title: "원칙 3. 영구 훼손 레드플래그 0개", items: g3, note: "기술 대체·소비자 선호 변화, 원자재 가격 정점, 자사주로만 만든 주당이익 성장은 숫자로 판정하지 않고 운영진 검토에서 봅니다." },
     { k: "g4", title: "원칙 4. 최악에도 살아남는 재무", items: g4 },
     { k: "g5", title: "원칙 5. 가격 게이트", items: g5 },

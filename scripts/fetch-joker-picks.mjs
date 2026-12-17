@@ -420,12 +420,37 @@ async function main() {
   // 운영진 탈락 목록 (invest/joker-approved.json 의 rejected, 2026-12-17): 원칙 1(이해할 수 있고 10년 후 더 강할 사업)은
   // 숫자로 판정하지 않으므로, 운영진이 탈락시킨 종목은 여기서 원칙 1 탈락으로 넣어 조커픽 후보에서 빼고 판정 시리즈에 사유를 보인다
   const reviewFile = process.env.JOKER_REVIEW_FILE || new URL("../invest/joker-approved.json", import.meta.url).pathname;
-  const opsRejected = new Map(((await readJson(reviewFile, {})).rejected || []).map((r) => [String(r.ticker), r.reason || "운영진 판단"]));
+  const review = await readJson(reviewFile, {});
+  const opsRejected = new Map((review.rejected || []).map((r) => [String(r.ticker), r.reason || "운영진 판단"]));
   if (opsRejected.size) console.log(`[joker] 운영진 탈락 목록 ${opsRejected.size}개: ${[...opsRejected.keys()].join(", ")}`);
+  // 일회성 손익 조정 목록 (invest/joker-approved.json 의 oneOff, 2026-12-17): 현금이 들어오지 않은 회계상 처분이익처럼
+  // 한 해만 튀는 손익이 FCF 전환율·정상 ROE 를 왜곡하면, 운영진이 그 해의 항목(item, 보통 ni)을 value 로 바꿔 계산한다.
+  // 캐시(e.cache.years)는 원본 그대로 저장되므로 직접 고치지 않고 복사본에만 적용한다
+  const oneOff = new Map();
+  for (const a of review.oneOff || []) {
+    if (!a?.ticker || !a.year || !a.item || typeof a.value !== "number") { console.warn("[joker] 일회성 손익 조정 형식 오류, 건너뜀:", JSON.stringify(a)); continue; }
+    const k = String(a.ticker);
+    oneOff.set(k, [...(oneOff.get(k) || []), a]);
+  }
+  if (oneOff.size) console.log(`[joker] 일회성 손익 조정 ${[...oneOff.values()].flat().length}건: ${[...oneOff.entries()].map(([t, l]) => `${t}(${l.map((a) => a.year).join("·")})`).join(", ")}`);
+  const ITEM_LABEL = { ni: "순이익", op: "영업이익", cfo: "영업현금흐름", eq: "자본" };
+  const yearsOf = (e) => {
+    const list = oneOff.get(String(e.corp.stock));
+    if (!list) return e.cache.years;
+    const ys = { ...e.cache.years };
+    for (const a of list) if (ys[a.year]) ys[a.year] = { ...ys[a.year], [a.item]: a.value };
+    return ys;
+  };
+  const oneOffNote = (ticker) => {
+    const list = oneOff.get(String(ticker));
+    if (!list) return null;
+    return list.map((a) => `${a.year}년 ${ITEM_LABEL[a.item] || a.item}은 일회성 손익을 조정해 계산했습니다 (운영진): ${a.reason || "일회성 손익"}`).join(" ");
+  };
   const mktArgs = (m, ticker) => ({
     price: m.quote?.price, shares: m.shares, hi52: m.quote?.hi52, lo52: m.quote?.lo52, avgValueEok: m.quote?.avgValueEok,
     majorHolder: m.mh, divTotEok: m.div?.totEok ?? null, divCut: m.div?.cut ?? null, audit: m.audit, ktb: KTB10Y,
     opsReject: opsRejected.get(String(ticker)) || null,
+    oneOffNote: oneOffNote(ticker),
   });
 
   // 시세 전 게이트(원칙 2·3·4)를 통과한 종목의 시세를 받아 트랙·가격 게이트·점수까지 판정해 후보 목록에 넣는다.
@@ -436,7 +461,7 @@ async function main() {
   const priceCandidates = async () => {
     for (const e of entries) {
       if (candidates.has(e.corp.stock) || rejected.has(e.corp.stock) || candidates.size + rejected.size >= MAX_PRICE_LOOKUPS) continue;
-      let f = fundOf(e.cache.years);
+      let f = fundOf(yearsOf(e));
       if (!f || !prePass(f)) continue;
       // 이자보상배율 도입 전 캐시는 intExp 가 없다. 후보는 여기서 바로 최신 연도를 다시 받아 채운다
       if (e.cache.years[LAST_YEAR] && (e.cache.years[LAST_YEAR].intExp === undefined || e.cache.years[LAST_YEAR].tsBuy === undefined) && !budgetOut) {
@@ -445,7 +470,7 @@ async function main() {
         else if (got === null) { e.cache.years[LAST_YEAR].intExp = null; e.cache.years[LAST_YEAR].tsBuy = null; }
         if (got !== undefined) {
           await saveCache(e);
-          f = fundOf(e.cache.years);
+          f = fundOf(yearsOf(e));
           if (!f || !prePass(f)) { rejected.add(e.corp.stock); continue; }
         }
       }
@@ -528,7 +553,7 @@ async function main() {
   let complete = 0, passed = 0;
   for (const e of entries) {
     if (YEARS.every((y) => e.cache.years[y] !== undefined)) complete++;
-    const f = fundOf(e.cache.years);
+    const f = fundOf(yearsOf(e));
     if (f && prePass(f)) passed++;
   }
   const cover = complete / Math.max(universe.length, 1);
@@ -574,7 +599,7 @@ async function main() {
       // 정식 판정(10년 완비)을 먼저 보고, 안 되면 추가 판정(최근 연속 SERIES_MIN_YEARS 년 이상)으로 계산
       const fkind = kind === "fin" ? "fin" : "normal";
       const fopts = { kind: fkind, name: corp.name, infra: t.k === "infra" || t.infra === true };
-      const f = e ? (kind !== "fin" && fundOf(e.cache.years, fopts)) || fundOf(e.cache.years, { ...fopts, minYears: SERIES_MIN_YEARS }) : null;
+      const f = e ? (kind !== "fin" && fundOf(yearsOf(e), fopts)) || fundOf(yearsOf(e), { ...fopts, minYears: SERIES_MIN_YEARS }) : null;
       if (!f) {
         // 사유를 구분해 보여준다: 연도 자체가 비면 상장 이력 문제, 연도는 다 있는데 항목이 비면 공시 항목 문제
         const got = e ? YEARS.filter((y) => e.cache.years[y]).length : 0;
