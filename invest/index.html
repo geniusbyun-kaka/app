@@ -2938,8 +2938,8 @@ function guruEventsCardHtml(evs) {
     ...evs.manual.map((e) => ({ date: e.date, guru: escHtml(e.guru || ""), url: e.url, html: guruManualDescHtml(e), link: "기사 보기" })),
   ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15);
   const freshCut = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-  return `<div class="card"><div class="card-head"><h3>레전드 최근 공시 소식</h3><span class="small faint">13F 밖 지분·매매 공시 · 매일 오전 6시 갱신</span></div>
-    ${rows.length ? rows.map((r) => `<div class="fresh-item"><span class="d">${String(r.date).slice(2, 10)}</span>${String(r.date).slice(0, 10) >= freshCut ? '<span class="fresh-badge">NEW</span>' : ""}<span style="min-width:0">${r.guru ? `<strong>${r.guru}</strong> · ` : ""}${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">${r.link}</a>` : ""}</span></div>`).join("") : `<div class="empty">최근 수집된 공시가 없습니다. 13F 스냅샷 워크플로가 실행되면(매일 오전 6시) 자동으로 채워집니다.</div>`}
+  return `<div class="card"><div class="card-head"><h3>레전드 최근 공시 소식</h3><span class="small faint">13F 밖 지분·매매 공시</span></div>
+    ${rows.length ? rows.map((r) => `<div class="fresh-item"><span class="d">${String(r.date).slice(2, 10)}</span>${String(r.date).slice(0, 10) >= freshCut ? '<span class="fresh-badge">NEW</span>' : ""}<span style="min-width:0">${r.guru ? `<strong>${r.guru}</strong> · ` : ""}${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">${r.link}</a>` : ""}</span></div>`).join("") : `<div class="empty">최근 수집된 공시가 없습니다.</div>`}
     <p class="small faint" style="margin-top:8px">지분 %는 그 회사 전체 주식 중 레전드가 가진 비율입니다. 13G·13D 는 한 회사 지분을 5% 넘게 가진 투자자가 내는 공시로, 처음 내면 <strong>신규 지분</strong>(5% 돌파), 수정 공시(/A)면 <strong>보유 지분 변동</strong>이며 직전 공시와 비교한 증감(%p)을 함께 보여 드립니다. 5% 아래로 줄이거나 다 팔면 그것도 수정 공시로 알립니다. 13D 는 경영 참여 목적일 때 냅니다. Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
 }
 async function renderMaxCommon() {
