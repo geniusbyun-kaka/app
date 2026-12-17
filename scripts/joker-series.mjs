@@ -4,17 +4,16 @@
 // 삼성SDI·원익IPS가 사라진 사례). 그래서 공개된 회차의 종목은 joker-verdicts.json 의 published
 // (시장별 티커 순서)에 기록해 두고 이후 실행에서도 그 순서를 그대로 지킨다.
 
-export const SERIES_START = "2026-10-05"; // 첫 공개 주의 월요일 (KST)
+// 첫 공개 주의 월요일 (KST). 2026-12-15 데이빗 결정: 판정 기준을 제2 버크셔 투자원칙으로 전면 교체하면서
+// 시리즈를 1회차부터 다시 시작한다 (옛 기준 시리즈는 2026-10-05 ~ 12-14, 11회차까지 공개됐었음).
+export const SERIES_START = "2026-12-21";
 
-// published 가 아직 없는 첫 실행용 초기값: 2026-11-02(5회차)까지 실제로 공개된 종목
-export const PUBLISHED_SEED = {
-  kospi: ["005930", "000660", "005380", "028260", "006400"], // 삼성전자 · SK하이닉스 · 현대차 · 삼성물산 · 삼성SDI
-  kosdaq: ["196170", "086520", "028300", "039030", "240810"], // 알테오젠 · 에코프로 · HLB · 이오테크닉스 · 원익IPS
-};
+// published 가 아직 없는 첫 실행용 초기값 (새 시리즈는 빈 목록에서 시총 순서대로 쌓는다)
+export const PUBLISHED_SEED = { kospi: [], kosdaq: [] };
 
 // 회차(매주 집중분석)를 소비하는 정식 판정만. 추가 판정(extra: 상장 10년 미만·금융·지주·리츠)은
 // 판정 결과가 있어도 회차를 쓰지 않고 원래 시총 자리에 붙는다 (2026-12-06 결정 · 공개 회차 불변 원칙)
-export const judgeable = (r) => !!r && !r.extra && (r.verdict === "pass" || r.verdict === "fail");
+export const judgeable = (r) => !!r && !r.extra && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
 
 // 이미 공개된 회차 수 (월요일 00:00 KST 에 다음 회차가 열린다)
 export function publishedEpisodes(now) {

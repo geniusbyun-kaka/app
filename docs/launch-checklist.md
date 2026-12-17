@@ -36,7 +36,7 @@
 - [x] 투자 유의 고지 문구 (로그인 화면 · 구독 창 · 하단)
 - [x] 데모 문구 제거, 코인 화면 거래 기능 없음 명시
 - [x] "컨설팅" → "비교 도구" 문구 변경
-- [x] 심사 담당자용 비밀번호 로그인 화면
+- [x] 심사 담당자용 비밀번호 로그인 화면 (2026-12-13부터 첫 화면에 버튼 없음. 로그인 화면의 모픽 로고를 3초 안에 5번 누르거나 주소에 `?login=pw`)
 - [x] 매니페스트 보강 (앱 ID, 언어, 분류, 적응형 아이콘)
 - [ ] **심사용 계정 만들기** (Supabase → Authentication → Users → Add user, 이메일+비밀번호, Auto Confirm 체크, plan 을 max 로)
 - [ ] 탈퇴 기능 실제 테스트 (테스트 이메일로 가입 → 탈퇴 → Users 목록에서 사라졌는지)
@@ -69,6 +69,17 @@
       (지금은 요금제를 누르면 결제 없이 열림. 유료 전환 전에 반드시 막아야 함)
 - [ ] Play Console 양식: 앱 액세스 권한(심사용 계정 입력), 광고 여부, 콘텐츠 등급, 타겟 연령(만 18세 이상), 데이터 보안, **금융 기능 선언**, 개인정보처리방침 URL, 계정 삭제 URL
 - [ ] 심사 제출 (목표 1월 중순~말)
+
+**앱 액세스 권한 안내문** (Play Console · App Store Connect 의 심사 메모에 그대로 붙여 넣기):
+
+```
+This app uses email link sign-in for regular users. For review, please use the password sign-in:
+1. On the login screen, tap the Mopick logo (the three-peak icon at the top) 5 times quickly.
+2. The "비밀번호로 로그인" (password sign-in) form opens.
+3. Enter the email and password below, then tap "로그인".
+Email: (심사용 계정 이메일)
+Password: (심사용 계정 비밀번호)
+```
 
 ## 5. 애플 앱스토어 (구글 출시 후 2차)
 

@@ -71,7 +71,7 @@ a{color:var(--accent)}
 /* 소개 탭 강조 문구: 로고의 세 산 색(초록·파랑·빨강)을 순서대로 입혀 모바일에서도 bold 가 또렷이 보이게 */
 #panel-intro strong{font-weight:700}
 .mt-g{color:var(--mt-green)} .mt-b{color:var(--mt-blue)} .mt-r{color:var(--mt-red)}
-/* 글자 크기는 전 탭 공통으로 기사 본문 수준(본문 16px 안팎)으로 키움 (2026-10 David 요청) */
+/* 글자 크기는 전 탭 공통으로 기사 본문 수준(본문 16px 안팎)으로 키움 (2026-10 운영자 요청) */
 
 /* header */
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
@@ -193,6 +193,10 @@ th:first-child,td:first-child{text-align:left}
 td{font-family:var(--mono);font-variant-numeric:tabular-nums}
 td.txt{font-family:var(--font)}
 .tablewrap{overflow-x:auto}
+.follow-sub{margin:14px 0 8px;font-size:14.5px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.follow-sub .small{font-weight:400}
+details.follow-more{margin-top:6px}
+details.follow-more>summary{cursor:pointer;padding:8px 2px;font-size:13.5px;font-weight:600;color:var(--accent)}
 /* 옆으로 더 넘길 내용이 있으면(.more) 오른쪽 끝을 투명하게 깎아 "더 있다"는 단서를 준다 */
 .tablewrap.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 /* 한 번도 밀어본 적 없는 사용자에게만 보이는 안내 문구. 실제로 밀면 영구 해제된다 */
@@ -316,13 +320,41 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 .fav-btn:hover{border-color:var(--ink-3);color:var(--ink)}
 .fav-btn.on{color:#DA9E00;border-color:color-mix(in srgb,#DA9E00 50%,var(--line));background:color-mix(in srgb,#DA9E00 8%,var(--surface))}
 .fav-btn.sm{padding:2px 8px;font-size:14px}
+/* 레전드 관심 등록 별표 (2026-12-15): 제목 옆 작은 ☆ 가 잘 안 보여서 크게, '관심 등록' 글자와 함께 */
+.fav-btn.lg{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;font-size:24px;line-height:1;border-radius:999px;vertical-align:middle;font-weight:600}
+.fav-btn.lg .fl{font-size:14px;letter-spacing:-.01em}
+.fav-btn.lg:not(.on){color:var(--ink-2);border-color:var(--ink-3)}
 .my-news-item{display:block;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+/* 모픽 연구실 (관리자 전용, 2026-12-13) */
+.lab-sec{margin-top:10px;border-top:1px dashed var(--line-2)}
+.lab-sec>summary{list-style:none;cursor:pointer;padding:10px 0;font-weight:600;font-size:14px;color:var(--ink)}
+.lab-sec>summary::-webkit-details-marker{display:none}
+.lab-sec>summary::before{content:"▸ ";color:var(--ink-3)}
+.lab-sec[open]>summary::before{content:"▾ "}
+.lab-up{color:var(--up,#C8102E)}.lab-dn{color:var(--down,#1E5BD8)}
+/* My Page 바로가기 타일 (2026-12-14): 누르면 그 카드로 스크롤 */
+.my-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.my-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+.my-tile:active{transform:scale(.97)}
+.my-tile .i{font-size:22px;line-height:1.2}
+.my-tile .t{font-size:13px;font-weight:700;line-height:1.3;word-break:keep-all}
+.my-tile .n{font-size:11.5px;color:var(--accent);line-height:1.3}
+#panel-my>.card{scroll-margin-top:12px}
+.my-top{position:fixed;right:16px;bottom:24px;z-index:40;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+@media (max-width:760px){.my-top{bottom:calc(76px + env(safe-area-inset-bottom))}}
 /* My Page 받은 알림 · 데이터 업데이트 시각 (2026-12-11) */
-.my-alert{padding:9px 0;border-bottom:1px dashed var(--line-2)}
+.my-alert{border-bottom:1px dashed var(--line-2)}
 .my-alert:last-child{border-bottom:0}
+.my-alert>summary{list-style:none;cursor:pointer;padding:10px 28px 10px 0;position:relative}
+.my-alert>summary::-webkit-details-marker{display:none}
+.my-alert>summary::after{content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.my-alert[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
 .my-alert .t{font-size:14px;font-weight:600;color:var(--ink);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .my-alert .t .when{font-size:11.5px;font-weight:500;color:var(--ink-3)}
-.my-alert .b{font-size:12.5px;color:var(--ink-2);white-space:pre-line;margin-top:3px;line-height:1.55;font-family:var(--mono)}
+.my-alert .b{font-size:12.5px;color:var(--ink-2);white-space:pre-line;padding:0 0 10px;line-height:1.55;font-family:var(--mono)}
+.my-alert-more>summary{list-style:none;cursor:pointer;text-align:center;padding:12px 0 4px;font-size:13px;font-weight:600;color:var(--accent)}
+.my-alert-more>summary::-webkit-details-marker{display:none}
+.my-alert-more[open]>summary{display:none}
 .ds-row{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line-2);font-size:13.5px}
 .ds-row:last-child{border-bottom:0}
 .ds-row .nm{flex:1;min-width:0;color:var(--ink)}
@@ -415,6 +447,8 @@ td .nm{font-family:var(--font);color:var(--ink-3);font-size:12px;margin-left:6px
 .acct{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:14px}
 .acct dt{color:var(--ink-3)}
 .acct dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.acct-edit{border:0;background:none;padding:0 0 0 6px;font:inherit;font-size:13px;color:var(--ink-3);text-decoration:underline;cursor:pointer}
+.acct-name-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.acct-name-form input{flex:1 1 90px;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;font-size:14px;color:var(--ink);font-family:inherit}
 /* 첫 화면: 로그인 · 가입 (로그인 전에는 앱 위를 덮음) */
 :root{--gate-bg:#F6F2EA;--gate-ink:#151A1E;--gate-ink-2:#5E676D;--gate-field:#FFFFFF;--gate-field-line:#DDD6CA;--gate-btn:#4FA3C7;--gate-btn-ink:#0D1117}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gate-bg:#16181B;--gate-ink:#F1F3F4;--gate-ink-2:#9AA3A9;--gate-field:#2A2D31;--gate-field-line:#2A2D31}}
@@ -552,6 +586,12 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .mv-lock-t .tag{margin-left:2px}
 .mv-lock .small{margin:2px 0 12px}
 .jkv-row{cursor:pointer}
+.jk-tbl td:first-child,.jk-tbl th:first-child{white-space:normal;max-width:none!important;overflow:visible;text-overflow:clip;min-width:120px}
+.jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:72px}
+.jk-tbl td{white-space:normal}
+.jk-tbl td:not(.txt),.jk-tbl .tag{white-space:nowrap}
+.jk-tbl tr.jk-gate td{background:var(--surface-2);text-align:left;font-family:var(--font)}
+.jk-score{font-size:28px;font-weight:700;margin-right:6px}
 .jkv-row:hover td{background:var(--surface-2)}
 .jkv-more{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
 .jkv-detail>td{position:static!important;max-width:none!important;white-space:normal;font-family:var(--font);text-align:left;border-right:0!important;box-shadow:none!important;background:color-mix(in srgb,var(--surface-2) 55%,var(--surface));padding:12px 12px 18px}
@@ -768,10 +808,10 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 뉴스 -->
   <!-- 소개 탭: 회사 소개와 투자 인증. 글은 계속 추가됩니다 -->
   <section class="panel" id="panel-intro" role="tabpanel" hidden>
-    <!-- 워렌 버핏 추모 (2026-12-05 David 결정). <strong> 을 쓰지 않는다: 아래 소개 글 강조 색 순서가 밀리지 않게 -->
+    <!-- 워렌 버핏 추모 (2026-12-05 운영자 결정). <strong> 을 쓰지 않는다: 아래 소개 글 강조 색 순서가 밀리지 않게 -->
     <div class="card tribute">
       <p class="tribute-name">워렌 버핏<span>1930. 8. 30 ~ 2026. 12. 1</span></p>
-      <p class="desc">모픽이 따라가는 투자법을 세상에 보여준 워렌 버핏이 2026년 12월 1일, 96세로 세상을 떠났습니다. 고인의 명복을 빕니다. 좋은 기업을 사서 오래 기다리는 그의 원칙은 모픽이 계속 이어가겠습니다.</p>
+      <p class="desc">모픽이 배우는 투자 원칙을 세상에 보여준 워렌 버핏이 2026년 12월 1일, 96세로 세상을 떠났습니다. 고인의 명복을 빕니다. 좋은 기업을 사서 오래 기다리는 그의 원칙은 모픽이 계속 이어가겠습니다.</p>
       <p class="tribute-quote">"누군가 오늘 그늘에 앉아 쉴 수 있는 것은, 오래전에 누군가 나무를 심었기 때문입니다."</p>
       <button type="button" class="col-back" data-tribute-col="2026-12-05-weekly">추모 칼럼 읽기 →</button>
     </div>
@@ -784,8 +824,8 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <p class="desc" style="margin-top:10px">워렌 버핏은 주주총회와 인터뷰에서 늘 <strong>"미국에 반하는 베팅을 하지 말라(Never bet against America)"</strong>고 말해왔습니다. 최근에는 일본 5대 종합상사 등에 투자하며 해외 투자의 가능성도 보여주었지만, 포트폴리오의 중심은 언제나 미국이라는 원칙은 변함이 없습니다.</p>
       <div class="card-head" style="margin-top:22px"><h3>모픽의 투자 원칙</h3></div>
       <p class="desc">모픽(Mopick)은 가치투자의 아버지 벤저민 그레이엄, 그리고 워렌 버핏과 찰리 멍거의 가치투자를 따릅니다. 버핏은 투자자에게 가장 중요한 자질이 지능이 아니라 <strong>기질</strong>이라고 말했습니다. <strong>"The most important quality for an investor is temperament, not intellect."</strong> 저희는 가치투자의 핵심이 바로 이 <strong>'장기투자를 견뎌낼 수 있는 인내의 기질(temperament)'</strong>이라고 생각합니다.</p>
-      <p class="desc" style="margin-top:10px">모픽은 <strong>단타매매, 단기투자, 파생상품 거래, 공매도를 하지 않습니다</strong>. 오직 순수 Long 포지션으로, <strong>버크셔 해서웨이의 13F 공시를 추종하는 투자법</strong>을 사용합니다.</p>
-      <p class="desc" style="margin-top:10px">쉽게 말씀드리면, 워렌 버핏과 찰리 멍거가 일궈낸 버크셔 해서웨이(현재는 그렉 아벨 CEO 체제)의 투자 종목을 따라가는 방식입니다.</p>
+      <p class="desc" style="margin-top:10px">모픽은 <strong>단타매매, 단기투자, 파생상품 거래, 공매도를 하지 않습니다</strong>. 오직 순수 Long 포지션으로, <strong>좋은 기업을 합리적인 가격에 사서 오래 보유하는 가치투자</strong>를 합니다.</p>
+      <p class="desc" style="margin-top:10px">쉽게 말씀드리면, 워렌 버핏과 찰리 멍거가 버크셔 해서웨이(현재는 그렉 아벨 CEO 체제)에서 60년 동안 증명해 온 방식대로, 주가가 아니라 기업의 가치를 보고 투자하는 것입니다.</p>
       <p class="desc" style="margin-top:10px">다만 그들 역시 때로는 실수를 합니다. 짧게는 1~2분기(3~6개월) 만에 매도하는 종목도 있고, 30년 넘게 보유하는 종목도 있습니다. 그렇기 때문에 이 투자법에도 <strong>전문가의 지속적인 Follow-up</strong>이 반드시 필요합니다. <strong>그 역할을 모픽이 하겠습니다.</strong></p>
       <p class="desc" style="margin-top:10px">미국 주식시장은 <strong>1871년부터 150년이 넘는 데이터로 장기 우상향을 증명해 온 자산</strong>입니다. 많은 언론과 사람들이 금융위기, 닷컴 버블 붕괴, 코로나 폭락 같은 최악의 순간을 거론하며 주식의 위험성을 이야기합니다. 하지만 데이터는 다른 이야기를 합니다.</p>
       <p class="desc" style="margin-top:10px">예시로 2008년 글로벌 금융위기가 터지기 직전, 2007년 10월 역사적 고점에서 S&amp;P 500에 투자한 사람을 떠올려 보십시오. 그는 불과 1년 반 만에 투자금의 절반이 넘는 <strong>약 57%의 손실</strong>을 겪었습니다. 그러나 그 자리에서 버티기만 했다면, 2026년 12월 현재 그의 투자금은 <strong>약 4.7배(+360% 이상)</strong>로 불어나 있습니다. 이것도 배당금을 뺀 수치이고, 배당금까지 다시 투자했다면 <strong>약 6.6배</strong>입니다.</p>
@@ -797,25 +837,15 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     <div class="card">
       <div class="card-head"><h3>오랫동안 투자하면 정말 벌 수 있나요</h3><span class="small faint">실제 과거 가격으로 계산</span></div>
       <p class="desc">같은 날, 같은 1,000만원을 넣고 그대로 두었다면 어떻게 되었을지 실제 과거 가격으로 계산했습니다. 실제 계좌 인증 글이 준비되는 대로 이 자리를 채워갑니다.</p>
-      <div class="two" style="margin-top:12px">
-        <div class="card" style="margin-bottom:0">
-          <div class="card-head"><h3>미국 S&amp;P 500, 2005년부터 보유<span class="tag">실제 가격</span></h3></div>
-          <div class="kpis">
-            <div class="kpi"><div class="k">투자 원금</div><div class="v">1,000만원</div><div class="b">2005년 1월 한 번 매수 (SPY)</div></div>
-            <div class="kpi"><div class="k">평가액</div><div class="v">약 9,000만원</div><div class="b">배당 재투자 · 배당 빼면 약 6,000만원</div></div>
-            <div class="kpi"><div class="k">수익률</div><div class="v pos">약 9배</div><div class="b">공부 없이, 사 두기만 했습니다</div></div>
-          </div>
-        </div>
-        <div class="card" style="margin-bottom:0">
-          <div class="card-head"><h3>버크셔 해서웨이, 2005년부터 보유<span class="tag">실제 가격</span></h3></div>
-          <div class="kpis">
-            <div class="kpi"><div class="k">투자 원금</div><div class="v">1,000만원</div><div class="b">2005년 1월 한 번 매수 (BRK.B)</div></div>
-            <div class="kpi"><div class="k">평가액</div><div class="v">약 1억원</div><div class="b">버핏·멍거에게 맡긴 결과</div></div>
-            <div class="kpi"><div class="k">수익률</div><div class="v pos">약 10배</div><div class="b">한 번도 팔지 않았습니다</div></div>
-          </div>
+      <div class="card" style="margin:12px 0 0">
+        <div class="card-head"><h3>미국 S&amp;P 500, 2005년부터 보유<span class="tag">실제 가격</span></h3></div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">투자 원금</div><div class="v">1,000만원</div><div class="b">2005년 1월 한 번 매수 (SPY)</div></div>
+          <div class="kpi"><div class="k">평가액</div><div class="v">약 9,000만원</div><div class="b">배당 재투자 · 배당 빼면 약 6,000만원</div></div>
+          <div class="kpi"><div class="k">수익률</div><div class="v pos">약 9배</div><div class="b">공부 없이, 사 두기만 했습니다</div></div>
         </div>
       </div>
-      <p class="small faint" style="margin-top:10px">2005년 1월 3일 매수, 2026년 12월 4일 종가 기준. 달러 기준 수익률이며 환율 변화, 세금, 수수료는 넣지 않았습니다. 버크셔는 배당을 주지 않습니다. 과거 수익이 미래 수익을 보장하지 않습니다.</p>
+      <p class="small faint" style="margin-top:10px">2005년 1월 3일 매수, 2026년 12월 4일 종가 기준. 달러 기준 수익률이며 환율 변화, 세금, 수수료는 넣지 않았습니다. 과거 수익이 미래 수익을 보장하지 않습니다.</p>
     </div>
   </section>
 
@@ -828,7 +858,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     <div id="news-movers-past"></div>
   </section>
 
-  <!-- 칼럼: 매주 금요일 밤 9시 (이번 주 핵심 뉴스 + 모픽의 생각, 매달 마지막 금요일은 이달의 종목). 글은 columns/ 폴더 (columns/README.md 참고) -->
+  <!-- 칼럼: 주간 브리핑 (한 주 핵심 뉴스 + 모픽의 생각). 공개 요일·시각은 정해 두지 않는다 (2026-12-13). 글은 columns/ 폴더 (columns/README.md 참고) -->
   <section class="panel" id="panel-column" role="tabpanel" hidden><div id="col-root"><div class="card"><div class="empty">불러오는 중</div></div></div></section>
 
   <!-- 초보 -->
@@ -839,6 +869,25 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <blockquote class="quote">"10년 동안 보유할 생각이 없는 주식은 단 10분도 보유하지 마십시오."<br><span class="small faint">If you aren't willing to own a stock for ten years, don't even think about owning it for ten minutes. — 워렌 버핏, 1996년 버크셔 해서웨이 주주서한</span></blockquote>
       <div id="lessons"></div>
       <p class="small faint" style="margin-top:12px"><a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/lessons.json" target="_blank" rel="noopener">글 관리 (관리자 전용)</a> · 저장소 관리자만 편집할 수 있고, 저장하면 잠시 뒤 이 페이지에 반영됩니다</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>투자 레전드 따라하기</h3><span class="small faint">구독 서비스</span></div>
+      <p class="desc">워렌 버핏, 빌 애크먼, 세스 클라르만 등 투자 레전드들의 투자 기법을 분석해 종목을 추천해 드리는 프리미엄 기능입니다.</p>
+      <div class="form-actions" style="margin-top:10px"><button class="btn primary" id="sc-buffett" type="button">시작하기</button></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>VOO (S&amp;P 500) 매달 적립하면</h3><span class="small faint">매월 일정 금액 적립 시뮬레이션</span></div>
+      <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 10%</strong>는 S&amp;P 500의 지난 100년 평균 수익률(배당 재투자 포함)입니다. 물가상승률을 빼지 않은 금액이라, 먼 미래의 금액은 지금 돈 가치로는 이보다 작습니다.</p>
+      <div class="cmp-row" style="margin-top:12px">
+        <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" value="1,000,000"></div>
+        <div class="field"><label for="sc-years">기간 (년)</label><select id="sc-years"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
+        <button class="btn primary" id="sc-run" type="button">계산</button>
+      </div>
+      <div id="sc-results" hidden>
+        <div class="kpis" id="sc-kpis" style="margin-top:12px"></div>
+        <div class="chart" style="margin-top:12px"><canvas id="chart-sc"></canvas></div>
+        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 10%는 장기 평균입니다.</p>
+      </div>
     </div>
     <div class="card">
       <div class="card-head"><h3>1단계 · 주식 통장(증권 계좌) 만들기</h3><span class="small faint">신분증 하나로 5~10분</span></div>
@@ -870,31 +919,54 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <p class="desc" style="margin-top:12px">어느 증권사로 만들어도 괜찮습니다. 중요한 건 증권사가 아니라 <strong>계좌를 만들고, 미국 S&amp;P 500(VOO)부터 적립을 시작하는 것</strong>입니다.</p>
       <p class="small faint" style="margin-top:8px">화면 구성과 절차는 앱 업데이트에 따라 조금 달라질 수 있습니다 (2026-10 기준).</p>
     </div>
-    <div class="card">
-      <div class="card-head"><h3>투자 레전드 따라하기</h3><span class="small faint">구독 서비스</span></div>
-      <p class="desc">워렌 버핏, 빌 애크먼, 세스 클라르만 등 투자 레전드들이 실제로 사 모으는 종목을 분기 공시(13F) 기준으로 받아보는 프리미엄 기능입니다.</p>
-      <div class="form-actions" style="margin-top:10px"><button class="btn primary" id="sc-buffett" type="button">시작하기</button></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h3>VOO (S&amp;P 500) 매달 적립하면</h3><span class="small faint">매월 일정 금액 적립 시뮬레이션</span></div>
-      <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 10%</strong>는 S&amp;P 500의 지난 100년 평균 수익률(배당 재투자 포함)입니다. 물가상승률을 빼지 않은 금액이라, 먼 미래의 금액은 지금 돈 가치로는 이보다 작습니다.</p>
-      <div class="cmp-row" style="margin-top:12px">
-        <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" value="1,000,000"></div>
-        <div class="field"><label for="sc-years">기간 (년)</label><select id="sc-years"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
-        <button class="btn primary" id="sc-run" type="button">계산</button>
-      </div>
-      <div id="sc-results" hidden>
-        <div class="kpis" id="sc-kpis" style="margin-top:12px"></div>
-        <div class="chart" style="margin-top:12px"><canvas id="chart-sc"></canvas></div>
-        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 10%는 장기 평균입니다.</p>
-      </div>
-    </div>
   </section>
 
   <!-- 백테스트 -->
   <section class="panel" id="panel-backtest" role="tabpanel" hidden>
+    <!-- 종목 비교는 가장 단순한 백테스트(바이 앤 홀드)라 종목 탭에서 이 탭 맨 위로 옮김 (2026-12-16). 종목 상세의 '다른 종목과 비교' 버튼이 여기로 온다 -->
     <div class="card">
-      <div class="card-head"><h3>전략 설정</h3><span class="small faint" id="bt-datarange">일봉 데이터 불러오는 중</span></div>
+      <div class="card-head"><h3>종목 비교 (사서 들고 있었다면)</h3><span class="small faint">같은 날, 같은 금액으로 사서 그대로 두었을 때</span></div>
+      <div class="cmp-inputs">
+        <div class="field"><label for="cmp-s1"><span class="sw" style="--c:var(--nq)"></span>종목 1</label><input id="cmp-s1" list="sym-list" value="QQQ" placeholder="티커"></div>
+        <div class="field"><label for="cmp-s2"><span class="sw" style="--c:var(--fx)"></span>종목 2</label><input id="cmp-s2" list="sym-list" value="TQQQ" placeholder="티커"></div>
+        <div class="field"><label for="cmp-s3"><span class="sw" style="--c:var(--strat)"></span>종목 3</label><input id="cmp-s3" list="sym-list" placeholder="(선택)"></div>
+        <div class="field"><label for="cmp-s4"><span class="sw" style="--c:var(--c4)"></span>종목 4</label><input id="cmp-s4" list="sym-list" placeholder="(선택)"></div>
+      </div>
+      <datalist id="sym-list"></datalist>
+      <div class="cmp-row">
+        <div class="chips" aria-label="기간">
+          <button class="chip" type="button" data-cy="1">1년</button><button class="chip" type="button" data-cy="3">3년</button><button class="chip" type="button" data-cy="5">5년</button><button class="chip" type="button" data-cy="10">10년</button><button class="chip" type="button" data-cy="20">20년</button><button class="chip" type="button" data-cy="0">최대</button>
+        </div>
+        <div class="field cmp-dates"><label for="cmp-start">시작일</label><input id="cmp-start" type="date"></div>
+        <div class="field cmp-dates"><label for="cmp-end">종료일</label><input id="cmp-end" type="date"></div>
+        <div class="field"><label for="cmp-amt">시작 금액</label><input id="cmp-amt" class="num-comma" type="number" min="0" step="1000" value="10000"></div>
+        <div class="field"><label for="cmp-div">배당</label><select id="cmp-div"><option value="tr">재투자</option><option value="pr">미포함</option></select></div>
+        <div class="field"><label for="cmp-cur">기준 통화</label><select id="cmp-cur"><option value="USD">달러</option><option value="KRW">원화 환산</option></select></div>
+        <button class="btn primary" id="cmp-run" type="button">비교</button>
+      </div>
+      <div class="cmp-note" id="cmp-note"></div>
+    </div>
+    <div id="cmp-results" hidden>
+      <div class="panel">
+        <div class="card">
+          <div class="card-head"><h3 id="cmp-title">1만 달러의 성장</h3><label class="small"><input type="checkbox" id="cmp-log"> 로그 스케일</label></div>
+          <div class="chart tall"><canvas id="chart-cmp"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>결과 요약</h3></div>
+          <div class="cmp-note" id="cmp-report" style="margin-top:0"></div>
+        </div>
+        <div class="card">
+          <div class="tablewrap"><table id="cmp-table"><thead><tr><th>종목</th><th>시작</th><th>최종 금액</th><th>총 수익률</th><th>연평균</th><th>최대 낙폭</th><th>연 변동성</th><th>샤프</th><th>최악의 해</th><th>최고의 해</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>고점 대비 낙폭</h3></div>
+          <div class="chart short"><canvas id="chart-cmp-dd"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>전략 백테스트</h3><span class="small faint" id="bt-datarange">일봉 데이터 불러오는 중</span></div>
       <div class="form">
         <div class="field"><label for="bt-asset">투자 대상</label><select id="bt-asset">
           <option value="NQ=F">나스닥 100 선물 (NQ)</option>
@@ -980,47 +1052,6 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     </div>
     <div class="card" id="stock-detail">
       <div class="empty">종목을 선택하면 30년 차트가 여기에 표시됩니다</div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h3>종목 비교</h3><span class="small faint">같은 기간, 같은 금액으로 시작했을 때</span></div>
-      <div class="cmp-inputs">
-        <div class="field"><label for="cmp-s1"><span class="sw" style="--c:var(--nq)"></span>종목 1</label><input id="cmp-s1" list="sym-list" value="QQQ" placeholder="티커"></div>
-        <div class="field"><label for="cmp-s2"><span class="sw" style="--c:var(--fx)"></span>종목 2</label><input id="cmp-s2" list="sym-list" value="TQQQ" placeholder="티커"></div>
-        <div class="field"><label for="cmp-s3"><span class="sw" style="--c:var(--strat)"></span>종목 3</label><input id="cmp-s3" list="sym-list" placeholder="(선택)"></div>
-        <div class="field"><label for="cmp-s4"><span class="sw" style="--c:var(--c4)"></span>종목 4</label><input id="cmp-s4" list="sym-list" placeholder="(선택)"></div>
-      </div>
-      <datalist id="sym-list"></datalist>
-      <div class="cmp-row">
-        <div class="chips" aria-label="기간">
-          <button class="chip" type="button" data-cy="1">1년</button><button class="chip" type="button" data-cy="3">3년</button><button class="chip" type="button" data-cy="5">5년</button><button class="chip" type="button" data-cy="10">10년</button><button class="chip" type="button" data-cy="20">20년</button><button class="chip" type="button" data-cy="0">최대</button>
-        </div>
-        <div class="field cmp-dates"><label for="cmp-start">시작일</label><input id="cmp-start" type="date"></div>
-        <div class="field cmp-dates"><label for="cmp-end">종료일</label><input id="cmp-end" type="date"></div>
-        <div class="field"><label for="cmp-amt">시작 금액</label><input id="cmp-amt" class="num-comma" type="number" min="0" step="1000" value="10000"></div>
-        <div class="field"><label for="cmp-div">배당</label><select id="cmp-div"><option value="tr">재투자</option><option value="pr">미포함</option></select></div>
-        <div class="field"><label for="cmp-cur">기준 통화</label><select id="cmp-cur"><option value="USD">달러</option><option value="KRW">원화 환산</option></select></div>
-        <button class="btn primary" id="cmp-run" type="button">비교</button>
-      </div>
-      <div class="cmp-note" id="cmp-note"></div>
-    </div>
-    <div id="cmp-results" hidden>
-      <div class="panel">
-        <div class="card">
-          <div class="card-head"><h3 id="cmp-title">1만 달러의 성장</h3><label class="small"><input type="checkbox" id="cmp-log"> 로그 스케일</label></div>
-          <div class="chart tall"><canvas id="chart-cmp"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3>결과 요약</h3></div>
-          <div class="cmp-note" id="cmp-report" style="margin-top:0"></div>
-        </div>
-        <div class="card">
-          <div class="tablewrap"><table id="cmp-table"><thead><tr><th>종목</th><th>시작</th><th>최종 금액</th><th>총 수익률</th><th>연평균</th><th>최대 낙폭</th><th>연 변동성</th><th>샤프</th><th>최악의 해</th><th>최고의 해</th></tr></thead><tbody></tbody></table></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3>고점 대비 낙폭</h3></div>
-          <div class="chart short"><canvas id="chart-cmp-dd"></canvas></div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -1129,7 +1160,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 문의 및 건의사항 (내용은 renderSupport 가 채운다) -->
   <section class="panel" id="panel-support" role="tabpanel" hidden></section>
 
-  <footer>데이터: Yahoo Finance (지연 시세). NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 불특정 다수에게 같은 정보를 제공하는 서비스로, 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a></footer>
+  <footer>데이터: Yahoo Finance (지연 시세). NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 불특정 다수에게 같은 정보를 제공하는 서비스로, 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
 </div>
 
 <!-- Max 구독자 전용 라운지: 앱과 분리된 전체 화면 창 -->
@@ -1241,8 +1272,32 @@ async function initAdmin() {
 // 회원 정보는 Supabase 의 profiles 테이블(supabase/schema.sql)에 저장되고,
 // 구독 등급(plan)과 관리자 여부(is_admin)는 Supabase 대시보드에서만 바꿀 수 있습니다.
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-const auth = { user: null, profile: null, profileError: null, step: "email", email: "", code: "", busy: false, msg: "", msgError: false };
+const auth = { user: null, profile: null, profileError: null, step: params.get("login") === "pw" ? "pw" : "email", email: "", code: "", busy: false, msg: "", msgError: false };
 const PLAN_NAME = { free: "무료", pro: "Pro", max: "Max" };
+// ── 유료 콘텐츠 서버 잠금 (2026-12-15) ──
+// 유료 원문(매일 주요 종목 뉴스 전체, 조커픽·판정 시리즈, 칼럼 회원 전용 부분)은 공개 파일에 두지 않고
+// Supabase paid_content 표에서 읽는다. 로그인한 회원만 읽을 수 있고 등급 확인은 DB 가 한다
+// (public.can_read_plan · 출시 전에는 app_settings.prelaunch_open 으로 로그인만 하면 열람). 원문은 워크플로가 올린다 (scripts/paid-content.mjs).
+// 권한이 없거나 아직 없는 키는 null. 같은 회원이면 maxAge 동안 다시 받지 않는다.
+const paidCache = new Map();
+function paidGet(key, maxAge = 10 * 60e3) {
+  if (!sb || !auth.user) return Promise.resolve(null);
+  const uid = auth.user.id, hit = paidCache.get(key);
+  if (hit && hit.uid === uid && Date.now() - hit.at < maxAge) return hit.p;
+  const p = sb.from("paid_content").select("data").eq("key", key).maybeSingle()
+    .then(({ data, error }) => (error ? null : data?.data ?? null), () => null);
+  paidCache.set(key, { uid, at: Date.now(), p });
+  return p;
+}
+// 로그인·로그아웃·계정이 바뀌면 받아 둔 유료 원문을 버리고 보고 있는 화면을 다시 그린다
+function onPaidAuthChange() {
+  paidCache.clear();
+  state.colMember = {};
+  if (moversPromise) { moversPromise = null; moversHistPromise = null; ensureMovers().then(() => { if (!$("#max-page").hidden && $("#max-body").dataset.screen === "movers") renderMaxMovers(); }); }
+  jokerPicksPromise = null; jokerApprovedPromise = null;
+  if (!$("#max-page").hidden && $("#max-body").dataset.screen === "joker") renderMaxJoker();
+  if (state.curTab === "column" && state.colOpen) renderColumnPanel();
+}
 function authErrText(err) {
   const m = String(err?.message || err || "");
   const wait = m.match(/after (\d+) seconds?/i);
@@ -1304,6 +1359,8 @@ function renderGate() {
     return;
   }
   // 비밀번호 로그인: 스토어 심사 담당자처럼 메일 인증을 받을 수 없는 계정용 (계정은 Supabase 대시보드에서 관리자가 만든다)
+  // 일반 회원이 헷갈리지 않게 첫 화면에는 버튼을 두지 않는다 (2026-12-13 운영자 결정).
+  // 여는 방법: 로그인 화면의 모픽 로고를 3초 안에 5번 누르기, 또는 주소에 ?login=pw (심사 안내문: docs/launch-checklist.md)
   if (auth.step === "pw") {
     $("#gate-body").innerHTML = `
       <p class="gate-label">비밀번호로 로그인</p>
@@ -1348,8 +1405,7 @@ function renderGate() {
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.75 3 2.5 6.36 2.5 10.5c0 2.64 1.73 4.96 4.35 6.3l-.9 3.37c-.08.3.26.54.52.37l3.97-2.64c.5.06 1.02.1 1.56.1 5.25 0 9.5-3.36 9.5-7.5S17.25 3 12 3Z"/></svg>
       카카오로 계속하기
     </button>
-    <button class="gate-guest" type="button" id="gate-guest" ${dis}>${guestBack ? "둘러보기로 돌아가기" : "로그인 없이 둘러보기"}</button>
-    <div class="gate-links"><button type="button" id="gate-pw-open" ${dis}>비밀번호로 로그인</button></div>`;
+    <button class="gate-guest" type="button" id="gate-guest" ${dis}>${guestBack ? "둘러보기로 돌아가기" : "로그인 없이 둘러보기"}</button>`;
 }
 // 카카오 OAuth: Supabase 의 카카오 공급자를 쓴다. 성공하면 카카오 동의 화면으로 이동했다가
 // 돌아오고, 세션은 supabase-js 가 주소의 토큰으로 자동 복원한다 (onAuthStateChange 가 받음).
@@ -1375,6 +1431,12 @@ function renderLoginBtn() {
   b.textContent = userName() || (auth.user.email || "").split("@")[0] || "내 계정";
   b.title = "내 계정";
 }
+// 가입·로그인 경로 (Supabase app_metadata.providers). 이메일 인증과 카카오를 둘 다 쓴 계정이면 둘 다 적는다
+function loginMethod() {
+  const m = auth.user?.app_metadata || {}, list = m.providers?.length ? m.providers : [m.provider].filter(Boolean);
+  const name = { email: "이메일 인증", kakao: "카카오" };
+  return list.map((x) => name[x] || x).join(" · ") || "–";
+}
 // 내 계정 창 (로그인한 뒤에만 열림)
 function renderAuth() {
   if (!auth.user) return closeAuth();
@@ -1383,8 +1445,11 @@ function renderAuth() {
   $("#auth-title").textContent = "내 계정";
   $("#auth-body").innerHTML = `
     <dl class="acct">
-      <dt>이름</dt><dd>${escHtml(userName() || "–")}</dd>
+      <dt>이름</dt><dd>${auth.nameEdit
+        ? `<form id="acct-name-form" class="acct-name-form"><input id="acct-name" type="text" autocomplete="name" required maxlength="30" value="${escHtml(userName())}" aria-label="이름" ${auth.busy ? "disabled" : ""}><button class="btn primary" type="submit" ${auth.busy ? "disabled" : ""}>${auth.busy ? "저장 중…" : "저장"}</button><button class="btn" type="button" id="acct-name-cancel" ${auth.busy ? "disabled" : ""}>취소</button></form>`
+        : `${escHtml(userName() || "–")} <button type="button" class="acct-edit" id="acct-name-edit">수정</button>`}</dd>
       <dt>이메일</dt><dd>${escHtml(auth.user.email || "")}</dd>
+      <dt>로그인 방법</dt><dd>${escHtml(loginMethod())}</dd>
       <dt>구독 등급</dt><dd>${p ? escHtml(PLAN_NAME[p.plan] || p.plan) : "–"}</dd>
       ${p?.is_admin ? "<dt>권한</dt><dd>관리자</dd>" : ""}
       <dt>가입일</dt><dd>${isNaN(joined) ? "–" : joined.toLocaleDateString("ko-KR")}</dd>
@@ -1431,7 +1496,7 @@ async function verifyAuthCode() {
 }
 // 이름은 두 곳에 저장: 로그인 계정 정보(user_metadata · Supabase Authentication → Users 의 Display name)와
 // profiles.display_name. 후자는 테이블 권한 때문에 실패할 수 있어 경고만 남기고, 화면은 전자로도 이름을 찾는다.
-async function saveName(name) {
+async function saveName(name) { // 성공하면 true
   const error = await authCall(async () => {
     const r = await sb.auth.updateUser({ data: { display_name: name } });
     if (r.error) return r;
@@ -1439,9 +1504,10 @@ async function saveName(name) {
     if (p.error) console.warn(`이름을 profiles 에 저장하지 못했습니다: ${p.error.message}`);
     return { error: null };
   });
-  if (error) { setAuthMsg(authErrText(error), true); renderAuthUI(); return $("#gate-name")?.focus(); }
+  if (error) { setAuthMsg(authErrText(error), true); renderAuthUI(); $("#gate-name")?.focus(); return false; }
   if (auth.profile) auth.profile.display_name = name;
   updateGate(); renderAuthUI();
+  return true;
 }
 async function loadProfile() {
   const u = auth.user;
@@ -1471,7 +1537,7 @@ function applyAccount() {
   updateLoungeBtn();
   adminByProfile = !!p?.is_admin;
   const was = adminOn; adminOn = adminByHash || adminByProfile;
-  if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } }
+  if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } if (state.curTab === "my") renderMyPage(); }
   renderAuthUI();
   if (auth.user) { pushKeyCheck(); loadPriceAlerts(); } else { priceAlerts = null; refreshAlertsCard(); }
 }
@@ -1480,16 +1546,22 @@ function initAuth() {
   sb.auth.onAuthStateChange((event, session) => {
     const u = session?.user || null, changed = (u?.id || null) !== (auth.user?.id || null);
     auth.user = u;
-    if (!u) { auth.profile = null; auth.profileError = null; auth.step = "email"; auth.code = ""; setAuthMsg(""); closeAuth(); }
+    // ?login=pw 로 열면 처음 한 번은 심사용 비밀번호 로그인 화면으로
+    if (!u) { auth.profile = null; auth.profileError = null; auth.step = event === "INITIAL_SESSION" && params.get("login") === "pw" ? "pw" : "email"; auth.code = ""; setAuthMsg(""); closeAuth(); }
     updateGate();
     renderAuthUI();
     // 콜백 안에서 바로 Supabase 를 호출하면 멈출 수 있어 다음 틱으로 미룸
-    if (changed) setTimeout(() => loadProfile().catch(() => {}), 0);
+    if (changed) setTimeout(() => { onPaidAuthChange(); loadProfile().catch(() => {}); }, 0);
   });
   $("#gate").addEventListener("click", (e) => {
     if (auth.busy) return;
     if (e.target.closest("#gate-guest")) return startGuest();
-    if (e.target.closest("#gate-pw-open")) { auth.step = "pw"; setAuthMsg(""); renderGate(); return $("#gate-pw-email")?.focus(); }
+    if (e.target.closest(".gate-hero")) {
+      const now = Date.now();
+      auth.logoTaps = (auth.logoTaps || []).filter((t) => now - t < 3000).concat(now);
+      if (auth.logoTaps.length >= 5 && !auth.user) { auth.logoTaps = []; auth.step = "pw"; setAuthMsg(""); renderGate(); return $("#gate-pw-email")?.focus(); }
+      return;
+    }
     if (e.target.closest("#gate-back")) { auth.step = "email"; setAuthMsg(""); renderGate(); return $("#gate-email")?.focus(); }
     if (e.target.closest("#gate-resend")) return sendAuthCode();
     if (e.target.closest("#gate-kakao")) return signInKakao();
@@ -1512,6 +1584,17 @@ function initAuth() {
     if (e.target.id === "gate-code-form") { auth.code = $("#gate-code").value.replace(/\D/g, ""); if (auth.code) verifyAuthCode(); else { setAuthMsg("메일의 링크를 누르거나, 인증 코드를 입력해 주세요.", true); renderGate(); } }
   });
   $("#auth-close").addEventListener("click", closeAuth);
+  $("#auth-modal").addEventListener("submit", async (e) => {
+    if (e.target.id !== "acct-name-form") return;
+    e.preventDefault();
+    if (auth.busy) return;
+    const name = $("#acct-name").value.replace(/\s+/g, " ").trim();
+    if (!name) { setAuthMsg("이름을 입력해 주세요.", true); return renderAuth(); }
+    if (name === userName()) { auth.nameEdit = false; return renderAuth(); }
+    auth.nameEdit = false;
+    if (await saveName(name)) { setAuthMsg("이름을 바꿨습니다."); renderAuth(); renderLoginBtn(); }
+    else { auth.nameEdit = true; renderAuth(); }
+  });
   $("#auth-modal").addEventListener("click", async (e) => {
     if (e.target === e.currentTarget) return closeAuth();
     if (e.target.closest("#auth-logout")) {
@@ -1519,6 +1602,8 @@ function initAuth() {
       if (error) { setAuthMsg(authErrText(error), true); renderAuth(); }
     }
     if (auth.busy) return;
+    if (e.target.closest("#acct-name-edit")) { auth.nameEdit = true; setAuthMsg(""); renderAuth(); const i = $("#acct-name"); i?.focus(); i?.select(); return; }
+    if (e.target.closest("#acct-name-cancel")) { auth.nameEdit = false; setAuthMsg(""); renderAuth(); return; }
     if (e.target.closest("#auth-del")) { auth.delAsk = true; setAuthMsg(""); renderAuth(); }
     if (e.target.closest("#auth-del-no")) { auth.delAsk = false; renderAuth(); }
     if (e.target.closest("#auth-del-yes")) deleteAccount();
@@ -1585,11 +1670,16 @@ function renderQuotes() {
   if (!$("#panel-crypto").hidden) { renderCoinTiles(); renderKimchi(); }
 }
 // 맨 위 시세 줄에 '몇 시 기준'을 늘 붙여, 받은 시각을 보여 준다.
-// (2026-12-11: 1시간 넘으면 붙던 노란 '갱신 안 됨' 경고는 데이빗 요청으로 빼고 시각만 남김)
+// (2026-12-11: 1시간 넘으면 붙던 노란 '갱신 안 됨' 경고는 운영자 요청으로 빼고 시각만 남김)
+// 주말·휴장일에는 받은 시각(예: 일요일 07:47)이 아니라 선물 장이 닫힌 시각을 '마감 기준'으로 보여 준다
+// (2026-12-13: 일요일 아침에 '07:47 기준'이 떠서 그 시각 시세처럼 읽히던 문제)
 function markStripStale() {
-  const el = $("#strip-stale"), at = state.latest?.updated;
+  const el = $("#strip-stale"), at = state.latest?.updated, mt = state.latest?.quotes?.["NQ=F"]?.marketTime;
   el.hidden = !at;
-  if (at) { el.textContent = `${fmt.time(at)} 기준`; el.title = `마지막 시세 ${fmt.ago(at)}`; }
+  if (!at) return;
+  const closed = mt && new Date(at) - new Date(mt) > 60 * 60e3;
+  el.textContent = closed ? `${fmt.time(mt)} 마감 기준` : `${fmt.time(at)} 기준`;
+  el.title = `마지막 시세 ${fmt.ago(at)}`;
 }
 setInterval(markStripStale, 60e3);
 // ───────────────────────── Chart.js 공통 ─────────────────────────
@@ -1992,12 +2082,13 @@ function ensureNews() {
   });
   return newsPromise;
 }
-// ── 모픽 칼럼 (매주 금요일 밤 9시) ─────────────────────────────────
+// ── 모픽 칼럼 (공개 요일·시각은 화면에 약속하지 않는다 · 2026-12-13) ─────────────
 // 글 목록·공개 설정은 columns/index.json, 본문은 columns/<id>.md 입니다. 쓰는 법은 columns/README.md.
 // status "draft" 이거나 publish 시각 전인 글은 관리자에게만 보입니다 (예약 공개).
 // 본문의 "=== 회원 전용 ===" 줄 아래는 plan 등급("plus" 등) 이상 구독자에게만 열립니다 (plan 이 null 이면 모두 공개).
 let colPromise = null;
 state.colBodies = {};
+state.colMember = {}; // 칼럼 회원 전용 부분 (Supabase paid_content 'column:<id>')
 function ensureColumns() {
   if (!colPromise) colPromise = fetch(`columns/index.json?t=${Date.now()}`, { cache: "no-store" })
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
@@ -2015,12 +2106,6 @@ const colList = () => (state.columns?.items || []).filter((c) => c.id && colStat
 const colLatestLive = () => colList().find((c) => colState(c) === "live") || null;
 const colKst = (t) => { const k = new Date(t + 9 * 3600e3); return { y: k.getUTCFullYear(), m: k.getUTCMonth() + 1, d: k.getUTCDate(), w: "일월화수목금토"[k.getUTCDay()] }; };
 const colDate = (c) => { const k = colKst(colTime(c)); return `${k.y}.${String(k.m).padStart(2, "0")}.${String(k.d).padStart(2, "0")} (${k.w})`; };
-function colNextFriday() { // 다음 금요일 밤 9시 (한국 시간)
-  const now = Date.now(), k = new Date(now + 9 * 3600e3);
-  let t = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 21 - 9) + ((5 - k.getUTCDay() + 7) % 7) * 864e5;
-  if (t <= now) t += 7 * 864e5;
-  const n = colKst(t); return `${n.m}월 ${n.d}일 (금)`;
-}
 const colIsNew = (c) => colState(c) === "live" && Date.now() - colTime(c) < 7 * 864e5;
 function updateColDot() {
   const c = colLatestLive(); let seen = null; try { seen = localStorage.getItem("md:colSeen"); } catch {}
@@ -2070,6 +2155,7 @@ function colMd(src) {
   return out;
 }
 const COL_MEMBER_SPLIT = /^\s*={3,}\s*회원\s*전용\s*={3,}\s*$/m;
+const COL_LOCK_FILLER = "<p>이 부분에는 이번 글의 결론과 모픽이 그렇게 보는 근거, 앞으로 지켜볼 점을 정리했습니다. 구독 회원에게만 열리는 내용이라 지금은 흐리게 가려 두었습니다.</p>".repeat(3);
 function loadColBody(c) {
   if (state.colBodies[c.id] != null) return;
   state.colBodies[c.id] = false; // 불러오는 중
@@ -2081,7 +2167,7 @@ function loadColBody(c) {
 }
 function colBadges(c) {
   const st = colState(c), b = [];
-  const kind = { weekly: "주간 브리핑", stock: "이달의 종목" }[c.type];
+  const kind = { weekly: "주간 브리핑", stock: "종목 분석" }[c.type];
   if (kind) b.push(`<span class="col-badge">${kind}</span>`);
   if (st === "draft") b.push('<span class="col-badge draft">초안 · 관리자만</span>');
   if (st === "scheduled") b.push(`<span class="col-badge draft">예약 · ${colDate(c)} ${new Date(colTime(c)).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" })} 공개</span>`);
@@ -2099,8 +2185,8 @@ function renderColumnPanel() {
   const hidden = list.filter((c) => colState(c) !== "live").length;
   root.innerHTML = `
     <div class="card col-head">
-      <div class="card-head"><h3>모픽 칼럼</h3><span class="small faint">매주 금요일 밤 9시</span></div>
-      <p class="desc">한 주의 핵심 뉴스를 사실대로 정리하고 모픽은 어떻게 보는지 매주 금요일 밤에 전해드립니다. 매달 마지막 금요일에는 종목 하나를 깊게 들여다봅니다.</p>
+      <div class="card-head"><h3>모픽 칼럼</h3></div>
+      <p class="desc">한 주의 핵심 뉴스를 사실대로 정리하고 모픽은 어떻게 보는지 전해드립니다.</p>
       ${adminOn ? `<p class="small faint" style="margin-top:8px">관리자 화면: 초안·예약 글 ${hidden}개는 관리자에게만 보입니다. <a href="https://github.com/geniusbyun-kaka/mopick/tree/main/columns" target="_blank" rel="noopener">칼럼 쓰는 법 (columns 폴더)</a></p>` : ""}
     </div>
     ${list.map((c) => `<button type="button" class="col-card" data-col-open="${escHtml(c.id)}">
@@ -2108,7 +2194,7 @@ function renderColumnPanel() {
       <h4>${escHtml(c.title)}</h4>
       <p>${escHtml(c.summary || "")}</p>
       ${(c.tags || []).length ? `<div class="col-meta" style="margin-top:10px">${c.tags.map((t) => `<span>#${escHtml(t)}</span>`).join("")}</div>` : ""}
-    </button>`).join("") || `<div class="card"><div class="empty">첫 칼럼은 ${colNextFriday()} 밤 9시에 공개됩니다.</div></div>`}
+    </button>`).join("") || `<div class="card"><div class="empty">첫 칼럼을 준비하고 있습니다.</div></div>`}
 `;
 }
 function renderColArticle(root, c) {
@@ -2116,12 +2202,27 @@ function renderColArticle(root, c) {
   if (body == null) loadColBody(c);
   let main;
   if (typeof body === "string") {
-    const [free, member] = body.split(COL_MEMBER_SPLIT);
-    const need = member != null && c.plan && PLAN_RANK[c.plan] ? c.plan : null;
+    const [free, member0] = body.split(COL_MEMBER_SPLIT);
+    const need = member0 != null && c.plan && PLAN_RANK[c.plan] ? c.plan : null;
     const locked = need && (adminOn ? state.colPreviewLock : planRank() < PLAN_RANK[need]);
+    // 등급이 걸린 회원 전용 부분은 배포 때 파일에서 빠지고 Supabase 에만 있다 (2026-12-15 서버 잠금).
+    // 잠금 화면은 진짜 본문 대신 자리 채움 글을 흐리게 보여준다 (원문이 화면 코드에 남지 않게)
+    let member = member0;
+    if (need && !locked && member0 != null && !member0.trim()) {
+      const got = state.colMember[c.id];
+      if (got === undefined) {
+        state.colMember[c.id] = false;
+        paidGet(`column:${c.id}`).then((d) => { state.colMember[c.id] = typeof d?.member === "string" ? d.member : null; if (state.curTab === "column" && state.colOpen === c.id) renderColumnPanel(); });
+      }
+      member = typeof got === "string" ? got : null;
+      if (member == null) member = got === false || got === undefined ? "__loading__" : "__none__";
+    }
     let mem = "";
     if (member != null) {
-      const inner = `<div class="col-body">${colMd(member)}</div>`;
+      const inner = member === "__loading__" ? `<div class="empty">회원 전용 부분을 불러오는 중</div>`
+        : member === "__none__" ? `<div class="empty">${auth.user ? "회원 전용 부분을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요." : `로그인하면 이어서 읽을 수 있습니다. <button type="button" class="btn" data-col-login style="margin-left:6px">로그인</button>`}</div>`
+        : locked ? `<div class="col-body">${COL_LOCK_FILLER}</div>`
+        : `<div class="col-body">${colMd(member)}</div>`;
       mem = `<div class="col-member">
         <div class="col-meta">${need ? `<span class="col-badge lock">${PLAN_LABEL[need]} 회원 전용</span>` : '<span class="col-badge lock">모픽의 생각</span>'}${need && adminOn ? ` <button type="button" class="col-back" style="font-size:12.5px" data-col-preview>${state.colPreviewLock ? "관리자 화면으로" : "잠금 화면 미리보기"}</button>` : ""}</div>
         ${locked ? `<div class="col-lock"><div class="col-blur" aria-hidden="true">${inner}</div><div class="col-lock-cta"><p><strong>이 글의 결론</strong>은 ${PLAN_LABEL[need]} 구독부터 읽을 수 있습니다.</p><button type="button" class="btn primary" data-col-sub="${need}">${PLAN_LABEL[need]} 구독하고 이어 읽기</button></div></div>` : inner}
@@ -2151,6 +2252,7 @@ $("#panel-column").addEventListener("click", (e) => {
   const o = e.target.closest("[data-col-open]"); if (o) return openColumn(o.dataset.colOpen);
   if (e.target.closest("[data-col-back]")) { if (history.state?.col) return history.back(); state.colOpen = null; renderColumnPanel(); return window.scrollTo({ top: 0 }); }
   const tk = e.target.closest("[data-col-tk]"); if (tk) return gotoStock(tk.dataset.colTk);
+  if (e.target.closest("[data-col-login]")) return askLogin();
   if (e.target.closest("[data-col-preview]")) { state.colPreviewLock = !state.colPreviewLock; return renderColumnPanel(); }
   const sub = e.target.closest("[data-col-sub]"); if (sub) return openGuruModal({ need: sub.dataset.colSub, feat: "칼럼의 결론", noun: "부분", stay: true });
   const sh = e.target.closest("[data-col-share]");
@@ -2176,6 +2278,7 @@ $("#panel-intro").addEventListener("click", (e) => {
   $(sel).addEventListener("click", (e) => {
     if (e.target.closest("[data-mv-open]")) { openMaxPage(); return maxShow("movers"); }
     if (e.target.closest("[data-mv-sub]")) return openGuruModal({ need: "plus", key: "movers", feat: "매일 주요 종목 뉴스" });
+    if (e.target.closest("[data-mv-login]")) return askLogin();
     const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
   });
 });
@@ -2237,7 +2340,7 @@ function runStarterCalc() {
 // 핵심 셀링 포인트(Plus 종목추천, Pro 매입 가격 알림, Max 레버리지)는 <b> 로 강조. 기능 이름은 Max 라운지 카드와 맞춘다.
 const PLANS = [
   { id: "plus", name: "Plus 구독형", month: 29000, feats: ["투자 레전드들의 공통 매수 종목 따라하기 <b>(종목추천)</b>", "투자 레전드 연속 매수 종목 추천"] },
-  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
+  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매수·매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
   { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>AI 나스닥 레버리지 투자매매법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
@@ -2286,7 +2389,7 @@ function renderPlanMenu() {
   const monthOf = (p) => (yearly ? Math.round(p.month * (1 - YEAR_OFF)) : p.month);
   const lead = upgrade
     ? `<p class="desc">지금 <strong>${cur.name}</strong>을 이용 중입니다. 상위 요금제로 올리면 잠겨 있던 기능이 바로 열리고, 라운지에서 보던 화면 그대로 이어서 쓸 수 있습니다.</p>`
-    : `<p class="desc">투자 레전드들의 실제 매수를 따라가는 구독 서비스입니다. 어느 요금제를 선택해도 구독 라운지가 열리고, 요금제에 따라 사용할 수 있는 기능이 달라집니다.</p>`;
+    : `<p class="desc">좋은 기업을 합리적인 가격에 사는 가치투자를 돕는 구독 서비스입니다. 어느 요금제를 선택해도 구독 라운지가 열리고, 요금제에 따라 사용할 수 있는 기능이 달라집니다.</p>`;
   const focusBox = focusId ? `<div class="upsell-box">🔒 <strong>${escHtml(planFocus.feat || "이")}</strong> ${planFocus.noun || "기능"}은 <strong>${PLAN_LABEL[focusId]} 구독부터</strong> 이용할 수 있습니다. 아래에서 ${PLAN_LABEL[focusId]}를 고르면 바로 열립니다.</div>` : "";
   const card = (p) => {
     const r = PLAN_RANK[p.id];
@@ -2329,7 +2432,7 @@ function renderGuruTab() {
   if (state.guruSel) return renderGuruPage(state.guruSel);
   $("#panel-gurus").innerHTML = `<div class="card">
     <div class="card-head"><h3>레전드 연속 매수 종목</h3><span class="small faint">분기 공시(13F) 기준</span></div>
-    <p class="desc">레전드들이 실제로 사 모으는 종목을 분기 공시(13F)로 따라갑니다. 워렌 버핏 상세 분석은 레전드 포트폴리오 탭에 그대로 있고, 여기서는 투자자를 누르면 이 화면 전체에 추천 종목과 근거가 열립니다.</p>
+    <p class="desc">레전드들이 실제로 사 모으는 종목을 분기 공시(13F)로 정리합니다. 워렌 버핏 상세 분석은 레전드 포트폴리오 탭에 그대로 있고, 여기서는 투자자를 누르면 이 화면 전체에 추천 종목과 근거가 열립니다.</p>
     <div class="gu-grid sm" style="margin-top:12px">${GURUS.map((g) => `<button class="gu-card" type="button" data-guru="${g.id}">
       <span class="gu-name">${g.name}</span>
       <span class="gu-org">${g.org}${g.ready ? "" : " · 준비 중"}</span>
@@ -2339,7 +2442,7 @@ function renderGuruTab() {
 }
 // 카드 제목은 '이름 · 기관명'이지만, 퍼스트 이글처럼 기관명이 이름으로 시작하면 같은 말이 겹쳐 기관명만 쓴다
 const guruTitle = (g) => (g.org.startsWith(g.name) ? g.org : `${g.name} · ${g.org}`);
-const guruHeadHtml = (g) => `<div class="gu-page-head"><button class="btn" type="button" id="gu-page-back">← 레전드 목록</button><h2>${g.name} 추천 종목</h2><span class="small faint">${g.org}</span>${favStarHtml("guru", g.id, isFavGuru(g.id), true)}</div>`;
+const guruHeadHtml = (g) => `<div class="gu-page-head"><button class="btn" type="button" id="gu-page-back">← 레전드 목록</button><h2>${g.name} 추천 종목</h2><span class="small faint">${g.org}</span>${favGuruStarHtml(g.id)}</div>`;
 function renderGuruPage(id) {
   const g = GURUS.find((x) => x.id === id); if (!g) { state.guruSel = null; return renderGuruTab(); }
   state.guruSel = id;
@@ -2410,7 +2513,7 @@ let maxFocusId = null;
 function maxFocusScroll() { const el = maxFocusId && document.getElementById(maxFocusId); if (el) el.scrollIntoView({ block: "start" }); }
 ["wheel", "touchstart", "pointerdown", "keydown"].forEach((ev) => $("#max-page").addEventListener(ev, () => { maxFocusId = null; }, { passive: true }));
 function openPushRoute(go) {
-  if (go === "my") { // 관심 종목 레전드 매도 알림 → My Page (받은 알림에 전체 목록)
+  if (go === "my") { // 관심 종목 레전드 매수·매도 알림 → My Page (받은 알림에 전체 목록)
     if (!$("#max-page").hidden) closeMaxPage();
     selectTab("my");
     return;
@@ -2441,10 +2544,10 @@ function renderMaxHome() {
     <p class="desc">Max 구독은 모든 기능을, Pro 구독은 <strong>Max 전용 표시가 없는 기능</strong>을, Plus 구독은 <strong>Plus 구독 표시가 있는 기능</strong>을 사용할 수 있습니다.</p>
     <div class="max-grid" style="margin-top:12px">
       ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">매일 주요 종목 뉴스</span>${mfPlus}<span class="d">매일 한국시간 오전, 미국 주요 종목 뉴스를 2~3줄로 요약해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
-      <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">투자 레전드의 공통 매수 종목</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목을 한눈에 봅니다.</span><span class="go">열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">레전드 공통 매수 · 최근 공시</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목, 그리고 13F 보다 빠른 레전드들의 최근 공시(어느 회사 지분을 몇 % 들고 있는지)를 한눈에 봅니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 8인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
-      <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 연속으로 사 모으는 종목의 분기말 단가와 현재가를 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
-      <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? ROE·부채비율·현금흐름 5가지 기준과 오너 어닝스 DCF로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 이번 분기에 산 종목과 꾸준히 사 모으는 종목의 매수 단가를 현재가와 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? 버크셔의 성공·실패 사례에서 뽑은 제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개 · 100점 점수)으로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="divi"><span class="t">배당 대시보드</span>${mfPro}<span class="d">보유 배당주의 다음 12개월 예상 배당과 월별 일정, 종목별 기여도, 그리고 배당이 끊길 걱정이 없는지 보는 배당 퀄리티 점수(0~6)를 한눈에 봅니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="lev">${mfHot}<span class="t">AI 나스닥 레버리지 투자법 따라하기</span>${mfMax}<span class="d">나스닥 100이 200일 이동평균 위에 있을 때만 레버리지(TQQQ)를 보유하는 추세 전략. 오늘의 신호와 백테스트를 제공합니다.</span><span class="go" data-mf-go>열기 →</span></button>
@@ -2483,17 +2586,25 @@ function quarterBuyEst(stock, period) {
   return isFinite(lo) ? lo * 1.05 : null;
 }
 // 분기별 순매수(주식수 증가분) 목록. 이후 분기에 액면분할이 있으면 이전 매수 수량을 현재 기준으로 환산한다.
+// preData: 데이터 첫 분기(2021년 3분기)에 이미 들고 있었고 그 뒤 전량 매도한 적이 없음. 그 전에 산 주식의 단가는 13F 로 알 수 없어
+// 평균단가를 계산하지 않는다 (애플·BAC 처럼 데이터 이후 매수분만으로 평균을 내면 실제 단가와 동떨어진다 · 2026-12-15)
 function guruBuys(f, h) {
-  const buys = []; let prevShares = null;
+  const buys = []; let prevShares = null, preData = false, inherited = false;
   for (const q of f.quarters) {
     const x = q.map.get(h.cusip);
-    if (!x) { prevShares = null; continue; }
+    // 전량 매도한 분기가 있으면 그 전 매수분은 지금 보유분의 단가가 아니다. 다시 편입한 뒤부터 센다
+    // (서드 포인트 META 처럼 팔았다가 재매수한 종목의 평균단가가 옛 매수가와 섞이던 문제 · 2026-12-14)
+    if (!x) { prevShares = null; buys.length = 0; preData = false; inherited = false; continue; }
+    if (x.change === "first") preData = true;
+    if (x.corpFrom) inherited = true;
     if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
     else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
     prevShares = x.shares;
   }
-  return buys.filter((b) => b.shares > 0);
+  const out = buys.filter((b) => b.shares > 0);
+  out.preData = preData; out.inherited = inherited;
+  return out;
 }
 // ── 최근 매수가 공용 로직 ─────────────────────────────────────────
 // "최근 매수가"를 보여주는 모든 화면(My Page · Max 레전드 픽 따라가기 · 공통 매수 판단 태그)은
@@ -2502,6 +2613,9 @@ function guruBuys(f, h) {
 // Form 4 가 같은 회사의 두 클래스를 한 번에 신고하면 티커가 "LEN, LEN.B" 처럼 쉼표로 묶여 온다.
 // 정확 일치만 보면 이런 공시가 통째로 빠지므로(버크셔 9/21 레너 274만주 누락 사례),
 // 나열된 티커 중 하나라도 클래스 별칭(SHARE_CLASS_ALIAS)으로 같은 종목이면 매칭한다.
+// Form 4 의 우선주·워런트 등은 보통주와 단가 단위가 달라 매수가 계산에서 뺀다 (security 가 없으면 예전 데이터 = 보통주로 본다)
+const isCommonEv = (e) => !e.security || e.security === "common";
+const SECURITY_LABEL = { preferred: "우선주", other: "보통주 외 증권" };
 const evTickerMatch = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && myAlias(t.replace(/\./g, "-")) === myAlias(ticker));
 // 해당 클래스를 정확히 지목한 공시인지 (별칭 없이). GOOGL/GOOG 처럼 클래스별로 따로 공시가 있으면 그걸 우선한다
 const evTickerExact = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && t.replace(/\./g, "-") === ticker);
@@ -2510,8 +2624,8 @@ function pricedBuyEvents(evs, g, ticker) {
   const file = guruEventFile(g.id);
   const short = GURU_SHORT[g.id] || g.name;
   const all = [
-    ...(evs.auto || []).filter((e) => e.guru === file && e.side === "buy" && e.priceLow != null && evTickerMatch(e.ticker, ticker)),
-    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name))).map((e) => ({ ...e, manual: true })),
+    ...(evs.auto || []).filter((e) => e.guru === file && e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker)),
+    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name))).map((e) => ({ ...e, manual: true })),
   ];
   // 같은 회사의 다른 클래스(GOOGL/GOOG 등)가 각각 따로 공시됐으면 이 행의 클래스 것만 쓴다.
   // 그래야 두 행이 서로의 주식수까지 합산해 보여주지 않는다 (2026-11-17 알파벳 28.6M주 중복 사례).
@@ -2544,13 +2658,48 @@ function applyPricedEvents(rec, events) {
 // 13F 매수 분기마다 늘린 주식수 중 그 분기 실단가 공시·뉴스로 확인된 물량은 실단가로, 나머지는 추정 단가(분기 최저가 +5%)로 센다
 // (알파벳 2분기: 2,454만 주 중 사모 매입 1,421만 주만 $351.81, 나머지 1,033만 주는 추정 단가).
 // 여기에 마지막 13F 분기말 뒤의 실단가 매수(아직 13F 에 안 잡힌 물량)를 더한다. stock 이 없으면 추정 단가 몫은 건너뛴다.
-function avgBuyCost(stock, buys, events, lastPeriod) {
+//
+// 평균단가 점검 (2026-12-15, 버크셔·퍼싱 전 종목 확인 후 운영자 요청으로 정리)
+//  · 데이터 시작 전부터 보유(buys.preData): 계산하지 않는다 (애플 $131 처럼 실제와 동떨어진 값이 나왔다)
+//  · AVG_COST_UNKNOWN: 합병·분할·CUSIP 변경으로 받은 주식이 섞여 13F 로 단가를 알 수 없는 종목. 계산하지 않는다
+//  · AVG_COST_QTR: 분기 최저가 +5% 가 실제 매수 시기와 크게 어긋나는 분기의 단가를 직접 지정
+//    OXY 2022년 1분기: 그 분기 최저가는 1월의 $31 이지만 버크셔는 2월 28일부터 3월에 샀다 (그 기간 종가 $44~61, 평균 약 $55).
+//    $32.6 로 잡혀 평균이 $45 로 나오던 것을, 분기 단가 $51.8 (평균 약 $55) 로 고침
+const AVG_COST_UNKNOWN = {
+  buffett: ["SIRI", "LLYVK", "LLYVA"], // 리버티 시리우스XM 트래킹 주식(2021년 전부터 보유)이 2023 재편·2024 합병·2025 리버티 라이브 분할로 바뀐 주식
+  ackman: ["HHH", "PS"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜 · PS: 2026년 4월 상장 때 받은 퍼싱 스퀘어 자기 회사 주식 (시장 매수 아님)
+};
+const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
+//
+// 8명 전체 점검 뒤 자동 규칙 추가 (2026-12-15, 운영자: "모르는 데 차이가 너무 크면 숫자 대신 –").
+// 퍼스트 이글처럼 종목이 많아 하나하나 볼 수 없는 경우에도 아래 규칙으로 걸러진다
+//  · buys.inherited: 합병·CUSIP 변경으로 받은 주식 (analyzeFilings 의 corpFrom)
+//  · 상장 분기 매수: 그 분기 안에 상장한 종목을 그 분기에 산 몫이 10% 이상 (공모·분할 신주로 받은 주식이 많고, 첫날 가격이 들쭉날쭉)
+//  · 극단적인 분기: 최고가가 최저가의 2배 이상인 분기에 산 몫이 25% 이상 (최저가 +5% 로는 실제 단가와 절반까지 어긋날 수 있음)
+//  실단가 공시·뉴스나 AVG_COST_QTR 로 단가를 아는 분기는 이 규칙에 걸리지 않는다
+function quarterRange(stock, period) {
+  const a = quarterStart(period), { dates, close } = stock.daily;
+  let lo = Infinity, hi = 0;
+  for (let i = 0; i < dates.length; i++) { const d = dates[i]; if (d >= a && d <= period) { const c = close[i]; if (c < lo) lo = c; if (c > hi) hi = c; } }
+  return isFinite(lo) ? { lo, hi } : null;
+}
+function avgBuyCost(stock, buys, events, lastPeriod, gid, ticker) {
+  if (buys.preData || buys.inherited || (gid && ticker && AVG_COST_UNKNOWN[gid]?.includes(ticker))) return null;
+  const qtrFix = (gid && ticker && AVG_COST_QTR[gid]?.[ticker]) || {};
   const priced = events.filter((e) => e.shares > 0 && pricedEvDate(e));
+  const total = buys.reduce((s, b) => s + b.shares, 0);
   let cost = 0, sh = 0;
   for (const b of buys) {
     const inQ = priced.filter((e) => pricedEvDate(e) >= quarterStart(b.period) && pricedEvDate(e) <= b.period);
     const evSh = inQ.reduce((s, e) => s + e.shares, 0), evCost = inQ.reduce((s, e) => s + evMid(e) * e.shares, 0);
-    const est = stock ? quarterBuyEst(stock, b.period) : null;
+    if (stock && qtrFix[b.period] == null && evSh < b.shares && total > 0) {
+      const part = (b.shares - evSh) / total;
+      const from = stock.daily.from || stock.daily.dates?.[0];
+      if (part >= 0.1 && from >= quarterStart(b.period) && from <= b.period) return null; // 상장 분기 매수
+      const rg = quarterRange(stock, b.period);
+      if (part >= 0.25 && rg && rg.hi >= rg.lo * 2) return null; // 극단적인 분기
+    }
+    const est = qtrFix[b.period] ?? (stock ? quarterBuyEst(stock, b.period) : null);
     if (evSh >= b.shares || (evSh > 0 && est == null)) { cost += (evCost / evSh) * b.shares; sh += b.shares; }
     else if (est != null) { cost += evCost + est * (b.shares - evSh); sh += b.shares; }
   }
@@ -2560,40 +2709,78 @@ function avgBuyCost(stock, buys, events, lastPeriod) {
 // 대가별 정밀 계산: 매수 분기마다 추정 단가(분기 최저가 +5%) × 늘린 주식수 → 추정 평균단가와 최근 매수가.
 // 최근 매수가는 위 공용 로직으로 Form 4·수기 뉴스 실단가가 있으면 그것으로 대체된다.
 // 주가 이력이 없는 종목(우리 종목 스냅샷 밖의 해외 상장 등)은 missing 으로 돌려준다
-// 레전드 픽 따라가기: 분기말 보유 평가액이 이보다 작은 꼬마 포지션은 추천에서 뺀다.
-// 기준은 버크셔 목록의 막내인 메이시스(2026-06-30 기준 $173M)가 걸리지 않는 $150M.
-// 퍼스트 이글처럼 수백 종목을 들고 있는 기관의 0.1% 미만 잔챙이 포지션이 표를 덮는 것을 막는다.
+//
+// 레전드 픽 따라가기는 레전드마다 두 표로 나눈다 (2026-12-14)
+//  1) 이번 분기 매수: 최근 분기에 새로 사거나 늘린 종목 중, 이번 분기 매수액 또는 보유액이 포트폴리오의 0.5% 이상이거나
+//     $250M 이상인 것. 퍼스트 이글(420종목)은 큰 것만 남고 그린라이트처럼 작은 펀드도 빠지지 않는다.
+//     보유액도 보는 이유: 비중이 큰 종목에 조금 더한 경우(바우포스트 WCC 비중 5.1%에 $20M 추가, 페이션트 META 비중 4.4%에
+//     $7M 추가)가 매수액만으로는 걸리고, 그 사이 판 적이 있으면 2) 에도 안 들어가 어디에도 안 보였다.
+//     매수액 큰 순서로 5개를 먼저 보여주고 나머지는 '더 보기' 로 접는다 (서드 포인트는 이번 분기 매수가 15개 남짓).
+//     팔았다가 다시 산 종목(서드 포인트 META 등)도 여기 '재매수' 로 보인다. 예전에는 연속 매수 조건에 걸려 아예 안 보였다.
+//  2) 꾸준히 모으는 종목: 연속 매수(2분기 이상) 또는 8분기 중 2회 이상 매수·매도 없음. 보유 비중 0.5% 이상이거나
+//     보유 평가액 $150M 이상(버크셔 막내 메이시스 $173M 가 걸리지 않는 값). 1) 에 이미 나온 종목은 빼서 겹치지 않게 한다.
 const FOLLOW_MIN_VALUE = 150e6;
+const FOLLOW_MIN_WEIGHT = 0.005;
+const RECENT_BUY_MIN_VALUE = 250e6;
+const RECENT_BUY_MIN_SHARE = 0.005; // 이번 분기 매수액(또는 보유액) / 포트폴리오 총액
+const RECENT_BUY_MAX = 5; // 처음에 보이는 개수. 나머지는 '더 보기'
+// 이번 분기 매수액 추정: 신규 편입은 평가액 전부, 증가는 늘어난 주식수만큼의 평가액
+const guruBuyVal = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
 async function guruFollowRows(g, f) {
   const idx = state.stockIndex?.items || [];
   const idxPrice = (t) => idx.find((x) => x.symbol === t)?.price ?? null;
   const evs = await ensureGuruEvents().catch(() => ({ auto: [], manual: [] }));
-  const rows = [], missing = [];
-  for (const h of f.latest.holdings) {
-    // 추천 대상은 투자 대가 탭과 같은 기준만: 최근 분기까지 연속 매수 중(2분기 이상)이거나,
-    // 꾸준히 모으는 종목(최근 8분기 중 2회 이상 매수, 그 사이 매도 없음). 그 외(OXY·NVR 처럼
-    // 한참 전에 사고 만 종목)는 따라 살 대상이 아니므로 표에서 뺀다.
-    if (!(h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))) continue;
-    if (h.value < FOLLOW_MIN_VALUE) continue; // 보유 평가액이 기준점 미만이면 연속 매수라도 뺀다
+  const missing = [];
+  const L = f.latest;
+  const rowOf = async (h) => {
     const buys = h.cusip ? guruBuys(f, h) : [];
-    if (!buys.length) continue; // 데이터 범위 안에서 매수한 적이 없으면 따라갈 단가도 없다
-    if (!h.ticker) { missing.push(h.name); continue; }
-    let stock; try { stock = await loadStock(h.ticker); } catch { missing.push(h.ticker); continue; }
+    if (!buys.length) return null; // 데이터 범위 안에서 매수한 적이 없으면 따라갈 단가도 없다
+    if (!h.ticker) { missing.push(h.name); return null; }
+    let stock; try { stock = await loadStock(h.ticker); } catch { missing.push(h.ticker); return null; }
     let recent = null;
     for (const b of buys) { const mid = quarterBuyEst(stock, b.period); if (mid != null) recent = { period: b.period, mid }; }
-    if (!recent) { missing.push(h.ticker); continue; }
+    if (!recent) { missing.push(h.ticker); return null; }
     const pev = pricedBuyEvents(evs, g, h.ticker);
-    const avg = avgBuyCost(stock, buys, pev, f.latest.period); // 공용 평균단가 (My Page 와 동일)
+    const avg = avgBuyCost(stock, buys, pev, L.period, g.id, h.ticker); // 공용 평균단가 (My Page 와 동일)
     recent = applyPricedEvents(recent, pev); // 실단가 공시·뉴스 우선 (My Page 와 동일)
     const cur = idxPrice(h.ticker) ?? stock.quote?.price ?? null;
     const rel = cur != null ? cur / recent.mid - 1 : null;
     // 판단: 최근 매수가 아래면 매수 적정, +10% 이내면 매수 고려, 그 위는 관망
     // ('추천' 어휘는 유료 서비스의 투자판단 조언으로 읽힐 소지가 있어 쓰지 않는다 · 2026-11-05)
     const grade = rel == null ? -1 : rel <= 0 ? 2 : rel <= 0.1 ? 1 : 0;
-    rows.push({ h, nBuys: buys.length, avg, recent, cur, rel, grade });
+    return { h, nBuys: buys.length, avg, recent, cur, rel, grade };
+  };
+  const byGrade = (a, b) => b.grade - a.grade || (a.rel ?? 9) - (b.rel ?? 9) || b.h.weight - a.h.weight;
+  // 1) 이번 분기 매수
+  const big = (v) => v >= RECENT_BUY_MIN_VALUE || v >= L.totalValue * RECENT_BUY_MIN_SHARE;
+  const isRecentBuy = (h) => (h.change === "new" || h.change === "inc") && (big(guruBuyVal(h)) || big(h.value));
+  const recentPicks = L.holdings.filter(isRecentBuy).sort((a, b) => guruBuyVal(b) - guruBuyVal(a));
+  const recentRows = [];
+  for (const h of recentPicks) {
+    const r = await rowOf(h);
+    if (!r) continue;
+    r.buyVal = guruBuyVal(h);
+    // 재매수: 데이터 범위 안에서 예전에 들고 있다가 전량 매도한 뒤 이번 분기에 다시 편입
+    r.kind = h.change === "inc" ? "add" : h.since && h.since < L.period ? "rebuy" : "new";
+    recentRows.push(r);
   }
-  rows.sort((a, b) => b.grade - a.grade || (a.rel ?? 9) - (b.rel ?? 9) || b.h.weight - a.h.weight);
-  return { rows, missing };
+  // 처음 보이는 5개는 주가 이력이 있어 실제로 표에 오르는 종목 중 매수액 큰 순 (그린라이트 TEVA 처럼 빠지는 종목이 자리를 먹지 않게)
+  recentRows.forEach((r, i) => { r.more = i >= RECENT_BUY_MAX; });
+  recentRows.sort(byGrade);
+  // 2) 꾸준히 모으는 종목 (1 에 나온 종목은 제외)
+  const shown = new Set(recentPicks);
+  const rows = [];
+  for (const h of L.holdings) {
+    if (shown.has(h)) continue;
+    // 투자 대가 탭과 같은 기준: 최근 분기까지 연속 매수 중(2분기 이상)이거나, 꾸준히 모으는 종목(최근 8분기 중
+    // 2회 이상 매수, 그 사이 매도 없음). OXY·NVR 처럼 한참 전에 사고 만 종목은 따라 살 대상이 아니다.
+    if (!(h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))) continue;
+    if (h.value < FOLLOW_MIN_VALUE && h.weight < FOLLOW_MIN_WEIGHT) continue; // 금액도 비중도 기준점 미만인 꼬마 포지션
+    const r = await rowOf(h);
+    if (r) rows.push(r);
+  }
+  rows.sort(byGrade);
+  return { recentRows, rows, missing: [...new Set(missing)] };
 }
 // 판단 칸은 태그만 짧게: 근거(최근 매수가 대비 몇 %)는 바로 옆 칸에 이미 있어 긴 설명을 붙이면 표가 옆으로 넘친다
 function followGradeHtml(r) {
@@ -2607,12 +2794,26 @@ function followTagHtml(grade) {
   if (grade === 0) return '<span class="tag">관망</span>';
   return "";
 }
-function followSectionHtml(g, f, rows, missing) {
+const FOLLOW_KIND = { new: '<span class="tag new">신규</span>', rebuy: '<span class="tag new">재매수</span>', add: '<span class="tag inc">추가</span>' };
+function followPriceCells(r) {
+  return `<td>${r.avg != null ? "$" + fmt.n(r.avg) : '<span class="faint" title="2021년 이전 보유분이나 합병·분할로 받은 주식이 섞여 13F 로 계산할 수 없음">–</span>'}</td><td>$${fmt.n(r.recent.mid)}${r.recent.evLabel && r.recent.shares ? ` <span class="faint small">${fmtSh(r.recent.shares)}주</span>` : ""}</td><td>${r.cur != null ? "$" + fmt.n(r.cur) : "–"}</td><td class="${r.rel == null ? "" : r.rel <= 0 ? "pos" : "neg"}">${r.rel == null ? "–" : fmt.pct(r.rel)}</td>`;
+}
+function followSectionHtml(g, f, recentRows, rows, missing) {
+  const L = f.latest;
+  const recentTableHtml = (list) => `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>이번 분기 매수</th><th>비중</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${list.map((r) => `<tr>
+      <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${FOLLOW_KIND[r.kind]} ${fmtB(r.buyVal)}${r.h.streak >= 2 ? ` <span class="faint small">${r.h.streak}분기 연속</span>` : ""}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${fmt.n(r.h.weight * 100, 1)}%</td>${followPriceCells(r)}
+    </tr>`).join("")}</tbody></table></div>`;
+  const recentMain = recentRows.filter((r) => !r.more), recentMore = recentRows.filter((r) => r.more);
+  const recentTable = recentRows.length
+    ? recentTableHtml(recentMain) + (recentMore.length ? `<details class="follow-more"><summary>이번 분기 매수 ${recentMore.length}개 더 보기</summary>${recentTableHtml(recentMore)}</details>` : "")
+    : `<div class="empty">이번 분기에 기준(매수액이나 보유액이 포트폴리오 0.5% 또는 $250M 이상)을 넘는 매수가 없습니다</div>`;
   const table = rows.length ? `<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>마지막 매수</th><th>매수 분기</th><th>추정 평균단가</th><th>최근 매수가</th><th>현재가</th><th>최근 매수가 대비</th></tr></thead><tbody>${rows.map((r) => `<tr>
-      <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${r.recent.period}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${r.nBuys}회</td><td>$${fmt.n(r.avg)}</td><td>$${fmt.n(r.recent.mid)}${r.recent.evLabel && r.recent.shares ? ` <span class="faint small">${fmtSh(r.recent.shares)}주</span>` : ""}</td><td>${r.cur != null ? "$" + fmt.n(r.cur) : "–"}</td><td class="${r.rel == null ? "" : r.rel <= 0 ? "pos" : "neg"}">${r.rel == null ? "–" : fmt.pct(r.rel)}</td>
-    </tr>`).join("")}</tbody></table></div>` : `<div class="empty">지금은 연속 매수 중이거나 꾸준히 모으는 종목이 없습니다</div>`;
+      <td class="txt">${tickerHtml(r.h)}</td><td class="txt">${followGradeHtml(r)}</td><td class="txt">${r.recent.period}${r.recent.evLabel ? ` <span class="tag new">${r.recent.evLabel}</span>` : ""}</td><td>${r.nBuys}회</td>${followPriceCells(r)}
+    </tr>`).join("")}</tbody></table></div>` : `<div class="empty">${recentRows.length ? "위 표 말고는 " : "지금은 "}연속 매수 중이거나 꾸준히 모으는 종목이 없습니다</div>`;
   const note = missing.length ? `<p class="small faint" style="margin-top:8px">주가 이력이 없어 계산에서 제외: ${missing.join(", ")}</p>` : "";
-  return `<div class="card-head"><h3>${guruTitle(g)}</h3><span class="small faint">${f.latest.period} 분기 공시까지 반영</span></div>${table}${note}`;
+  return `<div class="card-head"><h3>${guruTitle(g)}</h3><span class="small faint">${L.period} 분기 공시까지 반영</span></div>
+    <h4 class="follow-sub">이번 분기 매수 <span class="small faint">${L.period} 분기에 새로 사거나 늘린 종목 · 매수액이나 보유액이 포트폴리오 0.5% 또는 $250M 이상 · 매수액 큰 순</span></h4>${recentTable}
+    <h4 class="follow-sub">꾸준히 모으는 종목 <span class="small faint">2분기 이상 연속 매수, 또는 8분기 중 2회 이상 매수하고 판 적 없음</span></h4>${table}${note}`;
 }
 async function renderMaxPrices() {
   const body = $("#max-body");
@@ -2635,9 +2836,9 @@ async function renderMaxPrices() {
     if (!card()) return;
     try {
       const f = await ensureGuruFilings(g);
-      const { rows, missing } = await guruFollowRows(g, f);
+      const { recentRows, rows, missing } = await guruFollowRows(g, f);
       if (!card()) return;
-      card().innerHTML = followSectionHtml(g, f, rows, missing);
+      card().innerHTML = followSectionHtml(g, f, recentRows, rows, missing);
       maxFocusScroll();
     } catch {
       if (!card()) return;
@@ -2674,22 +2875,68 @@ function ensureGuruEvents() {
   }));
   return guruEventsPromise;
 }
+// 공시의 발행사 법인명에서 뒤쪽 법인 접미사(INC, CORP 등)와 앞의 THE 를 떼어 짧게 보여준다
+const issuerShort = (s) => String(s || "").replace(/[,.]?\s*(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|PLC|LTD|LIMITED|S\.?P\.?A|N\.?V|HOLDINGS?)\.?$/i, "").replace(/^THE\s+/i, "").trim();
+// 13D/G 는 티커 없이 발행사 이름만 오는 경우가 대부분이라 라운지 표에서 종목이 '–' 로 비던 문제 (2026-12-14).
+// 법인 접미사를 뗀 이름이 모픽 종목 목록의 이름과 정확히 같을 때만 티커를 잇는다 (NOV 처럼 짧은 이름이 엉뚱한 종목에 붙지 않게).
+const issuerKey = (s) => issuerShort(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+function guruEventCompany(e) {
+  const idx = state.stockIndex?.items || [];
+  let sym = e.ticker ? String(e.ticker) : null;
+  let item = sym ? idx.find((x) => x.symbol === sym) : null;
+  if (!item && e.issuer) {
+    const k = issuerKey(e.issuer);
+    item = k ? idx.find((x) => issuerKey(x.name) === k) : null;
+    if (item) sym = item.symbol;
+  }
+  return { sym, inIdx: !!item, name: item?.name || issuerShort(e.issuer) || sym || "" };
+}
+// 공시 한 줄: 어느 회사 지분을 몇 % 들고 있는지, 또는 몇 주를 얼마에 사고팔았는지 (레전드 이름은 부르는 쪽에서 붙인다).
+// 라운지 '레전드 최근 공시 소식'과 My Page(관심 레전드 공시 · 새 소식 카드)가 같은 문장을 쓴다.
+function guruEventDescHtml(e) {
+  const c = guruEventCompany(e);
+  const co = c.inIdx
+    ? `<span class="tk" data-stock="${escHtml(c.sym)}">${escHtml(c.sym)}</span> <strong>${escHtml(c.name)}</strong>`
+    : c.name ? `<strong>${escHtml(c.name)}</strong>` : "";
+  const form = String(e.form || "").replace(/^SCHEDULE\s+/i, "");
+  const formTag = `<span class="faint">(${form === "4" ? "Form 4" : escHtml(form)})</span>`;
+  if (e.side === "stake") {
+    const isAmend = form.indexOf("/A") >= 0;
+    const activist = /^13D/i.test(form) ? " · 경영 참여 목적" : "";
+    // 수정 공시인데 지분이 5% 아래면 5% 공시 의무에서 빠질 만큼 줄인 것, 0% 면 전량 정리
+    // prevPercent: 같은 레전드가 같은 회사에 낸 바로 앞 13D/G 의 지분율 (fetch-filings 가 붙임 · 2026-12-14)
+    const pct = e.percent, prev = e.prevPercent;
+    const diff = pct != null && prev != null ? Math.round((pct - prev) * 10) / 10 : null;
+    const kind = pct != null && pct < 0.05 && isAmend ? '<strong class="neg">전량 정리</strong>'
+      : pct != null && pct < 5 && isAmend ? '<strong class="neg">5% 아래로 축소</strong>'
+      : diff != null ? (diff > 0 ? '<strong class="pos">지분 늘림</strong>' : diff < 0 ? '<strong class="neg">지분 줄임</strong>' : "지분 그대로")
+      : !isAmend ? '<strong class="pos">신규 지분</strong>'
+      : "보유 지분 변동";
+    const pctHtml = pct == null ? ""
+      : diff ? `${fmt.n(prev, 1)}% → <strong>${fmt.n(pct, 1)}%</strong> <span class="${diff > 0 ? "pos" : diff < 0 ? "neg" : "faint"}">(${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${fmt.n(Math.abs(diff), 1)}%p)</span> `
+      : `<strong>${fmt.n(pct, 1)}%</strong> `;
+    return `${co} 지분 ${pctHtml}보유 · ${kind}${activist} ${formTag}`;
+  }
+  const secTag = isCommonEv(e) ? "" : ` ${SECURITY_LABEL[e.security] || escHtml(String(e.security))}`;
+  return `${co} <strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong>${secTag} ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} ${formTag}`;
+}
+function guruManualDescHtml(e) {
+  const t = e.ticker ? String(e.ticker) : null;
+  const inIdx = t && state.stockIndex?.items.some((x) => x.symbol === t);
+  return `${t ? (inIdx ? `<span class="tk" data-stock="${escHtml(t)}">${escHtml(t)}</span> ` : `<strong>${escHtml(t)}</strong> `) : ""}${escHtml(e.title || "")} <span class="faint">(뉴스)</span>`;
+}
 function guruEventsCardHtml(evs) {
+  // 표(날짜·레전드·종목·내용 4칸)는 폰에서 내용 칸이 접히고 13D/G 는 종목이 '–' 로 비어 읽기 어려웠다 (2026-12-14).
+  // My Page '관심 레전드 새 소식'과 같은 한 줄 목록으로: 날짜 | 레전드 · 종목 지분 n% 보유 · 공시 종류 · 공시 보기
   const gname = (file) => file === "berkshire.json" ? "버핏" : GURU_SHORT[GURUS.find((g) => g.file === file)?.id] || "";
-  // 표를 가볍게: 종목은 티커만, 거래일은 날짜 칸과 겹치니 생략, 출처 링크는 내용 끝에 붙인다
   const rows = [
-    ...evs.auto.map((e) => ({
-      date: e.to || e.from || e.filed, guru: gname(e.guru), ticker: e.ticker, url: e.url,
-      html: e.side === "stake"
-        ? `지분 ${e.percent != null ? `<strong>${fmt.n(e.percent, 1)}%</strong> ` : ""}공시 <span class="faint">(${escHtml(e.form)})</span>`
-        : `<strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} <span class="faint">(${escHtml(e.form)})</span>`,
-    })),
-    ...evs.manual.map((e) => ({ date: e.date, guru: escHtml(e.guru || ""), ticker: e.ticker ? escHtml(String(e.ticker)) : null, url: e.url, html: `${escHtml(e.title || "")} <span class="faint">(수기)</span>` })),
+    ...evs.auto.map((e) => ({ date: e.to || e.from || e.filed, guru: escHtml(gname(e.guru)), url: e.url, html: guruEventDescHtml(e), link: "공시 보기" })),
+    ...evs.manual.map((e) => ({ date: e.date, guru: escHtml(e.guru || ""), url: e.url, html: guruManualDescHtml(e), link: "기사 보기" })),
   ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15);
-  const inIdx = (t) => !!state.stockIndex?.items.some((x) => x.symbol === t);
-  return `<div class="card"><div class="card-head"><h3>13F 밖 최근 매수·매도 소식</h3><span class="small faint">SEC Form 4 · 13D/G 자동 수집 (매일 오전 6시 갱신) + 수기 등록</span></div>
-    ${rows.length ? `<div class="tablewrap"><table><thead><tr><th>날짜</th><th>레전드</th><th>종목</th><th>내용</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="txt">${String(r.date).slice(2, 10)}</td><td class="txt">${r.guru}</td><td class="txt">${r.ticker ? `<span class="tk ${inIdx(r.ticker) ? "" : "plain"}" ${inIdx(r.ticker) ? `data-stock="${r.ticker}"` : ""}>${r.ticker}</span>` : "–"}</td><td class="txt" style="white-space:normal;min-width:180px">${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">최근 수집된 공시가 없습니다. 13F 스냅샷 워크플로가 실행되면(매일 오전 6시) 자동으로 채워집니다.</div>`}
-    <p class="small faint" style="margin-top:8px">Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다 (버크셔의 레너 매수가 이렇게 공개됐습니다). 13D/G 는 5% 지분 공시입니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
+  const freshCut = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  return `<div class="card"><div class="card-head"><h3>레전드 최근 공시 소식</h3><span class="small faint">13F 밖 지분·매매 공시 · 매일 오전 6시 갱신</span></div>
+    ${rows.length ? rows.map((r) => `<div class="fresh-item"><span class="d">${String(r.date).slice(2, 10)}</span>${String(r.date).slice(0, 10) >= freshCut ? '<span class="fresh-badge">NEW</span>' : ""}<span style="min-width:0">${r.guru ? `<strong>${r.guru}</strong> · ` : ""}${r.html}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">${r.link}</a>` : ""}</span></div>`).join("") : `<div class="empty">최근 수집된 공시가 없습니다. 13F 스냅샷 워크플로가 실행되면(매일 오전 6시) 자동으로 채워집니다.</div>`}
+    <p class="small faint" style="margin-top:8px">지분 %는 그 회사 전체 주식 중 레전드가 가진 비율입니다. 13G·13D 는 한 회사 지분을 5% 넘게 가진 투자자가 내는 공시로, 처음 내면 <strong>신규 지분</strong>(5% 돌파), 수정 공시(/A)면 <strong>보유 지분 변동</strong>이며 직전 공시와 비교한 증감(%p)을 함께 보여 드립니다. 5% 아래로 줄이거나 다 팔면 그것도 수정 공시로 알립니다. 13D 는 경영 참여 목적일 때 냅니다. Form 4 는 지분 10% 이상 보유자가 매매 후 이틀 안에 날짜·주식수·단가까지 신고하는 공시라 13F 보다 훨씬 빠릅니다. <a href="https://github.com/geniusbyun-kaka/app/edit/main/invest/guru-news.json" target="_blank" rel="noopener">뉴스 수기 등록 (관리자 전용)</a></p></div>`;
 }
 async function renderMaxCommon() {
   const body = $("#max-body");
@@ -2702,8 +2949,7 @@ async function renderMaxCommon() {
   ]);
   if ($("#max-page").hidden || body.dataset.screen !== "common") return;
   const isBuy = (c) => c === "inc" || c === "new";
-  // 이번 분기 매수액 추정: 신규 편입은 평가액 전부, 증가는 늘어난 주식수만큼의 평가액
-  const buyValOf = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
+  const buyValOf = guruBuyVal; // 이번 분기 매수액 추정 (레전드 픽 따라가기와 같은 함수)
   const byKey = new Map();
   for (const { g, f } of loaded.filter(Boolean)) {
     for (const h of f.latest.holdings) {
@@ -2774,8 +3020,8 @@ async function renderMaxCommon() {
     `<div class="card"><div class="card-head"><h3>이번 분기 공통 매수</h3><span class="small faint">최근 분기에 2명 이상이 주식수를 늘리거나 신규 편입</span></div>${commonBuys.length ? table(commonBuys) : '<div class="empty">이번 분기에 2명 이상이 함께 매수한 종목이 없습니다</div>'}
       <p class="small faint" style="margin-top:8px">지금 가격이 레전드 매수가보다 싼지 비싼지(★ 매수 적정 · 매수 고려 · 관망 판단)는 <span class="tag plan-pro">Pro 구독</span> 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p></div>`,
     recoCard,
-    `<div class="card"><div class="card-head"><h3>공통 보유</h3><span class="small faint">2명 이상이 보유 중 (공통 매수는 위 표에)</span></div>${commonHolds.length ? table(commonHolds) : '<div class="empty">겹치는 보유 종목이 없습니다</div>'}</div>`,
     guruEventsCardHtml(evs),
+    `<div class="card"><div class="card-head"><h3>공통 보유</h3><span class="small faint">2명 이상이 보유 중 (공통 매수는 위 표에)</span></div>${commonHolds.length ? table(commonHolds) : '<div class="empty">겹치는 보유 종목이 없습니다</div>'}</div>`,
     `<p class="small faint">13F 는 분기 말 보유분이 45일 뒤에 공개되는 자료라 실제 매매보다 늦습니다. 매수액은 분기 말 평가액에서 늘어난 주식수 비율로 나눈 추정치입니다. 투자 판단과 책임은 본인에게 있습니다.</p>`,
   ].join("");
 }
@@ -2820,18 +3066,44 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function ensureMovers() {
   const sample = () => fetch(`daily-movers-sample.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
   if (!moversPromise) moversLoadedAt = Date.now();
-  if (!moversPromise) moversPromise = fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  // 공개 파일(movers 브랜치)은 무료 3종목 원문 + 나머지 종목명·등락(locked)만 있다. 원문은 Supabase 에서 (로그인 회원)
+  if (!moversPromise) moversPromise = Promise.all([
+    fetch(`${MOVERS_BASE}daily-movers.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    paidGet("movers", 60e3),
+  ]).then(([pub, full]) => mvPick(pub, full))
     .then((d) => (d?.items?.length ? d : sample())).catch(() => null)
-    .then((d) => { state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
+    .then((d) => { d = mvClean(d); state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
   return moversPromise;
+}
+// 데이터 오류로 확인된 종목은 화면에서 뺀다 (movers 브랜치는 손으로 고치지 않으므로 앱에서 거른다).
+// 2026-12-10 TECL -30.06%: 같은 날 기초 지수 ETF XLK 가 -4.15% 라 3배여도 -12% 안팎. 시세 오류(분배금·조정 전 종가로 추정).
+// 스크립트에 기초자산 대조 검사를 넣어 다음 발행부터는 걸러진다 (scripts/fetch-daily-movers.mjs levRef)
+const MOVERS_BAD = { "2026-12-10": ["TECL"] };
+// 공개본과 원문 중 더 최신(같으면 원문)을 쓴다. 원문 쪽이 오래됐으면(워크플로가 올리기 전) 공개본
+function mvPick(pub, full) {
+  if (!full?.items?.length) return pub;
+  if (!pub?.items?.length || String(full.tradeDate) >= String(pub.tradeDate)) return full;
+  return pub;
+}
+// 원문이 없는 회차(공개본): 무료 3종목 말고는 이유가 비어 있다
+const mvLocked = (d) => !!d?.locked;
+function mvClean(d) {
+  const bad = MOVERS_BAD[d?.tradeDate];
+  return bad && d.items ? { ...d, items: d.items.filter((x) => !bad.includes(x.ticker)) } : d;
 }
 // 지난 정리 (movers 브랜치 daily-movers-history.json, 최근 20회). 실패하면 지난 목록만 안 보인다
 let moversHistPromise = null;
 function ensureMoversHistory() {
-  if (!moversHistPromise) moversHistPromise = fetch(`${MOVERS_BASE}daily-movers-history.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.filter((x) => x?.items?.length) : []; renderMoversTeaser(); });
+  if (!moversHistPromise) moversHistPromise = Promise.all([
+    fetch(`${MOVERS_BASE}daily-movers-history.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    paidGet("movers-history", 60e3),
+  ]).then(([pub, full]) => {
+      if (!full?.issues?.length) return pub;
+      // 회차별로 원문이 있으면 원문, 없으면 공개본
+      const byDate = new Map(full.issues.map((x) => [x.tradeDate, x]));
+      return pub?.issues ? { ...pub, issues: pub.issues.map((x) => byDate.get(x.tradeDate) || x).concat(full.issues.filter((x) => !pub.issues.some((y) => y.tradeDate === x.tradeDate))).sort((a, b) => String(b.tradeDate).localeCompare(String(a.tradeDate))) } : full;
+    })
+    .then((h) => { state.moversHistory = Array.isArray(h?.issues) ? h.issues.map(mvClean).filter((x) => x?.items?.length) : []; renderMoversTeaser(); renderMaxMoversPast(); });
   return moversHistPromise;
 }
 // 출시 전에는 예시(12월 4일 종가와 실제 뉴스로 만든 파일)를 실제 발행처럼 모두에게 보여준다.
@@ -2854,7 +3126,7 @@ function mvItemHtml(it, no) {
   return `<div class="mv-item">
     <div class="mv-head"><span class="no">${no}</span><span class="nm">${escHtml(it.name)}</span><span class="tk ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${escHtml(it.ticker)}"` : ""}>${escHtml(it.ticker)}</span><span class="chg">${mvPct(it.chg)}</span></div>
     ${badges ? `<div class="mv-badges">${badges}</div>` : ""}
-    <ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>
+    ${it.locked ? `<p class="small faint mv-locked-line">${auth.user ? "이 종목의 이유는 Plus 구독부터 볼 수 있습니다." : "로그인하면 이 종목이 왜 움직였는지 볼 수 있습니다."}</p>` : `<ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>`}
     ${it.sources?.length ? `<div class="mv-foot"><span>출처 ${it.sources.map((x) => `<a href="${escHtml(x.u)}" target="_blank" rel="noopener">${escHtml(x.t)}</a>`).join(" · ")}</span></div>` : ""}
   </div>`;
 }
@@ -2865,15 +3137,19 @@ function mvFreeItems(d) {
   const free = (d.free || []).map((t) => d.items.find((x) => x.ticker === t)).filter(Boolean);
   return (free.length ? free : d.items).slice(0, 3);
 }
-// 한국 아침 기준 날짜: 뉴욕 거래일 다음 날 아침에 읽는 정리라 거래일 + 1일 (12/4 금 종가 → 12월 5일(토))
-function mvKstDay(d) {
-  const t = new Date(new Date(d.tradeDate + "T12:00:00Z").getTime() + 86400e3);
+// 지난 회차 이름은 오늘 카드처럼 뉴욕 거래일로 적는다.
+// (2026-12-13: 거래일 + 1일인 한국 날짜로 적었더니 지난 회차 '12월 11일(금)'이 오늘 카드의 '12월 11일(금) 뉴욕 종가 기준'과 겹쳐 헷갈렸다)
+function mvTradeDay(d) {
+  const t = new Date(d.tradeDate + "T12:00:00Z");
   return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일(${"일월화수목금토"[t.getUTCDay()]})`;
 }
 // 한 회차 본문: 지수·요약·무료 3종목, 나머지는 구독자면 (오늘) 라운지 버튼 또는 (지난 회차) 바로 펼침, 미구독자면 잠금 + Plus 안내
 function mvIssueBody(d, past) {
   const free = mvFreeItems(d), rest = d.items.filter((x) => !free.includes(x));
-  const unlocked = planRank() >= PLAN_RANK.plus || adminOn;
+  const planOk = planRank() >= PLAN_RANK.plus || adminOn;
+  const unlocked = planOk && !mvLocked(d);
+  // 구독 등급은 되는데 원문이 없으면(로그인 전이거나 서버가 등급을 아직 확인 못 함) 로그인부터 안내
+  const needLogin = planOk && mvLocked(d) && !auth.user && !!sb;
   return `${mvIdxHtml(d)}
     ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
     ${free.map((it, i) => mvItemHtml(it, i + 1)).join("")}
@@ -2881,6 +3157,9 @@ function mvIssueBody(d, past) {
       <div class="mv-lock-chips">${rest.map((it) => `<span>${escHtml(it.name)} ${mvPct(it.chg)}</span>`).join("")}</div>
       ${unlocked
         ? `<button class="btn primary" type="button" data-mv-open>나머지 ${rest.length}종목 이유까지 보기 →</button>`
+        : needLogin
+        ? `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 로그인하면 볼 수 있습니다.</p>
+           <button class="btn primary" type="button" data-mv-login>로그인하고 전체 보기</button>`
         : `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 <span class="nw"><span class="tag plan-plus">Plus 구독</span>부터</span> 볼 수 있습니다.</p>
            <p class="small faint">매일 아침 밤사이 미국장의 주요 종목과 이유를 출처와 함께 정리해 드립니다.</p>
            <button class="btn primary" type="button" data-mv-sub>Plus 구독하고 전체 보기</button>`}
@@ -2892,7 +3171,7 @@ function renderMoversTeaser() {
   const d = state.movers;
   if (!moversVisible()) { el.innerHTML = ""; if (pastEl) pastEl.innerHTML = ""; return; }
   const open = new Set([...(pastEl || el).querySelectorAll("details.mv-past[open]")].map((x) => x.dataset.date));
-  // 지난 회차는 직전 하나만, 뉴스 탭 맨 아래에 (2026-12-08 David 결정): 새 회차가 나오면 오늘 것이 지난 회차로 내려가고 그 전 것은 사라진다
+  // 지난 회차는 직전 하나만, 뉴스 탭 맨 아래에 (2026-12-08 운영자 결정): 새 회차가 나오면 오늘 것이 지난 회차로 내려가고 그 전 것은 사라진다
   const past = d.sample ? [] : (state.moversHistory || []).filter((h) => h.tradeDate < d.tradeDate).slice(0, 1);
   el.innerHTML = `<div class="card mv-teaser">
     <div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
@@ -2904,7 +3183,7 @@ function renderMoversTeaser() {
       const top = [...h.items].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 2);
       const sp = h.market?.indices?.[0];
       return `<details class="mv-past card" data-date="${escHtml(h.tradeDate)}"${open.has(h.tradeDate) ? " open" : ""}>
-        <summary><span class="t">${mvKstDay(h)} 주요 종목 뉴스</span>
+        <summary><span class="t">${mvTradeDay(h)} 뉴욕 종가 기준</span>
           <span class="s">${sp ? `S&amp;P 500 ${mvPct(sp.chg)} · ` : ""}${top.map((it) => `${escHtml(it.name)} ${mvPct(it.chg)}`).join(" · ")}${h.items.length > 2 ? ` 외 ${h.items.length - 2}종목` : ""}</span></summary>
         <div class="mv-past-body">${open.has(h.tradeDate) ? mvIssueBody(h, true) : ""}</div>
       </details>`;
@@ -2919,23 +3198,57 @@ function renderMaxMovers() {
     const el = $("#mv-root");
     if (!el || body.dataset.screen !== "movers") return;
     if (!d?.items?.length || (d.sample && !adminOn && !MOVERS_PRELAUNCH)) { el.innerHTML = `<div class="empty">아직 오늘의 정리가 없습니다. 매일 아침 뉴욕 종가가 확정되면 올라옵니다.</div>`; return; }
-    let no = 0;
-    const groups = (d.groups || [{ key: null, title: "" }]).filter((g, i, arr) => !g.key || arr.findIndex((h) => h.key === g.key) === i).map((g) => {
-      const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
-      if (!list.length) return "";
-      return `<div class="mv-group"><div class="eyebrow">${escHtml(g.title)} <span class="n">${list.length}종목</span></div>
-        ${g.lead ? `<p class="mv-lead">${escHtml(g.lead)}</p>` : ""}
-        ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
-    }).join("");
+    const groups = mvGroupsHtml(d);
     el.innerHTML = `<div class="card-head"><h3>매일 주요 종목 뉴스</h3><span class="small faint">${escHtml(mvDateLabel(d))}</span></div>
       ${mvSampleNote(d)}
+      ${mvLocked(d) ? `<div class="notice" style="margin:10px 0 0">${auth.user ? "구독 등급을 확인하지 못해 무료 3종목만 이유가 보입니다. 잠시 뒤 다시 열어 주세요." : `무료 3종목만 이유가 보입니다. <button type="button" class="btn" data-mv-login style="margin-left:6px">로그인하고 전체 보기</button>`}</div>` : ""}
       ${mvIdxHtml(d)}
       ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
       <p class="small faint" style="margin-top:6px">선정 기준: 시총 상위 종목 ±3% 이상 · 테마·소형주 ±10% 이상 · 한국인 보유 상위 종목 · 모픽 레전드 보유 종목. 같은 이유로 함께 움직인 종목은 한 묶음으로 정리합니다.</p>
       ${groups}
       <p class="small faint" style="margin-top:18px">각 종목의 이유는 그날 나온 기사 제목과 요약을 바탕으로 AI가 정리하고 출처를 붙였습니다. 원인을 확인하지 못한 종목에는 <strong>원인 추정</strong>을 붙입니다. 특정 종목의 매수·매도를 권유하지 않으며, 투자 판단과 책임은 본인에게 있습니다.</p>`;
+    if (!d.sample) ensureMoversHistory();
+    renderMaxMoversPast();
   });
 }
+// 같은 이유로 움직인 종목을 묶음별로 (라운지 오늘 회차와 지난 회차가 함께 쓴다)
+function mvGroupsHtml(d) {
+  let no = 0;
+  return (d.groups || [{ key: null, title: "" }]).filter((g, i, arr) => !g.key || arr.findIndex((h) => h.key === g.key) === i).map((g) => {
+    const list = d.items.filter((it) => (g.key ? it.group === g.key : true));
+    if (!list.length) return "";
+    return `<div class="mv-group"><div class="eyebrow">${escHtml(g.title)} <span class="n">${list.length}종목</span></div>
+      ${g.lead ? `<p class="mv-lead">${escHtml(g.lead)}</p>` : ""}
+      ${list.map((it) => mvItemHtml(it, ++no)).join("")}</div>`;
+  }).join("");
+}
+// 라운지 '지난 주요 종목 뉴스': 직전 5회를 접어 두고, 누르면 그 회차 전체가 펼쳐진다 (2026-12-13 운영자 결정).
+// 새 회차가 나오면 가장 오래된 회차가 빠진다 (movers 브랜치도 최근 6회만 남긴다).
+const MV_LOUNGE_PAST = 5;
+function renderMaxMoversPast() {
+  const body = $("#max-body"), root = $("#mv-root");
+  if (!body || !root || body.dataset.screen !== "movers" || !state.movers || state.movers.sample) return;
+  const open = new Set([...body.querySelectorAll("#mv-past-lounge details.mv-past[open]")].map((x) => x.dataset.date));
+  const past = (state.moversHistory || []).filter((h) => h.tradeDate < state.movers.tradeDate).slice(0, MV_LOUNGE_PAST);
+  let el = $("#mv-past-lounge");
+  if (!el) { root.insertAdjacentHTML("afterend", `<div id="mv-past-lounge"></div>`); el = $("#mv-past-lounge"); }
+  el.innerHTML = past.length ? `<div class="mv-past-list"><div class="eyebrow">지난 주요 종목 뉴스 · 최근 ${past.length}회</div>
+    ${past.map((h) => {
+      const top = [...h.items].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 2);
+      const sp = h.market?.indices?.[0];
+      return `<details class="mv-past card" data-date="${escHtml(h.tradeDate)}"${open.has(h.tradeDate) ? " open" : ""}>
+        <summary><span class="t">${mvTradeDay(h)} 뉴욕 종가 기준</span>
+          <span class="s">${sp ? `S&amp;P 500 ${mvPct(sp.chg)} · ` : ""}${top.map((it) => `${escHtml(it.name)} ${mvPct(it.chg)}`).join(" · ")}${h.items.length > 2 ? ` 외 ${h.items.length - 2}종목` : ""}</span></summary>
+        <div class="mv-past-body">${open.has(h.tradeDate) ? mvPastFullHtml(h) : ""}</div>
+      </details>`;
+    }).join("")}</div>` : "";
+}
+const mvPastFullHtml = (h) => `${mvIdxHtml(h)}${h.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(h.market.summary)}</p>` : ""}${mvGroupsHtml(h)}`;
+$("#max-body").addEventListener("toggle", (e) => {
+  const det = e.target.closest?.("#mv-past-lounge details.mv-past"); if (!det || !det.open) return;
+  const body = det.querySelector(".mv-past-body"), h = (state.moversHistory || []).find((x) => x.tradeDate === det.dataset.date);
+  if (body && h && !body.innerHTML.trim()) body.innerHTML = mvPastFullHtml(h);
+}, true);
 function renderMaxLev() {
   $("#max-body").dataset.screen = "lev";
   const sig = sma200Signal();
@@ -3253,8 +3566,8 @@ function renderMaxPortfolio() {
       <p class="small faint" style="margin-top:12px">출처: 버크셔 해서웨이 10-Q(현금성 자산·영업이익·주식 매매)와 13F(상장주식 구성). 영업이익·매매 금액은 약식 수치이고 업종 구분은 모픽이 임의로 묶은 것입니다. 비율을 쉽게 보여주는 예시일 뿐, 특정 비중을 권유하는 것이 아닙니다.</p>
     </div>`,
   ].join("");
-  // 화면 순서: 버핏식 매월 월급 관리 → 현금 비중 원칙 (David 2026-10-07)
-  // VOO 적립 시뮬레이션은 초보 탭 맨 아래로 이동 (David 2026-10-10)
+  // 화면 순서: 버핏식 매월 월급 관리 → 현금 비중 원칙 (운영자 2026-10-07)
+  // VOO 적립 시뮬레이션은 초보 탭 맨 아래로 이동 (운영자 2026-10-10)
   body.appendChild($("#pf-card", body));
   initCommaInputs(body);
   // 버크셔 현금 비중: 현금성 자산 ÷ (현금성 자산 + 13F 상장주식 평가액)
@@ -3296,32 +3609,48 @@ function runPortfolioCalc() {
   r.hidden = false;
 }
 // ── 조커픽: 버핏·멍거가 2026년 한국 시장에 투자한다면 ──
-// 매주 1종목: 5가지 정량 체크리스트를 통과한 종목을 오너 어닝스 2단계 DCF 로 평가해
-// 안전마진이 충분한 순으로 올린다. 지금은 joker-picks.json 의 데모 데이터를 읽고,
-// 이후 DART 사업보고서 자동 수집 워크플로가 이 파일을 매주 갱신하는 구조로 확장한다.
+// 2026-12-15 부터 제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개 · 100점 점수표)으로 판정한다.
+// 판정 로직은 scripts/buffett-rules.mjs 한 곳에만 있고, 화면은 그 결과(gates · score · trackWhy)를 그대로 그린다.
+// JK_SCN 은 버핏 계산기 시나리오용
 const JK_SCN = [
-  { key: "cons", name: "보수적", g: 0.04, r: 0.12, tg: 0.01 },
-  { key: "base", name: "기본", g: 0.08, r: 0.10, tg: 0.02 },
-  { key: "bull", name: "낙관적", g: 0.11, r: 0.09, tg: 0.025 },
+  { key: "cons", name: "보수적", g: 0.03, r: 0.11, tg: 0.015 },
+  { key: "base", name: "기본", g: 0.05, r: 0.09, tg: 0.025 },
+  { key: "bull", name: "낙관적", g: 0.08, r: 0.09, tg: 0.025 },
 ];
-const JK_CHECKS = [
-  { k: "roe10", label: "ROE 10년 평균", rule: "15% 이상", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v >= 15 },
-  { k: "debt", label: "부채비율 (1차 안전판)", rule: "85% 이하", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v <= 85 },
-  { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: "5배 이상", fmt: (v) => `${fmt.n(v, 1)}배`, pass: (v) => v >= 5, opt: true },
-  { k: "opStd", label: "영업이익률 변동성 (10년 표준편차)", rule: "5%p 이하", fmt: (v) => `${fmt.n(v, 1)}%p`, pass: (v) => v <= 5 },
-  { k: "fcfYears", label: "잉여현금흐름 플러스", rule: "최근 10년 중 9년 이상", fmt: (v) => `${v}년`, pass: (v) => v >= 9 },
-  { k: "epsCagr", label: "순이익 10년 연평균 성장", rule: "7% 이상", fmt: (v) => (v <= -999 ? "계산 불가 (첫해·최근 연도 중 적자)" : `${fmt.n(v, 1)}%`), pass: (v) => v >= 7 },
-  // 밸류 트랩·지배구조·수급 필터 (신규 데이터라 옛 픽에는 값이 없을 수 있음 → opt)
-  // 꺾임 = 고점 대비 -15% 초과 감소 그리고 전년 대비로도 감소 중 (사이클 저점 회복 국면은 꺾임이 아님)
-  { k: "niBroken", label: "이익 방향 (직전 3년 고점 · 전년 대비)", rule: "꺾임 아님", fmt: (v) => (v ? "꺾임 (하락 지속)" : "유지·회복"), pass: (v) => !v, opt: true },
-  { k: "roeDown", label: "ROE 추세 (최근 3년)", rule: "연속 하락 아님", fmt: (v) => (v ? "3년 연속 하락" : "유지·상승"), pass: (v) => !v, opt: true },
-  { k: "majorHolder", label: "최대주주 지분율 (특수관계인 포함)", rule: "50% 이하", fmt: (v) => `${fmt.n(v, 1)}%`, pass: (v) => v <= 50, opt: true },
-  { k: "avgValueEok", label: "일 거래대금 (5일 평균)", rule: "5억원 이상", fmt: (v) => `${fmt.n(v, 1)}억원`, pass: (v) => v >= 5, opt: true },
-  // 배당 삭감은 탈락 사유가 아니라 참고 플래그 (info: 판정 합계에 넣지 않음)
-  // 통행료 다리 테스트: 번 현금을 공장에 다시 쏟아붓는 사업인지 (참고 · 판정 합계에 안 들어감)
-  { k: "capexCfo", label: "CAPEX 집약도 (10년 CAPEX ÷ 영업현금흐름)", rule: "50% 이하 · 참고", fmt: (v) => `${fmt.n(v, 0)}%`, pass: (v) => v <= 50, opt: true, info: true },
-  { k: "divCut", label: "주당 배당 (전년 대비)", rule: "삭감 아님 · 참고", fmt: (v) => (v ? "삭감" : "유지·증가"), pass: (v) => !v, opt: true, info: true },
-];
+const JK_RULES = 2; // 이 버전이 아닌 데이터(옛 11개 기준)는 판정 화면에 그리지 않는다
+const JK_TRACK = { T1: "T1 훌륭한 기업, 합리적 가격", T2: "T2 일시적 훼손 할인", T3: "T3 구조적 디스카운트 딥밸류" };
+const JK_GRADE = { buy: '<span class="tag inc">매수 후보 (70점 이상)</span>', watch: '<span class="tag new">관찰 (60~69점)</span>', drop: '<span class="tag">제외 (60점 미만)</span>' };
+const jkMark = (i) => i.na ? '<span class="tag">판정 불가</span>'
+  : i.review ? '<span class="tag new">운영진 검토</span>'
+  : i.grey ? '<span class="tag dec">회색지대</span>'
+  : i.pass === true ? (i.warn ? '<span class="tag dec">경보</span>' : '<span class="tag inc">통과</span>')
+  : i.pass === false ? '<span class="tag exit">탈락</span>' : '<span class="tag">확인 못 함</span>';
+// 한 종목의 판정 근거 전체: 트랙 → 필수 게이트 5개 → (T2 진단) → 100점 점수 → 참고 지표
+function jkJudgeHtml(r) {
+  if (!r || r.rules !== JK_RULES || !r.gates) return '<p class="small faint">예전 기준으로 계산된 기록이라 새 기준 판정 근거가 없습니다.</p>';
+  const yr = r.years && r.years < 10 ? ` · ${r.years}년 기준` : "";
+  const track = `<div class="eyebrow" style="margin-top:14px">0단계 · 트랙 분류</div>
+    <div class="jk-verdict" style="margin-top:6px">${r.track ? `<span class="tag new">${r.track}</span>` : '<span class="tag exit">트랙 없음</span>'}<span>${r.track ? `<strong>${JK_TRACK[r.track]}</strong>. ` : "<strong>어느 트랙에도 들지 않습니다.</strong> "}${escHtml(r.trackWhy || "")}</span></div>`;
+  const gates = `<div class="eyebrow" style="margin-top:16px">필수 게이트 5개 · 하나라도 탈락이면 탈락${yr}</div>
+    <div class="tablewrap jk-tbl" style="margin-top:6px"><table><thead><tr><th>기준</th><th>커트라인</th><th>값</th><th>판정</th></tr></thead><tbody>${r.gates.map((gt) => `<tr class="jk-gate"><td class="txt" colspan="4"><strong>${escHtml(gt.title)}</strong></td></tr>${gt.items.map((i) => `<tr><td class="txt">${escHtml(i.label)}${[i.warn, i.na, i.note].filter(Boolean).map((t) => `<div class="small faint">${escHtml(t)}</div>`).join("")}</td><td class="txt">${escHtml(i.rule || "")}</td><td class="txt">${escHtml(i.value ?? "–")}</td><td class="txt">${jkMark(i)}</td></tr>`).join("")}${gt.note ? `<tr><td class="txt small faint" colspan="4">${escHtml(gt.note)}</td></tr>` : ""}`).join("")}</tbody></table></div>`;
+  const t2 = r.t2 ? `<div class="eyebrow" style="margin-top:16px">T2 일시적 훼손 진단 7문항 · 5개 이상 "예"여야 통과</div>
+    <div class="tablewrap jk-tbl" style="margin-top:6px"><table><thead><tr><th>문항</th><th>값</th><th>판정</th></tr></thead><tbody>${r.t2.map((q) => `<tr><td class="txt">${escHtml(q.label)}</td><td class="txt">${escHtml(q.value)}</td><td class="txt">${q.review ? '<span class="tag new">운영진 검토</span>' : q.pass === true ? '<span class="tag inc">예</span>' : q.pass === false ? '<span class="tag exit">아니오</span>' : '<span class="tag">해당 없음</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <p class="small faint" style="margin-top:6px">숫자로 확인할 수 있는 3문항만 자동으로 판정하고, 나머지 4문항은 운영진이 공시와 뉴스를 보고 판정합니다. 시장의 과잉반응은 자기 10년 PER 이력 대신 52주 고점 대비 하락폭으로 봅니다.</p>` : "";
+  const scored = r.verdict === "pass" || r.verdict === "grey";
+  const score = scored && r.score ? `<div class="eyebrow" style="margin-top:16px">100점 점수표 · 게이트를 통과한 종목만</div>
+    <div class="jk-verdict" style="margin-top:6px"><span class="jk-score">${r.score.total}점</span>${JK_GRADE[r.score.grade] || ""}</div>
+    <div class="tablewrap jk-tbl" style="margin-top:6px"><table><thead><tr><th>영역</th><th>점수</th><th>근거</th></tr></thead><tbody>${r.score.parts.map((p) => `<tr><td class="txt"><strong>${escHtml(p.label)}</strong></td><td>${fmt.n(p.pts, 1)} / ${p.max}</td><td class="txt small">${escHtml(p.why)}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const f = r.ref || {};
+  const refs = [
+    f.debtRatio != null && `부채비율 <strong>${fmt.n(f.debtRatio, 1)}%</strong> (한국식 지표라 판정에 쓰지 않고 참고만)`,
+    f.capexCfo != null && `CAPEX 집약도 <strong>${fmt.n(f.capexCfo, 0)}%</strong> (번 현금 중 설비투자로 다시 나간 비율)`,
+    f.shYield != null && `주주환원수익률 <strong>${fmt.n(f.shYield, 1)}%</strong> (FY${f.basisYear} 결산 기준 현금배당 + 자사주 순매입 ÷ 시총)`,
+    f.divCut && "주당 배당이 전년보다 줄었습니다",
+    f.pos52w != null && `현재가는 52주 밴드의 <strong>${f.pos52w}%</strong> 지점 (0=저점, 100=고점)`,
+    r.liq && `매매 가능성: ${r.liq.days}일 평균 거래대금 <strong>${fmt.n(r.liq.value, 1)}억원</strong> (${r.liq.min}억원 이상이어야 조커픽 후보 · 버핏 기준이 아니라 실제로 사고팔 수 있는지 보는 사전 필터)`,
+  ].filter(Boolean);
+  return track + gates + t2 + score + (refs.length ? `<div class="eyebrow" style="margin-top:16px">참고 지표 · 판정에 넣지 않음</div><p class="desc" style="margin-top:6px">${refs.join(" · ")}</p>` : "");
+}
 // 오너 어닝스 2단계 DCF: 10년 현재가치 합 + 영구가치(현재가치) + 순현금 → 주당 가치 (모두 원 단위)
 function jokerFair(oe, netCash, shares, { g, r, tg }) {
   if (!(shares > 0) || !(oe > 0) || r - tg < 0.005) return null;
@@ -3338,39 +3667,6 @@ function jkVerdictTag(m, passAll = true) {
   if (m >= 0.3) return '<span class="tag inc">버핏이라면 삽니다</span>';
   if (m >= 0.1) return '<span class="tag new">관심 목록</span>';
   return '<span class="tag">관망</span>';
-}
-// 판정: 필수 항목은 값이 있고 통과해야 하며, 신규(opt) 항목은 값이 있을 때만 판정, info 항목은 참고용
-const jkPassAll = (metrics) => JK_CHECKS.every((c) => {
-  if (c.info) return true;
-  const v = metrics?.[c.k];
-  return v == null ? !!c.opt : c.pass(v);
-});
-// basis: 판정 시리즈 '추가 판정'의 기준 정보 { years, kind, naKeys, naReason }.
-// years 가 10보다 작으면 '10년' 기준을 그 연도 수로 바꿔 보여주고(잉여현금흐름은 N년 중 N-1년),
-// naKeys 의 기준은 값 대신 '판정 불가'로 표시한다 (탈락 사유로 치지 않음)
-const JK_NA_KEY = { niTrend: "niBroken" }; // 판정 시리즈 기준 키 → 체크리스트 키
-function jkChecklistHtml(metrics, basis) {
-  const n = basis?.years && basis.years < 10 ? basis.years : null;
-  const na = new Set((basis?.naKeys || []).map((k) => JK_NA_KEY[k] || k));
-  const yr = (t) => (n ? t.replace(/10년/g, `${n}년`) : t);
-  return `<div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>기준</th><th>커트라인</th><th>값</th><th>판정</th></tr></thead><tbody>${JK_CHECKS.map((c) => {
-    const v = metrics?.[c.k];
-    if (na.has(c.k)) return `<tr><td class="txt">${yr(c.label)}</td><td class="txt">${yr(c.rule)}</td><td>–</td><td class="txt"><span class="tag">판정 불가</span></td></tr>`;
-    const rule = n && c.k === "fcfYears" ? `최근 ${n}년 중 ${n - 1}년 이상` : yr(c.rule);
-    const ok = n && c.k === "fcfYears" ? (x) => x >= n - 1 : c.pass;
-    return `<tr><td class="txt">${yr(c.label)}</td><td class="txt">${rule}</td><td>${v != null ? c.fmt(v) : "–"}</td><td class="txt">${v == null ? "–" : ok(v) ? '<span class="tag inc">통과</span>' : c.info ? '<span class="tag dec">주의</span>' : '<span class="tag exit">탈락</span>'}</td></tr>`;
-  }).join("")}</tbody></table></div>
-  ${na.size ? `<p class="small faint" style="margin-top:6px"><strong>판정 불가</strong>: ${escHtml(basis.naReason || "이 업종에는 맞지 않는 기준")}. 이 기준은 탈락 사유로 치지 않고, 나머지 기준으로 판정했습니다.</p>` : ""}
-  ${na.has("debt") ? "" : '<p class="small faint" style="margin-top:6px">부채비율은 매입채무처럼 이자 없는 부채까지 포함되어 산업별 적정 수준이 다릅니다. 그래서 85%를 상한으로 두되, 실질 상환능력은 이자보상배율로 판정합니다.</p>'}`;
-}
-// 밸류에이션 문지기 표시 (펀더멘털 판정과 독립 · 조커픽 선정은 둘 다 통과 필요)
-function jkValuationHtml(v) {
-  if (!v) return "";
-  const earn = v.basis === "earnings";
-  return `<div class="eyebrow" style="margin-top:16px">밸류에이션 문지기 · 펀더멘털과 독립 판정</div>
-    <div class="jk-verdict">${v.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'}<span>이 회사를 통째로 사면 <strong>연 ${fmt.n(earn ? v.eYield : v.fcfYield, 1)}%</strong>를 버는 셈입니다 (${earn ? "3년 평균 순이익 ÷ 시가총액 · 금융업은 잉여현금흐름이 맞지 않아 이익수익률로 대체" : "3년 평균 FCF ÷ 시가총액"}). 커트라인은 국고채 10년물 ${fmt.n(v.ktb10y, 1)}%의 2배인 <strong>${fmt.n(v.cut, 1)}%</strong>${v.evEbit != null ? ` · 참고 EV/EBIT <strong>${fmt.n(v.evEbit, 1)}배</strong> (버핏의 실제 매수 패턴은 10배 안팎)` : ""}</span></div>
-    ${v.shYield != null || v.pos52w != null ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag">참고</span><span>${v.shYield != null ? `주주환원 수익률 <strong>${fmt.n(v.shYield, 1)}%</strong> (현금배당 + 자사주 순매입 ÷ 시총 · <strong>FY${v.basisYear} 사업보고서 결산 기준</strong>이라 그 뒤 발표된 자사주 매입·배당 변경은 다음 보고서부터 반영)` : ""}${v.shYield != null && v.pos52w != null ? " · " : ""}${v.pos52w != null ? `현재가는 52주 밴드의 <strong>${v.pos52w}%</strong> 지점 (0=저점, 100=고점)` : ""}</span></div>` : ""}
-    <p class="small faint" style="margin-top:6px">싼 가격은 나쁜 사업의 면죄부가 아니므로 밸류에이션 통과가 펀더멘털 탈락을 상쇄하지 않습니다. 조커픽 선정은 펀더멘털 통과와 밸류에이션 통과를 모두 요구합니다.</p>`;
 }
 function jkScenarioKpis(oe, netCash, shares, price, scns = JK_SCN) {
   return `<div class="jk-scn" style="margin-top:10px">${scns.map((s) => {
@@ -3393,8 +3689,11 @@ const JOKER_BASE = params.get("joker") || `https://raw.githubusercontent.com/${O
 let jokerPicksPromise = null;
 function ensureJokerPicks() {
   const local = () => fetch(`joker-picks.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("picks"); return r.json(); });
-  if (!jokerPicksPromise) jokerPicksPromise = fetch(`${JOKER_BASE}joker-picks.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error("joker"); return r.json(); })
+  // 원문은 Supabase(로그인 회원, 2026-12-15 서버 잠금). 워크플로가 처음 올리기 전까지는 joker 브랜치 파일, 그것도 없으면 데모 파일
+  const branch = () => fetch(`${JOKER_BASE}joker-picks.json?t=${Date.now()}`, { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error("joker"); return r.json(); });
+  if (!jokerPicksPromise) jokerPicksPromise = paidGet("joker-picks")
+    .then((d) => d || branch())
     .then((d) => (d.picks?.length ? d : local()))
     .catch(local);
   return jokerPicksPromise;
@@ -3404,66 +3703,77 @@ function ensureJokerPicks() {
 // (사업 지배구조·경제적 해자 같은 정성 판단은 숫자로 다 걸러지지 않기 때문)
 let jokerApprovedPromise = null;
 function ensureJokerApproved() {
-  if (!jokerApprovedPromise) jokerApprovedPromise = fetch(`joker-approved.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : { approved: [] })).catch(() => ({ approved: [] }));
+  // 승인 목록도 Supabase 에서 (배포 때 올리고 모픽 사이트 파일에서는 뺀다 · scripts/paid-content.mjs site-publish)
+  if (!jokerApprovedPromise) jokerApprovedPromise = paidGet("joker-approved")
+    .then((d) => d || fetch(`joker-approved.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+    .then((d) => d || { approved: [] }).catch(() => ({ approved: [] }));
   return jokerApprovedPromise;
 }
 const jkIsDemo = (p) => /데모/.test(String(p.source || ""));
-// ── 버핏 판정 시리즈: 시총 상위 기업을 매주 월요일 1종목씩 공개하고, 기준 11개 판정 근거를 함께 보여준다 ──
-// 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 체크리스트 판정 근거가 펼쳐진다.
-const JK_FAIL_LABEL = { roe10: "ROE 10년 평균", debt: "부채비율", intCov: "이자보상배율", opStd: "이익 변동성", fcfYears: "잉여현금흐름", epsCagr: "이익 성장", niTrend: "이익 방향", roeDown: "ROE 추세", majorHolder: "대주주 지분", avgValueEok: "거래대금" };
+// ── 버핏 판정 시리즈: 시총 상위 기업을 매주 월요일 코스피·코스닥 1종목씩 공개하고, 제2 버크셔 투자원칙 판정 근거를 함께 보여준다 ──
+// 2026-12-15 기준을 전면 교체하면서 1회차부터 다시 시작 (seriesStart 2026-12-21). 옛 기준 데이터(rules 없음)는 그리지 않는다.
+// 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 판정 근거가 펼쳐진다.
+const JK_FAIL_LABEL = {
+  track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
+  rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
+};
 let jkvRows = []; // 지금까지 공개된 판정 시리즈 종목 (표에서 근거 토글용)
 let jkvNotes = {}; // 운영진 노트 (invest/joker-notes.json · 티커 → 블록딜 등 정성 맥락)
 const jkvTag = (r) => r.verdict === "pass" ? '<span class="tag inc">버핏 기준 통과</span>'
+  : r.verdict === "grey" ? '<span class="tag dec">회색지대</span>'
   : r.verdict === "fail" ? '<span class="tag exit">탈락</span>'
   : r.verdict === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">판정 불가</span>';
-// 추가 판정(상장 10년 미만 · 금융 · 지주 · 리츠)의 기준 표기: "6년 기준" · "금융업 기준 · 4개 판정 불가" 등
-const JKV_KIND = { fin: "금융업 기준", holding: "지주사 · 연결 기준", reit: "리츠 기준" };
+// 추가 판정(상장 10년 미만 · 금융 · 지주 · 리츠)의 기준 표기: "6년 기준" · "금융주 트랙" 등
+const JKV_KIND = { fin: "금융주 트랙", holding: "지주사 · 연결 기준", reit: "리츠" };
 const jkvBasisLabel = (r) => {
   const b = r.basis;
   if (!r.extra || !b) return "";
   const parts = [];
   if (b.years && b.years < 10) parts.push(`${b.years}년 기준`);
   if (JKV_KIND[b.kind]) parts.push(JKV_KIND[b.kind]);
-  if (b.naKeys?.length) parts.push(`${b.naKeys.length}개 판정 불가`);
   return parts.join(" · ");
 };
-const jkvHasDetail = (r) => r.verdict === "pass" || r.verdict === "fail";
-// 탈락 사유 라벨: N년 기준 추가 판정이면 'ROE 10년 평균'을 'ROE 6년 평균'처럼 바꿔 쓴다
-const jkvFailText = (r) => {
-  const n = r.extra && r.basis?.years < 10 ? r.basis.years : null;
-  return (r.failKeys || []).map((k) => { const t = JK_FAIL_LABEL[k] || k; return n ? t.replace("10년", `${n}년`) : t; }).join(" · ");
-};
+const jkvHasDetail = (r) => r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey" || (r.verdict === "nodata" && !!r.gates);
+const jkvFailText = (r) => [...new Set(r.failKeys || [])].map((k) => JK_FAIL_LABEL[k] || k).join(" · ");
 const jkvWhy = (r) => {
   const basis = jkvBasisLabel(r);
   const tail = basis ? ` <span class="faint small">(${escHtml(basis)})</span>` : "";
   return r.verdict === "fail" ? jkvFailText(r) + tail
-    : r.verdict === "pass" ? '<span class="faint">정량 기준 모두 통과</span>' + tail : `<span class="faint">${escHtml(r.note || "")}</span>`;
+    : r.verdict === "pass" ? `<span class="faint">게이트 모두 통과</span>` + tail
+    : r.verdict === "grey" ? '<span class="faint">기대수익률이 허들에 1%p 안쪽으로 못 미침 (운영진 검토)</span>' + tail
+    : `<span class="faint">${escHtml(r.note || "")}</span>`;
 };
 const jkvMcap = (v) => (v == null ? "–" : v >= 1e4 ? `${fmt.n(v / 1e4, 1)}조` : `${fmt.n(v, 0)}억`);
-// 한 종목의 판정 근거 전체: 판정 요약 + 기준 11개 체크리스트 + 밸류에이션 문지기
+// 한 종목의 판정 근거 전체: 판정 요약 + 트랙 + 게이트 + 점수 + 운영진 노트
 function jkvDetailHtml(r) {
-  // 판정 제외·이력 부족 종목은 체크리스트 숫자가 없으므로 사유만 보여준다
-  if (r.verdict !== "pass" && r.verdict !== "fail") return `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
-  const summary = r.verdict === "fail"
-    ? `탈락 기준: <strong>${jkvFailText(r)}</strong>`
-    : "정량 기준을 모두 통과했습니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.";
-  // 추가 판정: 회차 밖에서 판정한 종목. 어떤 기준으로 계산했는지(연도 수 · 판정 불가 기준)를 먼저 밝힌다
-  const nNa = r.basis?.naKeys?.length || 0;
-  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${nNa ? `펀더멘털 기준 10개 중 <strong>${10 - nNa}개 판정</strong>, ${nNa}개 판정 불가. ` : ""}${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표의 시총 자리에 올린 판정입니다.</span></div>` : "";
-  return `<div class="jk-verdict">${jkvTag(r)}<span>${summary}${r.price ? ` · 판정 시 주가 <strong>${fmt.krw(r.price)}</strong>` : ""}</span></div>
+  // 판정 제외·이력 부족 종목은 숫자가 없으므로 사유만 보여준다
+  if (!r.gates) return `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
+  const summary = r.verdict === "fail" ? `탈락 기준: <strong>${jkvFailText(r)}</strong>`
+    : r.verdict === "grey" ? "숫자 기준은 모두 통과했지만 기대수익률이 허들에 1%p 안쪽으로 못 미치는 회색지대입니다. 운영진이 해자·경영진·성장 가시성을 보고 판단합니다."
+    : r.verdict === "nodata" ? "시세를 받지 못해 가격 게이트를 판정하지 못했습니다."
+    : `숫자로 판정하는 게이트를 모두 통과했고 점수는 <strong>${r.score?.total ?? "–"}점</strong>입니다. 통과가 곧 추천은 아니며, 원칙 1(이해할 수 있고 10년 후 더 강할 사업)과 실제 조커픽 선정은 운영진 검토를 따로 거칩니다.`;
+  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표의 시총 자리에 올린 판정입니다.</span></div>`
+    : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
+  return `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>
     ${extraBox}
-    <div class="eyebrow" style="margin-top:14px">버핏 체크리스트 (펀더멘털 · 기준 11개 + 참고 2개${r.basis?.years && r.basis.years < 10 ? ` · ${r.basis.years}년 기준` : ""})</div>
-    ${jkChecklistHtml(r.metrics, r.extra ? r.basis : null)}
-    ${jkValuationHtml(r.valuation)}
+    ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
+const JKV_DESC = `<p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목을 집중분석</strong>해, 버크셔의 성공·실패 사례 25건에서 뽑은 <strong>제2 버크셔 투자원칙</strong>을 통과하는지, 탈락이면 어디서 왜 탈락하는지를 근거와 함께 공개합니다. 먼저 회사를 <strong>세 트랙</strong>(T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류) 중 하나로 분류하고, <strong>필수 게이트 5개</strong>(이해할 수 있는 사업 · 정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 · 가격)를 하나라도 놓치면 탈락입니다. 게이트를 통과한 종목은 <strong>100점 점수</strong>(품질 · 생존력 · 가격 · 할인 근거 · 주주정렬)로 매깁니다. 금융·지주사와 상장 10년이 안 된 종목은 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다. <strong>표에서 종목을 누르면</strong> 판정 근거가 펼쳐집니다. 통과가 곧 추천은 아니며, 실제 조커픽은 운영진 검토를 따로 거칩니다.</p>`;
 function jkVerdictSeriesHtml(vd) {
-  // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 집중분석해 공개한다 (David 로직).
+  // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 집중분석해 공개한다 (운영자 로직).
   // 추가 판정(금융·지주·리츠 · 10년 이력 부족, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
-  // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다 (공개된 회차 번호는 바뀌지 않는다 · 2026-12-06 결정).
-  const judgeable = (r) => !r.extra && (r.verdict === "pass" || r.verdict === "fail");
-  const weeks = Math.max(0, Math.floor((Date.now() - new Date(vd.seriesStart + "T00:00:00+09:00")) / 6048e5));
+  // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다.
+  const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개${vd?.updated ? ` · ${escHtml(vd.updated)} 기준` : ""}</span></div>`;
+  const startStr = vd?.rules === JK_RULES && vd.seriesStart ? vd.seriesStart : "2026-12-21";
+  const start = new Date(`${startStr}T00:00:00+09:00`);
+  const [, sm, sd] = startStr.split("-").map(Number);
+  if (!vd || vd.rules !== JK_RULES || Date.now() < start) {
+    // 새 기준 시리즈 시작 전 (옛 기준 데이터는 보여주지 않는다)
+    return head + JKV_DESC + `<div class="notice" style="margin-top:12px"><strong>새 기준으로 1회차부터 다시 시작합니다.</strong> 판정 기준을 제2 버크셔 투자원칙으로 바꾸면서, 예전 기준(정량 11개)으로 공개했던 1~11회차 판정은 내렸습니다. 새 1회차(코스피·코스닥 시총 1위)는 <strong>${sm}월 ${sd}일 월요일</strong>에 공개됩니다.</div>`;
+  }
+  const judgeable = (r) => !r.extra && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
+  const weeks = Math.max(0, Math.floor((Date.now() - start) / 6048e5));
   const ep = weeks + 1; // 이번 주 회차
   // 이번 주까지 공개분: 판정 가능한 종목 ep개와, 그 사이를 지나간 제외·이력 부족 종목
   const take = (list) => {
@@ -3483,15 +3793,15 @@ function jkVerdictSeriesHtml(vd) {
   const epOf = new Map([...ko, ...kq].map((x) => [x.r, x.ep]));
   const nk = nextOf(vd.kospi, ko), nq = nextOf(vd.kosdaq, kq);
   const nextNote = [nk && `코스피 시총 ${nk.rank ?? "–"}위`, nq && `코스닥 시총 ${nq.rank ?? "–"}위`].filter(Boolean).join(" · ");
-  return `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개 · ${escHtml(vd.updated || "")} 기준</span></div>
-    <p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목을 집중분석</strong>해, <strong>버핏 정량 기준 11개를 통과하는지, 탈락이면 어떤 기준에서 왜 탈락하는지</strong>를 판정 근거와 함께 공개합니다. <strong>밸류에이션</strong>(3년 평균 FCF 수익률 ≥ 국고채 10년물 × 2)은 펀더멘털과 독립으로 표기되어, 펀더멘털은 미달이지만 가격이 충분히 싼 상태(버크셔가 레너를 산 이유 같은)도 그대로 보입니다. 금융·지주사와 상장 10년이 안 된 종목은 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다. 이력이 짧으면 있는 연도만으로(예: 6년 기준) 계산하고, 금융업처럼 일부 기준이 맞지 않는 업종은 그 기준만 <strong>판정 불가</strong>로 두고 나머지로 판정합니다. 공개된 종목은 아래 표에 차곡차곡 쌓이고, <strong>표에서 종목을 누르면</strong> 기준 11개 판정 근거가 펼쳐집니다. 통과가 곧 추천은 아니며, 실제 조커픽은 안전마진 계산과 주간 검토를 따로 거칩니다.</p>
+  const scoreCell = (r) => (r.verdict === "pass" || r.verdict === "grey") && r.score ? `${r.score.total}점` : "–";
+  return head + JKV_DESC + `
     ${curs.map((cur) => `<div class="eyebrow" style="margin-top:16px">이번 주 판정 · ${epNow}회차 · ${escHtml(cur.market || "")} 시총 ${cur.rank ?? "–"}위</div>
     <div class="card-head" style="margin:8px 0 0"><h3>${escHtml(cur.name)} <span class="tk plain">${escHtml(cur.ticker)}</span></h3><span class="small faint">시총 ${jkvMcap(cur.mcapEok)}</span></div>
     ${jkvDetailHtml(cur)}`).join("")}
     <div class="eyebrow" style="margin-top:20px">지금까지의 판정 기록 · 종목을 누르면 근거가 펼쳐집니다</div>
-    <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>회차</th><th>종목</th><th>시장 · 순위</th><th>시총</th><th>펀더멘털</th><th>밸류에이션</th><th>탈락 사유 · 비고</th></tr></thead><tbody>
-    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${jkvTag(r)}</td><td class="txt">${r.valuation ? `${r.valuation.pass ? '<span class="tag inc">통과</span>' : '<span class="tag exit">미달</span>'} <span class="faint small">${r.valuation.basis === "earnings" ? `이익 ${fmt.n(r.valuation.eYield, 1)}%` : `FCF ${fmt.n(r.valuation.fcfYield, 1)}%`}</span>` : "–"}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${jkvHasDetail(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
-    <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="7"></td></tr>`).join("")}
+    <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>회차</th><th>종목</th><th>시장 · 순위</th><th>시총</th><th>트랙</th><th>판정</th><th>점수</th><th>탈락 사유 · 비고</th></tr></thead><tbody>
+    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${r.track || (r.gates ? '<span class="faint">없음</span>' : "–")}</td><td class="txt">${jkvTag(r)}</td><td>${scoreCell(r)}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${jkvHasDetail(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
+    <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="8"></td></tr>`).join("")}
     </tbody></table></div>
     ${nextNote ? `<p class="small faint" style="margin-top:10px">다음 회차(${nextNote})는 다음 주 월요일에 공개됩니다.</p>` : ""}`;
 }
@@ -3505,24 +3815,22 @@ function toggleJkvDetail(i) {
   const more = $(`#jk-verdicts [data-jkv="${i}"] .jkv-more`);
   if (more) more.textContent = d.hidden ? "근거 ▾" : "접기 ▴";
 }
-// 적정주가·안전마진 숫자는 화면에 보여주지 않는다 (서비스가 가격을 단정하는 리스크 — David 결정 2026-10-02).
+// 적정주가·안전마진 숫자는 화면에 보여주지 않는다 (서비스가 가격을 단정하는 리스크 — 운영자 결정 2026-10-02).
+// 판정·선정 시점 주가도 화면에서 뺀다 (2026-12-13 운영자 결정). 데이터 파일의 price 는 내부 기록용으로 남는다.
 // 내부 선정 로직(DCF 안전마진 30%)은 그대로 쓰되, 화면은 체크리스트·밸류에이션 문지기만 보여준다.
 function jkPickHtml(p, isLatest) {
-  const passAll = jkPassAll(p.metrics);
-  const ok = passAll && (p.valuation ? p.valuation.pass : true);
+  const fresh = p.rules === JK_RULES && p.score;
   return `<div class="card-head"><h3>${isLatest ? "이번 주 조커픽 · " : ""}${escHtml(p.name)} <span class="tk plain">${escHtml(p.ticker)}</span></h3><span class="small faint">${escHtml(p.week)} 주 선정 · ${escHtml(p.market || "")} · ${escHtml(p.source || "")}</span></div>
     ${p.moat ? `<p class="desc"><strong>왜 이 종목인가:</strong> ${escHtml(p.moat)}</p>` : ""}
-    <div class="jk-verdict">${ok ? '<span class="tag inc">정량 기준 통과</span>' : '<span class="tag">체크 참고</span>'}<span>선정 시 주가 <strong>${fmt.krw(p.price)}</strong> · 오너 어닝스 <strong>${fmt.n(p.ownerEarnings, 0)}억원</strong> · 순현금 <strong>${fmt.n(p.netCash, 0)}억원</strong>${passAll ? " · 펀더멘털 체크리스트 모두 통과" : ""}</span></div>
-    <div class="eyebrow" style="margin-top:16px">버핏 체크리스트 (펀더멘털)</div>
-    ${jkChecklistHtml(p.metrics)}
-    ${jkValuationHtml(p.valuation)}`;
+    ${fresh ? `<div class="jk-verdict">${p.track ? `<span class="tag new">${p.track}</span>` : ""}<span><strong>${JK_TRACK[p.track] || ""}</strong> · 필수 게이트 통과 · <strong>${p.score.total}점</strong> · 운영진 검토 통과</span></div>${jkJudgeHtml(p)}`
+      : '<p class="small faint">예전 기준(정량 11개)으로 선정된 기록입니다.</p>'}`;
 }
 async function renderMaxJoker() {
   const body = $("#max-body");
   body.dataset.screen = "joker";
   body.innerHTML = [
     maxBackBtn,
-    `<p class="desc"><strong>자체 발굴 트랙</strong>입니다: "워렌 버핏과 찰리 멍거가 2026년 한국 시장에서 투자한다면 어떤 종목을 고를까"를 정해진 산식으로 재현합니다 (레전드의 실제 매수를 따라가는 추종 트랙은 Max 라운지의 매수 가격 따라가기 화면에 따로 있습니다). 1단계로 <strong>정량 체크리스트</strong>(ROE 10년 평균 15% 이상 · 부채비율 85% 이하 + 이자보상배율 5배 이상의 2단 구조 · 영업이익률 변동성 낮음 · 잉여현금흐름 계속 플러스 · 이익의 꾸준한 성장)를 통과한 회사만 남기고, 여기에 <strong>밸류 트랩·지배구조 필터</strong>(최근 이익 방향이 꺾인 회사 · ROE 3년 연속 하락 · 최대주주 지분 50% 초과 · 일 거래대금 5억원 미만 제외)와 <strong>밸류에이션 문지기</strong>(3년 평균 FCF 수익률이 국고채 10년물 금리의 2배 이상 · 펀더멘털과 독립 판정이며 서로 상쇄하지 않음)를 더해 거른 뒤, 2단계로 <strong>오너 어닝스(순이익 + 감가상각비 − 유지보수 설비투자) 2단계 DCF</strong>로 적정주가를 계산해 <strong>안전마진 30% 이상</strong>인 종목을 후보로 뽑습니다. 다만 숫자만으로는 <strong>경제적 해자</strong>와 <strong>사업 지배구조</strong>를 판단할 수 없어, 정량 후보는 매주 그 두 가지에 대한 <strong>운영진 검토를 통과한 종목만</strong> 이 화면에 올라옵니다.</p>`,
+    `<p class="desc"><strong>자체 발굴 트랙</strong>입니다: "워렌 버핏과 찰리 멍거가 2026년 한국 시장에서 투자한다면 어떤 종목을 고를까"를 정해진 산식으로 재현합니다 (레전드들의 실제 매수 기록은 Max 라운지의 매수 가격 따라가기 화면에서 볼 수 있습니다). 기준은 버크셔의 성공 사례 21건과 실패 사례 4건을 매수 시점 숫자로 되짚어 만든 <strong>제2 버크셔 투자원칙</strong>입니다. 먼저 회사를 <strong>세 트랙</strong>으로 나눕니다: <strong>T1</strong> 훌륭한 기업을 합리적 가격에(코카콜라·애플형), <strong>T2</strong> 본업은 멀쩡한데 일시적 사건으로 싸진 회사(아멕스·GEICO형), <strong>T3</strong> 국가·업종 디스카운트로 이익 대비 극단적으로 싼 회사(포스코·대한제분·일본 상사형). 그다음 <strong>필수 게이트 5개</strong>를 하나도 놓치지 않아야 합니다: ① 이해할 수 있고 10년 후 더 강할 사업 ② 정상 이익력(10년 중 8년 흑자 · ROE 중앙값 12% 이상 · 번 이익의 60% 이상이 현금으로 남음) ③ 영구 훼손 신호 없음(매출 정체 · 영업이익률 하락 추세 · 감사의견) ④ 최악에도 살아남는 재무(순차입금 ÷ EBITDA 2.5배 이하 · 이자보상배율 5배 이상) ⑤ 가격(정상 이익수익률 + 성장률이 max(10%, 국고채 + 6%p) 이상 · 트랙별 PER 상한). 통과한 회사는 <strong>100점 점수</strong>(품질 · 생존력 · 가격과 안전마진 · 할인 근거 · 주주정렬)로 매겨 <strong>70점 이상 중 1위</strong>를 후보로 뽑습니다. 숫자로 판정할 수 없는 원칙 ①과 해자·지배구조는 매주 <strong>운영진 검토를 통과한 종목만</strong> 이 화면에 올라옵니다. 회원이 실제로 사고팔 수 있도록 20일 평균 거래대금 10억원 미만 종목은 미리 뺍니다.</p>`,
     `<div class="card" id="jk-latest"><div class="empty">이번 주 조커픽을 불러오는 중…</div></div>`,
     `<div class="card" id="jk-history" hidden></div>`,
     `<div class="card" id="jk-verdicts" hidden></div>`,
@@ -3536,9 +3844,9 @@ async function renderMaxJoker() {
         <div class="field"><label for="jk-cash">순현금 (억원)</label><input id="jk-cash" type="number" step="1" placeholder="순부채면 음수"><span class="hint">현금성 자산 − 총차입금</span></div>
         <div class="field"><label for="jk-shares">발행주식수 (주)</label><input id="jk-shares" class="num-comma" placeholder="예: 15,242,370"></div>
         <div class="field"><label for="jk-price">현재 주가 (원)</label><input id="jk-price" class="num-comma" placeholder="예: 125,000"></div>
-        <div class="field"><label for="jk-g">성장률 % (향후 10년)</label><input id="jk-g" type="number" step="0.5" value="8"></div>
-        <div class="field"><label for="jk-r">할인율 %</label><input id="jk-r" type="number" step="0.5" value="10"></div>
-        <div class="field"><label for="jk-tg">영구성장률 %</label><input id="jk-tg" type="number" step="0.5" value="2"></div>
+        <div class="field"><label for="jk-g">성장률 % (향후 10년)</label><input id="jk-g" type="number" step="0.5" value="5"><span class="hint">이익 성장률 · ROE × 유보율 · 10% 중 가장 작은 값</span></div>
+        <div class="field"><label for="jk-r">할인율 %</label><input id="jk-r" type="number" step="0.5" value="9"><span class="hint">9%와 국고채 10년물 + 4%p 중 큰 값</span></div>
+        <div class="field"><label for="jk-tg">영구성장률 %</label><input id="jk-tg" type="number" step="0.5" value="2.5"></div>
       </div>
       <div class="form-actions" style="margin-top:12px"><button class="btn primary" type="button" id="jk-run">적정주가 계산</button></div>
       <div id="jk-result" hidden style="margin-top:14px"></div>
@@ -3547,16 +3855,21 @@ async function renderMaxJoker() {
   ].join("");
   initCommaInputs(body);
   // 버핏 판정 시리즈는 별도 파일이라 픽 로딩과 독립적으로 채운다 (실패해도 픽 화면은 유지)
-  fetch(`joker-notes.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.notes) jkvNotes = j.notes; }).catch(() => {});
-  fetch(`${JOKER_BASE}joker-verdicts.json?t=${Date.now()}`, { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  // 운영진 노트·판정 시리즈 원문도 Supabase 에서 (없으면 예전 공개 파일)
+  paidGet("joker-notes")
+    .then((j) => j || fetch(`joker-notes.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+    .then((j) => { if (j && j.notes) jkvNotes = j.notes; }).catch(() => {});
+  paidGet("joker-verdicts")
+    .then((vd) => vd || fetch(`${JOKER_BASE}joker-verdicts.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+    .catch(() => null)
     .then((vd) => {
       if (!vd || $("#max-page").hidden || body.dataset.screen !== "joker") return;
       const el = $("#jk-verdicts"); if (!el) return;
       const html = jkVerdictSeriesHtml(vd);
       if (html) { el.innerHTML = html; el.hidden = false; }
     });
+  // 조커픽 원문은 로그인 회원만 받을 수 있다 (서버 잠금). 로그인 전에는 데모 픽이 이번 주 픽처럼 보이지 않게 안내만
+  if (sb && !auth.user) { $("#jk-latest").innerHTML = `<div class="empty">조커픽과 버핏 판정 시리즈는 로그인한 회원에게 보입니다.<div class="form-actions" style="justify-content:center;margin-top:10px"><button type="button" class="btn primary" data-mv-login>로그인하고 보기</button></div></div>`; return; }
   try {
     const [data, appr] = await Promise.all([ensureJokerPicks(), ensureJokerApproved()]);
     if ($("#max-page").hidden || body.dataset.screen !== "joker") return;
@@ -3575,9 +3888,9 @@ async function renderMaxJoker() {
     const past = picks.slice(1);
     if (past.length) {
       const hist = $("#jk-history");
-      hist.innerHTML = `<div class="card-head"><h3>지난 조커픽</h3><span class="small faint">매주 1종목 · 선정 당시 기준</span></div>
-        <div class="tablewrap"><table><thead><tr><th>주차</th><th>종목</th><th>선정 시 주가</th><th>판정</th></tr></thead><tbody>${past.map((p) => {
-          return `<tr><td class="txt">${escHtml(p.week)}</td><td class="txt"><strong>${escHtml(p.name)}</strong> <span class="tk plain">${escHtml(p.ticker)}</span></td><td>${fmt.krw(p.price)}</td><td class="txt">${jkPassAll(p.metrics) ? '<span class="tag inc">정량 기준 통과</span>' : '<span class="tag">체크 참고</span>'}</td></tr>`;
+      hist.innerHTML = `<div class="card-head"><h3>지난 조커픽</h3><span class="small faint">매주 1종목 · 트랙 · 선정 당시 점수</span></div>
+        <div class="tablewrap"><table><thead><tr><th>주차</th><th>종목</th><th>판정</th></tr></thead><tbody>${past.map((p) => {
+          return `<tr><td class="txt">${escHtml(p.week)}</td><td class="txt"><strong>${escHtml(p.name)}</strong> <span class="tk plain">${escHtml(p.ticker)}</span></td><td class="txt">${p.rules === JK_RULES && p.score ? `${p.track || ""} · ${p.score.total}점` : '<span class="faint">예전 기준</span>'}</td></tr>`;
         }).join("")}</tbody></table></div>`;
       hist.hidden = false;
     }
@@ -3891,10 +4204,10 @@ async function pushCurrentSub() {
 function pushAlertCardHtml() {
   return `<div class="card" id="push-card">
     <div class="card-head"><h3>매수 추천 매일 알림</h3><span class="small faint">뉴욕 장 마감 15분 뒤 · 한국시간 06:15 (서머타임 05:15)</span></div>
-    <p class="desc">미국 장이 마감되면 그날 종가로 따라 사기 판단을 다시 계산해, <strong>★ 매수 적정</strong>(레전드 최근 매수가보다 싼 종목)이나 <strong>매수 고려</strong>(최근 매수가 대비 +10% 이내)가 있을 때만 이 기기로 알림을 보냅니다. 예: "[★ 매수 적정] GOOGL 종가 $329.52 · 버핏 최근 매수가 대비 -5.8%". 알림을 켜면 아래 <strong>원하는 매입 가격 알림</strong>과 My Page 관심 종목의 <strong>레전드 매도 알림</strong>도 이 기기로 함께 받습니다. 안드로이드는 크롬이나 홈 화면에 설치한 모픽 앱에서, 아이폰은 홈 화면에 추가한 모픽 앱에서 켤 수 있습니다.</p>
+    <p class="desc">레전드 매수가 기준으로 <strong>매수 적정</strong> 종목이 나오면 알려 드립니다.</p>
     <div id="push-body" data-push-body class="small faint">알림 상태 확인 중…</div></div>`;
 }
-// 알림 켜기 버튼은 라운지 '매수 추천 매일 알림' 카드와 My Page '관심 종목 레전드 매도 알림' 카드 두 곳에 있다 (2026-12-12).
+// 알림 켜기 버튼은 라운지 '매수 추천 매일 알림' 카드와 My Page '관심 종목 레전드 매수·매도 알림' 카드 두 곳에 있다 (2026-12-12).
 // 같은 기기 구독 하나를 쓰므로 상태를 한 번 계산해 [data-push-body] 모두에 똑같이 그린다.
 async function refreshPushCard() {
   const els = $$("[data-push-body]"); if (!els.length) return;
@@ -4005,37 +4318,91 @@ async function addPriceAlert(sym, price) {
   if (error) return alert(`저장하지 못했습니다: ${error.message}`);
   priceAlerts.push(data); refreshAlertsCard();
 }
+// 목표가 수정 (2026-12-16): 표의 '수정' 을 누르면 그 줄 목표가가 입력칸으로 바뀌고 저장·취소가 나온다.
+// 계정 목록은 DB 권한(수정 권한 없음)을 늘리지 않으려고 새 목표가로 한 줄 넣고 예전 줄을 지운다 (같은 날 다시 도달하면 한 번 더 알림이 갈 수 있음).
+var alEditIdx = -1; // (var: 위와 같은 이유) 수정 중인 줄 번호, -1 이면 없음
+async function editPriceAlert(i, price) {
+  if (!(price > 0)) return alert("목표 매입가를 입력하세요.");
+  if (!priceAlerts) { const l = localAlerts(); if (!l[i]) return; l[i] = { ...l[i], price }; cacheSet("md:alerts", l); alEditIdx = -1; return refreshAlertsCard(); }
+  const a = priceAlerts[i]; if (!a) return;
+  if (Number(a.target) === price) { alEditIdx = -1; return refreshAlertsCard(); }
+  const ins = await sb.from("price_alerts").insert({ user_id: auth.user.id, ticker: a.ticker, target: price }).select("id,ticker,target,hit").single();
+  if (ins.error) return alert(`수정하지 못했습니다: ${ins.error.message}`);
+  const del = await sb.from("price_alerts").delete().eq("id", a.id);
+  if (del.error) { await sb.from("price_alerts").delete().eq("id", ins.data.id); return alert(`수정하지 못했습니다: ${del.error.message}`); }
+  priceAlerts[i] = ins.data; alEditIdx = -1; refreshAlertsCard();
+}
+document.addEventListener("keydown", (e) => {
+  if (!e.target.matches?.("[data-al-edit-input]")) return;
+  if (e.key === "Enter") { e.preventDefault(); e.target.closest("tr")?.querySelector("[data-al-save]")?.click(); }
+  if (e.key === "Escape") { alEditIdx = -1; refreshAlertsCard(); }
+});
+// 라운지·My Page 공용 클릭 처리 (수정 · 저장 · 취소). 처리했으면 true
+function onAlertEditClick(e) {
+  const ed = e.target.closest("[data-al-edit]");
+  if (ed) { alEditIdx = +ed.dataset.alEdit; refreshAlertsCard(); const inp = document.querySelector("[data-al-edit-input]"); if (inp) { inp.focus(); inp.select(); } return true; }
+  const sv = e.target.closest("[data-al-save]");
+  if (sv) { const inp = sv.closest("tr")?.querySelector("[data-al-edit-input]"); editPriceAlert(+sv.dataset.alSave, Number(inp?.value)); return true; }
+  if (e.target.closest("[data-al-cancel]")) { alEditIdx = -1; refreshAlertsCard(); return true; }
+  return false;
+}
 async function delPriceAlert(i) {
-  if (!priceAlerts) { const l = localAlerts(); l.splice(i, 1); cacheSet("md:alerts", l); return refreshAlertsCard(); }
+  if (!priceAlerts) { const l = localAlerts(); l.splice(i, 1); cacheSet("md:alerts", l); alEditIdx = -1; return refreshAlertsCard(); }
   const a = priceAlerts[i]; if (!a) return;
   const { error } = await sb.from("price_alerts").delete().eq("id", a.id);
   if (error) return alert(`삭제하지 못했습니다: ${error.message}`);
-  priceAlerts.splice(i, 1); refreshAlertsCard();
+  priceAlerts.splice(i, 1); alEditIdx = -1; refreshAlertsCard();
 }
-// 매수 가격 따라가기 화면 하단에 들어가는 매입 가격 알림 카드
-function alertsCardHtml() {
+// 매수 가격 따라가기 화면 하단에 들어가는 매입 가격 알림 카드.
+// My Page 에도 같은 카드를 넣는다 (2026-12-15, ctx "my"). 목록·저장은 하나를 함께 쓰고 입력칸 id 만 ctx 로 나눈다.
+// My Page 에서는 Pro 미만이면 설명과 구독 버튼만 보이고, 관심 종목(☆)을 눌러 티커를 바로 채울 수 있다.
+function alertsCardHtml(ctx = "max") {
   const list = maxAlerts(), cloud = !!priceAlerts;
+  const id = ctx === "my" ? "my-price-card" : "max-alerts-card";
+  if (ctx === "my" && !adminOn && planRank() < PLAN_RANK.pro) {
+    return `<div class="card" id="${id}"><div class="card-head"><h3>원하는 매입 가격 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
+      <p class="desc">눈여겨본 종목의 목표 매입가를 등록해 두면, 뉴욕 종가가 그 가격 이하로 내려온 날 아침에 알려 드립니다.</p>
+      <p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-price-upsell">구독 안내 →</button></p></div>`;
+  }
+  const favChips = ctx === "my" ? favStocks().filter((sym) => !list.some((a) => a.sym === sym)).slice(0, 12) : [];
   const head = cloud ? "뉴욕 장 마감 15분 뒤 · 한국시간 06:15 (서머타임 05:15)" : "로그인하면 알림 발송";
   const desc = cloud
-    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하인 날마다</strong> 장 마감 15분 뒤에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 그만 받으려면 목록에서 삭제하세요.`
+    ? `눈여겨본 종목의 목표 매입가를 등록해 두세요. 뉴욕 종가가 목표가 <strong>이하인 날마다</strong> 장 마감 15분 뒤에, 위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기로 알림을 보냅니다. 목표가는 <strong>수정</strong>으로 바꾸고, 그만 받으려면 <strong>삭제</strong>하세요.`
     : priceAlertsErr
       ? `알림 목록을 계정에서 불러오지 못해 지금은 이 브라우저에만 저장됩니다. (${escHtml(priceAlertsErr)})`
       : `눈여겨본 종목의 목표 매입가를 등록해 두세요. <strong>로그인</strong>하면 계정에 저장되고, 뉴욕 종가가 목표가 이하로 내려온 날 아침에 알림을 보내 드립니다. 로그인 전에는 이 브라우저에만 저장됩니다.`;
-  return `<div class="card" id="max-alerts-card"><div class="card-head"><h3>원하는 매입 가격 알림</h3><span class="small faint">${head}</span></div>
-      <p class="desc">${desc}</p>
+  return `<div class="card" id="${id}"><div class="card-head"><h3>원하는 매입 가격 알림${ctx === "my" ? ' <span class="tag plan-pro">Pro</span>' : ""}</h3><span class="small faint">${head}</span></div>
+      <p class="desc">${ctx === "my" ? desc.replace("위 <strong>이 기기에서 알림 켜기</strong>를 누른 기기", "<strong>관심 레전드 · 매매 알림</strong> 카드에서 알림을 켠 기기") : desc}</p>
+      ${favChips.length ? `<p class="small faint" style="margin:8px 0 0">관심 종목에서 고르기: ${favChips.map((sym) => `<button class="chip" type="button" data-al-pick="${escHtml(sym)}">${escHtml(sym)}</button>`).join(" ")}</p>` : ""}
       <div class="cmp-row" style="margin-top:10px">
-        <div class="field"><label for="max-al-sym">티커</label><input id="max-al-sym" list="sym-list" placeholder="예: AAPL" style="font-family:var(--mono);text-transform:uppercase"></div>
-        <div class="field"><label for="max-al-price">목표 매입가 ($)</label><input id="max-al-price" type="number" min="0" step="0.01"></div>
-        <button class="btn primary" type="button" id="max-al-add">등록</button>
+        <div class="field"><label for="${ctx}-al-sym">티커</label><input id="${ctx}-al-sym" list="sym-list" placeholder="예: AAPL" style="font-family:var(--mono);text-transform:uppercase"></div>
+        <div class="field"><label for="${ctx}-al-price">목표 매입가 ($)</label><input id="${ctx}-al-price" type="number" min="0" step="0.01"></div>
+        <button class="btn primary" type="button" id="${ctx}-al-add">등록</button>
       </div>
       ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>종목</th><th>목표가</th><th>현재가</th><th>상태</th><th></th></tr></thead><tbody>${list.map((a, i) => {
         const cur = state.stockIndex?.items.find((x) => x.symbol === a.sym)?.price ?? null;
         const hit = cur != null && cur <= a.price;
-        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>$${fmt.n(a.price)}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td><button class="chip" type="button" data-al-del="${i}">삭제</button></td></tr>`;
+        const editing = i === alEditIdx;
+        const target = editing ? `<input data-al-edit-input type="number" min="0" step="0.01" value="${a.price}" aria-label="${escHtml(a.sym)} 새 목표 매입가" style="width:7em;text-align:right">` : `$${fmt.n(a.price)}`;
+        const acts = editing
+          ? `<button class="chip" type="button" data-al-save="${i}">저장</button> <button class="chip" type="button" data-al-cancel>취소</button>`
+          : `<button class="chip" type="button" data-al-edit="${i}">수정</button> <button class="chip" type="button" data-al-del="${i}">삭제</button>`;
+        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>${target}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td style="white-space:nowrap">${acts}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<div class="empty">등록된 알림이 없습니다</div>`}
     </div>`;
 }
-function refreshAlertsCard() { const c = $("#max-alerts-card"); if (c) c.outerHTML = alertsCardHtml(); }
+function refreshAlertsCard() {
+  const c = $("#max-alerts-card"); if (c) c.outerHTML = alertsCardHtml();
+  const m = $("#my-price-card"); if (m) m.outerHTML = alertsCardHtml("my");
+  const t = $("#my-tile-price"); if (t && (adminOn || planRank() >= PLAN_RANK.pro)) t.textContent = maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기";
+}
+// 등록 버튼 (라운지·My Page 공용): 종가를 확인할 수 있는 종목(S&P 500 · 주요 ETF)만 알림을 보낼 수 있다
+function addPriceAlertFrom(ctx) {
+  const sym = normSym($(`#${ctx}-al-sym`).value), p = Number($(`#${ctx}-al-price`).value);
+  if (!sym || !(p > 0)) return alert("티커와 목표 매입가를 입력하세요.");
+  if (state.stockIndex && !state.stockIndex.items.some((x) => x.symbol === sym)) return alert(`${sym}: 모픽이 매일 종가를 받는 종목(S&P 500 · 주요 ETF) 목록에 없어 알림을 보낼 수 없습니다.`);
+  return addPriceAlert(sym, p);
+}
 $("#max-close").addEventListener("click", exitMaxPage);
 // 배당 대시보드: 검색창 입력 → 결과 목록, 보유 수량·매입단가 입력 → 즉시 저장·재계산
 $("#max-page").addEventListener("input", (e) => {
@@ -4056,6 +4423,7 @@ $("#max-page").addEventListener("click", (e) => {
     if (planRank() < PLAN_RANK[featPlan(k)] && !(k === "movers" && adminOn)) return openGuruModal(lockedFocus(feat));
     return maxShow(k);
   }
+  if (e.target.closest("[data-mv-login]")) return askLogin();
   if (e.target.closest("#jk-run")) return runJokerCalc();
   const jv = e.target.closest("[data-jkv]");
   if (jv) return toggleJkvDetail(+jv.dataset.jkv);
@@ -4080,13 +4448,8 @@ $("#max-page").addEventListener("click", (e) => {
   }
   if (e.target.closest("#push-on")) return pushSubscribe();
   if (e.target.closest("#push-off")) return pushUnsubscribe();
-  if (e.target.closest("#max-al-add")) {
-    const sym = normSym($("#max-al-sym").value), p = Number($("#max-al-price").value);
-    if (!sym || !(p > 0)) return alert("티커와 목표 매입가를 입력하세요.");
-    // 종가를 확인할 수 있는 종목(S&P 500 · 주요 ETF)만 알림을 보낼 수 있다
-    if (state.stockIndex && !state.stockIndex.items.some((x) => x.symbol === sym)) return alert(`${sym}: 모픽이 매일 종가를 받는 종목(S&P 500 · 주요 ETF) 목록에 없어 알림을 보낼 수 없습니다.`);
-    return addPriceAlert(sym, p);
-  }
+  if (e.target.closest("#max-al-add")) return addPriceAlertFrom("max");
+  if (onAlertEditClick(e)) return;
   const del = e.target.closest("[data-al-del]");
   if (del) return delPriceAlert(+del.dataset.alDel);
   const cm = e.target.closest("[data-cm-i]");
@@ -4184,7 +4547,8 @@ function selectTab(name, fromPop) {
   try { localStorage.setItem("md:tab", name); } catch {}
   if (name === "backtest" && !state.history) { /* 일봉이 오면 initBacktestForm 이 채움 */ }
   if (name === "backtest" && state.lastBacktest) renderBacktest();
-  if (name === "stocks") ensureStockIndex().catch(() => {}).then(() => { if (state.cmpLast) renderCompare(); else if (state.history) runCompare(true); });
+  if (name === "backtest") ensureStockIndex().catch(() => {}).then(() => { if (state.cmpLast) renderCompare(); else if (state.history) runCompare(true); });
+  if (name === "stocks") ensureStockIndex().catch(() => {});
   // 브라우저 히스토리에 탭 전환을 기록해 뒤로가기(모바일 제스처·Backspace)가 이전 화면으로 돌아가게 한다.
   // 로그인 메일 링크의 토큰 해시(#access_token=...)는 건드리지 않는다.
   if (!fromPop && state.curTab !== name) {
@@ -4445,7 +4809,9 @@ let stockIndexPromise = null;
 function ensureStockIndex() {
   if (!stockIndexPromise) stockIndexPromise = getStocksJson("index.json").then((idx) => {
     state.stockIndex = idx;
-    $("#stocks-status").textContent = `${idx.count}종목 · ${fmt.time(idx.updated)} 기준${idx.failed?.length ? ` · ${idx.failed.length}개 갱신 실패` : ""}`;
+    // 갱신 실패·거래 종료 개수는 화면에 쓰지 않는다 (2026-12-15 운영자 요청). 관리자 기기 푸시(check-stocks.mjs)와
+    // My Page '데이터 업데이트 시각' 카드(관리자 전용)에서만 본다.
+    $("#stocks-status").textContent = `${idx.count}종목 · ${fmt.time(idx.updated)} 기준`;
     buildSymList();
     renderStockList();
     const pick = idx.items.find((x) => x.symbol === state.stockSel) || idx.items.find((x) => x.symbol === "AAPL") || idx.items[0];
@@ -4486,7 +4852,7 @@ function renderStockList() {
   const items = q ? searchStocks(q, Infinity) : idx.items.filter((x) => x.kind !== "coin");
   const shown = items.slice(0, 200);
   const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
-  $("#stock-table tbody").innerHTML = shown.length ? shown.map((x) => `<tr data-sym="${x.symbol}" aria-selected="${x.symbol === state.stockSel}"><td class="sym">${x.symbol}</td><td class="name">${KO_NAME[x.symbol] ? `${escHtml(KO_NAME[x.symbol])} <span class="faint">${x.name}</span>` : x.name}</td><td class="txt small faint">${x.sector}</td><td>${fmt.n(x.price)}</td><td class="${cls(x.changePercent)}">${x.changePercent == null ? "–" : fmt.signed(x.changePercent) + "%"}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="5">검색 결과가 없습니다</td></tr>`;
+  $("#stock-table tbody").innerHTML = shown.length ? shown.map((x) => `<tr data-sym="${x.symbol}" aria-selected="${x.symbol === state.stockSel}"><td class="sym">${x.symbol}</td><td class="name">${KO_NAME[x.symbol] ? `${escHtml(KO_NAME[x.symbol])} <span class="faint">${x.name}</span>` : x.name}</td><td class="txt small faint">${x.sector}</td><td>${fmt.n(x.price)}</td><td class="${x.ended ? "small faint" : cls(x.changePercent)}">${x.ended ? "거래 종료" : x.changePercent == null ? "–" : fmt.signed(x.changePercent) + "%"}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="5">검색 결과가 없습니다</td></tr>`;
   $("#stock-count").textContent = items.length > shown.length ? `${items.length}개 중 ${shown.length}개 표시. 검색어로 좁혀 보세요.` : `${items.length}개`;
 }
 async function selectStock(sym) {
@@ -4562,6 +4928,8 @@ function renderStockDetail() {
   const d = state.stocks[state.stockSel]; if (!d) return;
   const range = RANGES.includes(state.stockRange) ? state.stockRange : "1Y";
   const sl = sliceRange(d, range), q = d.quote;
+  // 거래가 끝난 종목 (2026-12-15): 스냅샷이 마지막 거래일이 열흘 넘게 지난 종목에 ended 를 붙인다
+  const ended = !!state.stockIndex?.items?.find((x) => x.symbol === d.symbol)?.ended;
   const first = sl.values[0], last = sl.values.at(-1);
   const base = range === "1D" ? (sl.prev ?? first) : first;
   const chg = last - base, chgPct = base ? chg / base : null;
@@ -4571,14 +4939,15 @@ function renderStockDetail() {
   $("#stock-detail").innerHTML = `
     <div class="stock-head">
       <div class="ttl"><h3>${d.name}</h3><div class="sub"><span class="num">${d.symbol}</span> · ${d.sector}${d.kind === "etf" ? " · ETF" : ""}</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${favStarHtml("stock", d.symbol, isFavStock(d.symbol))}<button class="btn" type="button" data-compare="${d.symbol}">비교에 추가</button><span id="sd-legends"></span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${favStarHtml("stock", d.symbol, isFavStock(d.symbol))}<button class="btn" type="button" data-compare="${d.symbol}">다른 종목과 비교 →</button><span id="sd-legends"></span></div>
     </div>
     <div id="sd-legends-panel" hidden></div>
     <div class="stock-price">
       <span class="big">${fmt.n(q.price)}<span class="cur" style="font-family:var(--font);font-size:13px;color:var(--ink-3);margin-left:4px">${d.currency}</span></span>
       <span class="chg ${dir}">${arrow} ${fmt.n(Math.abs(chg))} (${fmt.signed(chgPct * 100)}%) <span style="font-weight:400;font-family:var(--font)">${rangeLabel}</span></span>
-      <span class="when">${q.marketTime ? `마감 ${fmt.time(q.marketTime)} 기준 · 스냅샷 ${fmt.ago(d.updated)}` : ""}</span>
+      <span class="when">${ended ? `마지막 거래일 ${d.daily.to} 종가` : q.marketTime ? `마감 ${fmt.time(q.marketTime)} 기준 · 스냅샷 ${fmt.ago(d.updated)}` : ""}</span>
     </div>
+    ${ended ? `<p class="small faint" style="margin:4px 0 0">${d.daily.to} 이후 거래가 없는 종목입니다 (인수합병·상장폐지 등). 가격과 차트는 마지막 거래일까지의 기록입니다.</p>` : ""}
     <div class="ranges" role="group">${RANGES.map((r) => `<button type="button" data-range="${r}" aria-pressed="${r === range}">${r}</button>`).join("")}</div>
     <div class="chart tall"><canvas id="chart-stock"></canvas></div>
     <div class="stats">
@@ -4703,11 +5072,12 @@ function renderCompare() {
   makeChart("chart-cmp-dd", { type: "line", data: { datasets: rows.map(({ l, m }) => ({ label: l.symbol, data: m.dd.map((v, i) => ({ x: i, y: v })), borderColor: l.color, borderWidth: 1.5, fill: false })) }, options: ddOpts });
   $("#cmp-results").hidden = false;
 }
+// 종목 상세의 '다른 종목과 비교' (2026-12-16): 백테스트 탭 종목 비교에 그 종목과 S&P 500(SPY)을 넣고 바로 비교한다.
+// 기준 종목은 비교 칸에서 바꾸거나 더 넣으면 된다.
 function addToCompare(sym) {
   const ids = ["cmp-s1", "cmp-s2", "cmp-s3", "cmp-s4"];
-  const vals = ids.map((id) => normSym($(`#${id}`).value));
-  if (!vals.includes(sym)) { const slot = ids[vals.findIndex((v) => !v)] || ids[3]; $(`#${slot}`).value = sym; }
-  selectTab("stocks"); runCompare(false);
+  [sym, sym === "SPY" ? "QQQ" : "SPY", "", ""].forEach((v, i) => { $(`#${ids[i]}`).value = v; });
+  selectTab("backtest"); runCompare(false);
 }
 
 // ───────────────────────── 버핏 (버크셔 13F) ─────────────────────────
@@ -4740,11 +5110,27 @@ function analyzeFilings(f) {
       if (!prev) { h.change = "first"; h.pct = null; continue; }
       if (!p) { h.change = "new"; h.pct = null; continue; }
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
-      if ((r >= 1.9 || r <= 0.55) && vr != null && Math.abs(vr / r - 1) > 0.35) { h.change = "split"; h.pct = null; h.splitRatio = r; continue; }
+      // 분할 판정: 주식수가 크게 바뀌었는데 1주당 평가액도 그만큼 반대로 움직였으면 액면분할·병합으로 본다.
+      // 주식수가 줄어든 경우(병합)는 평가액이 거의 그대로일 때만 병합으로 본다. 대형주 병합은 드물고, 절반을 판 뒤
+      // 주가가 오른 경우가 훨씬 흔하다 (퍼스트 이글 WDAY 1,765만→882만 주 매도가 병합으로 읽혀
+      // '판 적 없이 꾸준히 모으는 종목'에 오르던 문제 · 2026-12-14)
+      const splitLike = vr != null && Math.abs(vr / r - 1) > 0.35 && (r >= 1.9 || (r <= 0.55 && Math.abs(vr - 1) < 0.15));
+      if (splitLike) { h.change = "split"; h.pct = null; h.splitRatio = r; continue; }
       h.pct = r - 1;
       h.change = h.pct > 0.005 ? "inc" : h.pct < -0.005 ? "dec" : "same";
     }
     if (prev) for (const p of prev.holdings) if (!q.map.has(p.cusip)) q.exits.push(p);
+    // 합병·CUSIP 변경 추정 (2026-12-15): 새로 편입한 종목이 같은 분기에 사라진 종목과 발행사 코드(CUSIP 앞 6자리)나
+    // 회사 이름 앞 두 단어가 같으면 새로 산 게 아니라 바뀐 주식을 받은 것으로 본다 (하워드 휴즈 HHC→HHH, 시리우스XM 합병 등).
+    // 이런 주식은 13F 로 매입 단가를 알 수 없어 평균단가를 계산하지 않는다 (guruBuys 의 inherited)
+    // ETF 는 운용사가 같으면 이름·발행사 코드가 겹치므로 (ISHARES TR 등) 비교하지 않는다. OF·THE 같은 말은 빼고 본다 (BANK OF AMER ≠ BANK OF NY)
+    const nameKey = (n) => String(n || "").toUpperCase().replace(/&AMP;/g, "&").replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !/^(OF|THE|AND|A)$/.test(w)).slice(0, 2).join(" ");
+    const isFund = (n) => /\b(ISHARES|SPDR|VANGUARD|INVESCO|PROSHARES|DIREXION|SELECT SECTOR|SCHWAB|ETF|TRUST|TR)\b/i.test(String(n || ""));
+    for (const h of q.holdings) {
+      if (h.change !== "new" || isFund(h.name)) continue;
+      const from = q.exits.find((e) => !isFund(e.name) && (e.cusip.slice(0, 6) === h.cusip.slice(0, 6) || (nameKey(e.name).includes(" ") && nameKey(e.name) === nameKey(h.name))));
+      if (from) h.corpFrom = from.cusip;
+    }
   });
   const latest = qs.at(-1);
   const isBuy = (c) => c === "inc" || c === "new";
@@ -4802,7 +5188,7 @@ function openGuruPortfolio(id) {
 // 제목·설명·레전드 선택 칩 등 데이터와 무관한 틀
 function renderPortFrame() {
   const g = portGuru();
-  $("#bf-title").innerHTML = `${g.org} 포트폴리오 · 13F <button class="fav-btn sm" type="button" data-fav-guru="${g.id}" aria-pressed="false" title="관심 레전드로 등록">☆</button>`;
+  $("#bf-title").innerHTML = `${g.org} 포트폴리오 · 13F ${favGuruStarHtml(g.id)}`;
   $("#bf-desc").textContent = `${g.name}의 ${g.org}가 분기마다 SEC 에 제출하는 13F 보고서 기준입니다. 분기 말 보유분이 45일 뒤에 공개되므로 가장 최근 매매는 다음 보고서에 나옵니다.`;
   $("#bf-gurus").innerHTML = GURUS.filter((x) => x.ready).map((x) => `<button class="chip" type="button" data-port-guru="${x.id}" aria-pressed="${x.id === g.id}">${GURU_SHORT[x.id] || x.name}</button>`).join("");
   updateFavButtons();
@@ -4869,11 +5255,14 @@ const isFavStock = (s) => favStocks().includes(s);
 const isFavGuru = (id) => favGurus().includes(id);
 function toggleFav(key, v) { const l = cacheGet(key) || []; const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); cacheSet(key, l); }
 const favStarHtml = (kind, key, on, sm) => `<button class="fav-btn${sm ? " sm" : ""}${on ? " on" : ""}" type="button" data-fav-${kind}="${key}" aria-pressed="${on}" title="${on ? "관심 목록에서 제거" : "관심 목록에 추가"}">${on ? "★" : "☆"}</button>`;
+// 레전드 관심 등록용 큰 별표 (2026-12-15): 별 + '관심 등록'/'관심 레전드' 글자
+const favStarInner = (on) => `${on ? "★" : "☆"}<span class="fl">${on ? "관심 레전드" : "관심 등록"}</span>`;
+const favGuruStarHtml = (id) => { const on = isFavGuru(id); return `<button class="fav-btn lg${on ? " on" : ""}" type="button" data-fav-guru="${id}" data-fav-lg aria-pressed="${on}" title="${on ? "관심 목록에서 제거" : "관심 레전드로 등록"}">${favStarInner(on)}</button>`; };
 // 화면 어디에 있든 별표 버튼의 켜짐/꺼짐을 저장된 상태에 맞춘다
 function updateFavButtons() {
   $$("[data-fav-stock],[data-fav-guru]").forEach((b) => {
     const on = b.dataset.favStock ? isFavStock(b.dataset.favStock) : isFavGuru(b.dataset.favGuru);
-    b.classList.toggle("on", on); b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("on", on); if (b.hasAttribute("data-fav-lg")) b.innerHTML = favStarInner(on); else b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", String(on));
     b.title = on ? "관심 목록에서 제거" : "관심 목록에 추가";
   });
 }
@@ -4958,7 +5347,7 @@ async function myStockRows(stocks, cmpGurus) {
         } catch {}
       }
       // 추정 평균단가: Max 라운지 "매수 가격 따라가기"와 같은 공용 로직 (avgBuyCost)
-      avg = avgBuyCost(stock, buys, f4, f.latest.period);
+      avg = avgBuyCost(stock, buys, f4, f.latest.period, g.id, h?.ticker);
       // 2) 실단가 공시·뉴스 우선 — Max 라운지와 동일한 공용 로직 (applyPricedEvents)
       rec = applyPricedEvents(rec, f4);
       if (rec) {
@@ -5005,7 +5394,7 @@ function myStockTableHtml(rows) {
       const proCells = proOk
         ? `<td class="txt">${m.grade >= 0 ? followTagHtml(m.grade) : m.rec ? '<span class="faint">현재가 없음</span>' : '<span class="faint">최근 매수 이력 없음</span>'}</td>
         <td>${m.rec ? "$" + fmt.n(m.rec.mid) + (m.rec.form4 && m.rec.shares ? ` <span class="faint small">${fmtSh(m.rec.shares)}주</span>` : "") : "–"}</td>
-        <td>${m.avg != null ? "$" + fmt.n(m.avg) : "–"}</td>
+        <td>${m.avg != null ? "$" + fmt.n(m.avg) : '<span class="faint" title="2021년 이전 보유분이나 합병·분할로 받은 주식이 섞여 13F 로 계산할 수 없음">–</span>'}</td>
         <td class="${m.rel == null ? "" : m.rel <= 0 ? "pos" : "neg"}">${m.rel == null ? "–" : fmt.pct(m.rel)}</td>`
         : `<td class="txt faint" colspan="4">Pro 구독부터 🔒</td>`;
       return `<tr><td class="txt">${stockCell(r)}</td>${proCells}
@@ -5044,7 +5433,7 @@ async function myNewsHtml(stocks, guruObjs) {
     const groups = stocks.map((sym) => {
       const items = (sn?.items?.[sym] || sn?.items?.[myAlias(sym)] || []).slice(0, 2);
       return `<div class="my-news-group"><div class="hd"><span class="tk" data-stock="${sym}">${sym}</span><span class="nm">${state.stockIndex?.items.find((x) => x.symbol === sym)?.name || ""}</span></div>
-        ${items.length ? items.map(newsItem).join("") : `<div class="my-news-item"><div class="src">${sn ? "이 종목의 수집된 기사가 아직 없습니다" : "종목 뉴스 스냅샷이 아직 없습니다. 다음 뉴스 갱신(하루 4회, 0시·6시·12시·18시)부터 표시됩니다"}</div></div>`}
+        ${items.length ? items.map(newsItem).join("") : `<div class="my-news-item"><div class="src">${sn ? "이 종목의 수집된 기사가 아직 없습니다" : "종목 뉴스가 아직 수집되지 않았습니다. 다음 뉴스 갱신부터 표시됩니다"}</div></div>`}
       </div>`;
     });
     parts.push(`<div class="eyebrow">관심 종목 뉴스 ${sn?.updated ? `· ${fmt.time(sn.updated)} 수집` : ""}</div>${groups.join("")}`);
@@ -5056,19 +5445,16 @@ async function myNewsHtml(stocks, guruObjs) {
       const rows = [
         ...evs.auto.filter((e) => e.guru === file).map((e) => ({
           date: e.to || e.from || e.filed, url: e.url,
-          html: `${e.ticker ? `<strong>${escHtml(e.ticker)}</strong> ` : ""}${e.side === "stake"
-            ? `지분 ${e.percent != null ? fmt.n(e.percent, 1) + "% " : ""}공시 <span class="faint">(${escHtml(e.form)})</span>`
-            : `<strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""} <span class="faint">(${escHtml(e.form)})</span>`}`,
+          html: guruEventDescHtml(e),
         })),
         ...evs.manual.filter((e) => String(e.guru || "").includes(short) || String(e.guru || "").includes(g.name)).map((e) => ({ date: e.date, url: e.url, html: `${e.ticker ? `<strong>${escHtml(String(e.ticker))}</strong> ` : ""}${escHtml(e.title || "")}` })),
       ].filter((r) => r.date).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
       return `<div class="my-news-group"><div class="hd"><span class="nm" style="font-weight:700;color:var(--ink);font-size:14px">${g.name}</span><span class="nm">${g.org} · 포트폴리오 매수·매도 소식</span></div>
-        ${rows.length ? rows.map((r) => `<div class="my-news-item"><div class="t">${r.html}</div><div class="src">${String(r.date).slice(0, 10)}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</div></div>`).join("") : `<div class="my-news-item"><div class="src">최근 수집된 공시가 없습니다 (SEC Form 4 · 13D/G · 매일 아침 갱신)</div></div>`}
+        ${rows.length ? rows.map((r) => `<div class="my-news-item"><div class="t">${r.html}</div><div class="src">${String(r.date).slice(0, 10)}${r.url ? ` · <a href="${escHtml(r.url)}" target="_blank" rel="noopener">공시 보기</a>` : ""}</div></div>`).join("") : `<div class="my-news-item"><div class="src">최근 수집된 공시가 없습니다</div></div>`}
       </div>`;
     });
     parts.push(`<div class="eyebrow" style="margin-top:${stocks.length ? "14px" : "0"}">관심 레전드 매수·매도 공시</div>${groups.join("")}`);
   }
-  parts.push(`<p class="small faint" style="margin-top:10px">종목 뉴스는 하루 4회(한국시간 0시·6시·12시·18시) 수집되고, 레전드 공시(SEC Form 4 · 13D/G)는 매일 아침 갱신됩니다.</p>`);
   return parts.join("");
 }
 // ── 관심 레전드 새 소식: 최근 7일 안의 매수·매도 이벤트(SEC 자동 수집 + 뉴스 등록)가 있으면
@@ -5076,8 +5462,6 @@ async function myNewsHtml(stocks, guruObjs) {
 // My Page 를 열어보면 '본 것'으로 기록되어 점은 사라지고, 카드는 7일 동안 유지된다.
 // 이벤트가 없는 평상시에는 아무것도 나타나지 않는다. ──
 const GURU_FRESH_DAYS = 7;
-// 공시의 발행사 법인명에서 뒤쪽 법인 접미사(INC, CORP 등)와 앞의 THE 를 떼어 짧게 보여준다
-const issuerShort = (s) => String(s || "").replace(/[,.]?\s*(INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|PLC|LTD|LIMITED|S\.?P\.?A|N\.?V|HOLDINGS?)\.?$/i, "").replace(/^THE\s+/i, "").trim();
 function freshGuruEvents(evs, gurus) {
   const cutoff = new Date(Date.now() - GURU_FRESH_DAYS * 86400000).toISOString().slice(0, 10);
   const items = [];
@@ -5092,13 +5476,9 @@ function freshGuruEvents(evs, gurus) {
       // 13G/13D 첫 공시 = 신규 지분 (실질 매수), /A 수정 공시 = 보유 지분 변동.
       // 중복 제거 키에 발행사·지분율을 넣는다: 같은 날 같은 양식의 13G/A 여러 건(티커 없음)이
       // 전에는 한 건으로 합쳐져 나머지가 화면에서 사라졌다 (11/16 버크셔 4건 중 1건만 표시된 사례).
-      const company = e.ticker || issuerShort(e.issuer);
-      const isAmend = (e.form || "").indexOf("/A") >= 0;
       items.push({
         date, url: e.url, key: `a|${file}|${e.form}|${e.ticker || ""}|${e.issuer || ""}|${e.percent != null ? e.percent : ""}|${date}|${e.side}`,
-        html: `<strong>${short}</strong> · ${company ? `<strong>${escHtml(company)}</strong> ` : ""}${e.side === "stake"
-          ? `${isAmend ? "보유 지분 변동" : '<strong class="pos">신규 지분</strong>'} 공시${e.percent != null ? ` · 지분 ${fmt.n(e.percent, 1)}%` : ""}`
-          : `<strong class="${e.side === "buy" ? "pos" : "neg"}">${e.side === "buy" ? "매수" : "매도"}</strong> ${fmtSh(e.shares)}주${e.priceLow != null ? ` · 단가 $${fmt.n(e.priceLow)}${e.priceHigh > e.priceLow ? "~$" + fmt.n(e.priceHigh) : ""}` : ""}`} <span class="faint">(${escHtml(e.form)})</span>`,
+        html: `<strong>${short}</strong> · ${guruEventDescHtml(e)}`,
       });
     }
     for (const e of evs.manual) {
@@ -5172,27 +5552,104 @@ function saveMyPf() {
 // 받은 알림: push-alerts 워크플로가 실제로 보낸 매수 추천·매입 가격 알림을 Supabase push_log 에 남긴 것 (본인 것만, 최근 30건).
 // 데이터 업데이트 시각: status-data 워크플로가 모든 데이터의 마지막 갱신 시각을 모은 status 브랜치의 status.json.
 const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/status/status.json`;
-// 관심 종목 레전드 매도 알림 (2026-12-12): 관심 종목을 보유했던 레전드가 판 사실이 공시(13F · Form 4 · 13D/G)나
-// 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
+// 관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수 추가): 관심 종목을 레전드가 사거나 판 사실이
+// 공시(13F · Form 4 · 13D/G)나 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
 // Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
-function mySellCardHtml() {
+// 관심 레전드와 합침 (2026-12-15, 운영자 요청): 한 카드에 관심 레전드 목록(누르면 그 레전드 카드로)과 매매 알림 켜기를 같이 두고,
+// 관심 레전드 카드들이 바로 아래에 이어진다. 바로가기 타일도 '관심 레전드' 하나로 합쳤다.
+function mySellCardHtml(guruObjs = []) {
   const locked = !adminOn && planRank() < PLAN_RANK.pro;
-  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 종목 레전드 매도 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
-    <p class="desc">관심 종목(☆)을 들고 있던 투자 레전드가 그 종목을 <strong>팔았거나 줄였다는 공시</strong>가 나오면 이 기기로 알려 드립니다. 분기 보고서(13F)에서 보유 주식이 5% 이상 줄었거나 전량 매도한 경우, 매도 공시(Form 4), 지분율이 낮아진 지분 공시(13D/G), 모픽이 확인해 등록한 매도 뉴스가 대상입니다. 예: "UBER · 애크먼 13F(12월 말 기준): 보유 주식 30% 줄임". 같은 소식은 한 번만 보내며, 공시 사실을 전하는 알림일 뿐 매도를 권하는 것이 아닙니다.</p>
+  const chips = guruObjs.length
+    ? guruObjs.map((g) => `<button class="chip" type="button" data-mygo="my-guru-${g.id}">${escHtml(GURU_SHORT[g.id] || g.name)}</button>`).join(" ")
+    : `<span class="faint">아직 없습니다.</span>`;
+  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 레전드 · 매매 알림</h3><button class="btn" type="button" data-mytab="buffett" style="margin-left:auto">레전드 추가 →</button></div>
+    <p class="small" style="margin:0 0 6px"><strong>관심 레전드</strong> ${chips}</p>
+    <p class="small faint" style="margin:0 0 14px">레전드 포트폴리오 탭에서 레전드 이름 옆 <strong>☆ 관심 등록</strong>을 누르면 여기에 추가되고, 아래에 그 레전드의 최근 매수·매도가 나옵니다.</p>
+    <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> <span class="tag plan-pro">Pro</span> <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다.</p>
     ${locked
       ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
       : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
 }
-function myExtraCardsHtml() {
-  return mySellCardHtml() + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
-    <div class="card" id="my-status"><div class="card-head"><h3>데이터 업데이트 시각</h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>`;
+// My Page 바로가기 타일 (2026-12-14): 카드가 많아 스크롤이 길어서, 맨 위 타일을 누르면 그 카드로 바로 내려간다.
+// 화면에 있는 카드만 타일로 만든다. 관리자 타일(연구실 · 데이터 시각)은 관리자에게만 보인다.
+function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
+  const pfN = myPf().holdings.length;
+  const sellLocked = !adminOn && planRank() < PLAN_RANK.pro;
+  const tiles = [
+    stocks ? { go: "my-stocks", i: "⭐", t: "관심 종목", n: `${stocks}종목` } : null,
+    { go: "my-sell-card", i: "👤", t: "관심 레전드", n: `${gurus.length ? `${gurus.length}명` : "등록하기"} · ${sellLocked ? "알림 Pro" : "매매 알림"}`, id: "my-tile-push" },
+    stocks || gurus.length ? { go: "my-news", i: "📰", t: "뉴스·공시", n: "최신 소식" } : null,
+    { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: pfN ? `${pfN}종목 기록` : "기록하기" },
+    { go: "my-price-card", i: "🎯", t: "매입가 알림", n: sellLocked ? "Pro" : maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기", id: "my-tile-price" },
+    { go: "my-alerts", i: "📬", t: "받은 알림", n: "확인 중", id: "my-tile-alerts" },
+    { go: "my-lab", i: "🧪", t: "모픽 연구실", n: "관리자", admin: true },
+    { go: "my-status", i: "🕒", t: "데이터 시각", n: "관리자", admin: true },
+  ].filter(Boolean);
+  return `<div class="card" id="my-tiles"><div class="my-tiles">${tiles.map((x) =>
+    `<button class="my-tile${x.admin ? " admin-only" : ""}" type="button" data-mygo="${x.go}"${x.admin && !adminOn ? " hidden" : ""}><span class="i" aria-hidden="true">${x.i}</span><span class="t">${x.t}</span><span class="n"${x.id ? ` id="${x.id}"` : ""}>${x.n}</span></button>`).join("")}</div></div>`;
 }
+function myExtraCardsHtml() {
+  return alertsCardHtml("my") + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card admin-only" id="my-lab"${adminOn ? "" : " hidden"}><div class="card-head"><h3>모픽 연구실 <span class="tag">관리자</span></h3><span class="small faint" id="my-lab-when"></span></div><div id="my-lab-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>
+    <button class="my-top" id="my-top" type="button" data-mygo="my-tiles" hidden>↑ 바로가기</button>`;
+}
+const MY_ALERTS_SHOW = 5;
 async function myAlertsHtml() {
   if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
   const { data, error } = await sb.from("push_log").select("kind,title,body,url,sent_at").order("sent_at", { ascending: false }).limit(30);
   if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
   if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
-  return data.map((a) => `<div class="my-alert"><div class="t">${a.kind === "price" ? "🎯" : a.kind === "sell" ? "📉" : "★"} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>${a.body ? `<div class="b">${escHtml(a.body)}</div>` : ""}</div>`).join("");
+  // 알림마다 제목과 시각만 보이고, 누르면 상세 내용이 펼쳐진다 (2026-12-13)
+  const icon = (k, title = "") => (k === "price" ? "🎯" : k === "sell" ? (/매수·매도/.test(title) ? "📊" : /매수/.test(title) ? "📈" : "📉") : "★");
+  const row = (a) => {
+    const t = `<div class="t">${icon(a.kind, a.title)} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>`;
+    return a.body
+      ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div></details>`
+      : `<div class="my-alert"><div style="padding:10px 0">${t}</div></div>`;
+  };
+  // 최근 MY_ALERTS_SHOW 건만 보이고 나머지는 접어 둔다 (2026-12-16). 삭제 버튼은 두지 않는다:
+  // push_log 는 같은 소식을 두 번 보내지 않게 하는 발송 기록이기도 해서, 지우면 같은 알림이 다시 갈 수 있다.
+  const rest = data.slice(MY_ALERTS_SHOW);
+  return data.slice(0, MY_ALERTS_SHOW).map(row).join("")
+    + (rest.length ? `<details class="my-alert-more"><summary>지난 알림 ${rest.length}건 더 보기</summary>${rest.map(row).join("")}</details>` : "");
+}
+// ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
+// 운영자가 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
+// 자동 수집·자동 실행은 하지 않는다 (2026-12-13 운영자 결정). 공식과 계산은 비공개 저장소 lab-mopck 에 둔다.
+// 기록 형식: { title, kind: "note", body: "문단은 빈 줄로, **굵게**" } 또는 백테스트 결과({ runs, now, ... })
+async function labHtml() {
+  if (!sb || !auth.user) return { html: `<div class="empty">로그인이 필요합니다.</div>` };
+  const { data, error } = await sb.from("lab_results").select("id,data,updated_at").order("updated_at", { ascending: false }).limit(30);
+  if (error) return { html: `<div class="empty">연구 기록을 불러오지 못했습니다.</div>` };
+  if (!data?.length) return { html: `<div class="empty">아직 연구 기록이 없습니다. 대화에서 종목 평가나 연구를 요청하면 결과를 여기에 올려 둡니다.</div>` };
+  return { when: data[0].updated_at, html: data.map((row, i) => {
+    const d = row.data || {};
+    const inner = d.runs ? labBacktestHtml(d) : labNoteHtml(d);
+    return `<details class="lab-sec"${i === 0 ? " open" : ""}><summary>${escHtml(d.title || row.id)} <span class="small faint">${fmt.time(row.updated_at)}</span></summary>${inner}</details>`;
+  }).join("") };
+}
+function labNoteHtml(d) {
+  const inline = (t) => escHtml(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  return String(d.body || "").split(/\n\s*\n/).filter((x) => x.trim()).map((para) => `<p class="desc">${inline(para.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+}
+function labBacktestHtml(d) {
+  const pc = (v, sign = true) => (v == null ? "–" : `<span class="${v > 0 ? "lab-up" : v < 0 ? "lab-dn" : ""}">${fmt.pct(v, 1, sign)}</span>`);
+  const cov = d.coverage || {};
+  const runs = (d.runs || []).filter((r) => r.summary);
+  const sumTable = runs.length ? `<div class="tablewrap"><table><thead><tr><th>유지보수 설비투자</th><th>평균 기간</th><th>검증 연수</th><th>상위 10 연평균</th><th>모집단</th><th>코스피</th><th>코스피 초과</th></tr></thead><tbody>${runs.map((r) =>
+    `<tr><td class="txt">${escHtml(r.variantName)}</td><td>${r.window}년</td><td>${r.summary.years}년</td><td><strong>${pc(r.summary.cagr)}</strong></td><td>${pc(r.summary.univCagr)}</td><td>${pc(r.summary.kospiCagr)}</td><td>${r.summary.beatKospi}/${r.summary.years}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">검증 가능한 연도가 아직 없습니다.</div>`;
+  const yearDetails = runs.map((r) => `<details class="lab-sec"><summary>${escHtml(r.variantName)} · ${r.window}년 평균 · 연도별</summary>
+    <div class="tablewrap"><table><thead><tr><th>매수(4월)</th><th>상위 10</th><th>기대수익률 15%+ 전부</th><th>모집단</th><th>코스피</th><th>코스닥</th></tr></thead><tbody>${r.periods.map((p) =>
+      `<tr><td class="txt">${p.year}${p.open ? " (진행 중)" : ""}</td><td><strong>${pc(p.port)}</strong></td><td>${pc(p.b15)} <span class="faint">${p.b15n}개</span></td><td>${pc(p.univ)} <span class="faint">${p.n}개</span></td><td>${pc(p.kospi)}</td><td>${pc(p.kosdaq)}</td></tr>`).join("")}</tbody></table></div>
+    ${r.periods.map((p) => `<p class="small" style="margin:8px 0 2px"><strong>${p.year}년 4월 상위 10</strong></p><p class="small faint" style="margin:0">${p.holdings.map((h) => `${escHtml(h.n)} ${fmt.pct(h.b, 0, false)}→${h.r == null ? "–" : fmt.pct(h.r, 0)}${h.gone ? "(거래 중단)" : ""}`).join(" · ")}</p>`).join("")}</details>`).join("");
+  const nowSec = Object.entries(d.now || {}).map(([v, list]) => `<details class="lab-sec"${v === "v2" ? " open" : ""}><summary>지금 기준 상위 · ${escHtml(d.params?.variants?.[v] || v)}</summary>
+    <div class="tablewrap"><table><thead><tr><th>종목</th><th>기대수익률</th><th>오너 어닝스 수익률</th><th>재투자 성장</th><th>ROE 평균</th><th>시총</th></tr></thead><tbody>${list.slice(0, 10).map((x) =>
+      `<tr><td class="txt"><strong>${escHtml(x.n)}</strong> <span class="tk plain">${escHtml(x.t)}</span></td><td><strong>${fmt.pct(x.b, 1, false)}</strong></td><td>${fmt.pct(x.y, 1, false)}</td><td>${fmt.pct(x.g, 1, false)}</td><td>${fmt.pct(x.roe, 1, false)}</td><td>${fmt.n(x.mcap / 1e4, 1)}조</td></tr>`).join("")}</tbody></table></div></details>`).join("");
+  return `<p class="desc"><strong>기준 B · 모픽 기대수익률</strong> = 오너 어닝스 수익률 + 재투자 성장률. 매년 4월 상위 10종목을 1년 보유한 결과입니다 (한국 · 품질 하한 ROE ${fmt.n((d.params?.minRoe ?? 0.1) * 100, 0)}% · 시총 ${fmt.n(d.params?.minMcapEok ?? 500, 0)}억원 이상).</p>
+    ${d.complete ? "" : `<p class="small" style="color:#B07F00">후보 ${cov.universe ?? 0}개 중 ${cov.financials ?? 0}개만 반영된 결과입니다.</p>`}
+    ${sumTable}${yearDetails}${nowSec}
+    <p class="small faint" style="margin-top:10px">${(d.caveats || []).map(escHtml).join(" · ")}</p>`;
 }
 async function loadDataStatus() {
   const r = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
@@ -5200,16 +5657,30 @@ async function loadDataStatus() {
   return r.json();
 }
 function dataStatusHtml(st) {
-  const rows = (st.datasets || []).map((d) => `<div class="ds-row${d.late ? " late" : ""}"><span class="nm">${escHtml(d.name)}<br><span class="sc">${escHtml(d.schedule || "")}</span></span><span class="at">${d.updated ? `${fmt.time(d.updated)}<br>${fmt.ago(d.updated)}` : "기록 없음"}${d.late ? "<br>늦어지는 중" : ""}</span></div>`);
+  // 종목 스냅샷의 갱신 실패·거래 종료 목록 (2026-12-15): 예전엔 종목 탭에 모두에게 보였던 것을 관리자 카드로 옮김
+  const issuesHtml = (iss) => {
+    if (!iss) return "";
+    const f = iss.failed || [], e = iss.ended || [];
+    return (f.length ? `<br><span class="sc" style="color:#B07F00">갱신 실패 ${f.length}개 (직전 데이터 유지): ${f.map(escHtml).join(", ")}</span>` : "")
+      + (e.length ? `<br><span class="sc">거래 종료 ${e.length}개 (인수합병·상장폐지): ${e.map(escHtml).join(", ")}</span>` : "");
+  };
+  const rows = (st.datasets || []).map((d) => `<div class="ds-row${d.late ? " late" : ""}"><span class="nm">${escHtml(d.name)}<br><span class="sc">${escHtml(d.schedule || "")}</span>${issuesHtml(d.issues)}</span><span class="at">${d.updated ? `${fmt.time(d.updated)}<br>${fmt.ago(d.updated)}` : "기록 없음"}${d.late ? "<br>늦어지는 중" : ""}</span></div>`);
   return rows.join("") || `<div class="empty">아직 기록이 없습니다.</div>`;
 }
 async function fillMyExtras(alive) {
   const [alertsHtml, st] = await Promise.all([myAlertsHtml().catch(() => `<div class="empty">알림 기록을 불러오지 못했습니다.</div>`), loadDataStatus().catch(() => null)]);
   if (!alive()) return;
   if ($("#my-alerts-body")) $("#my-alerts-body").innerHTML = alertsHtml;
+  const alN = $$("#my-alerts-body .my-alert").length, alT = $("#my-tile-alerts");
+  if (alT) alT.textContent = alN ? `${alN >= 30 ? "최근 30" : alN}건` : sb && auth.user ? "없음" : "로그인 필요";
   refreshPushCard().catch(() => {});
   if ($("#my-status-body")) $("#my-status-body").innerHTML = st ? dataStatusHtml(st) : `<div class="empty">데이터 상태 파일이 아직 없습니다. 다음 데이터 갱신부터 표시됩니다.</div>`;
   if (st && $("#my-status-when")) $("#my-status-when").textContent = `${fmt.ago(st.updated)} 확인`;
+  if (!adminOn || !$("#my-lab-body")) return;
+  const lab = await labHtml().catch(() => ({ html: `<div class="empty">연구 결과를 불러오지 못했습니다.</div>` }));
+  if (!alive()) return;
+  if ($("#my-lab-body")) $("#my-lab-body").innerHTML = lab.html;
+  if (lab.when && $("#my-lab-when")) $("#my-lab-when").textContent = `${fmt.ago(lab.when)} 갱신`;
 }
 async function renderMyPage() {
   const p = $("#panel-my");
@@ -5220,18 +5691,20 @@ async function renderMyPage() {
   const head = `<div class="card"><div class="card-head"><h3>My Page</h3><span class="small faint">관심 종목 ${stocks.length} · 관심 레전드 ${gurus.length}</span></div>
     <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆</strong>를 누르면 관심 종목으로, 레전드 포트폴리오 탭이나 레전드 화면에서 <strong>☆</strong>를 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
   if (!stocks.length && !gurus.length) {
-    p.innerHTML = head + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
-      <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + myPfCardHtml() + myExtraCardsHtml();
+    p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
+      <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + mySellCardHtml() + myPfCardHtml() + myExtraCardsHtml();
     initCommaInputs(p);
     fillMyExtras(alive);
     return;
   }
   p.innerHTML = [
     head,
+    myTilesHtml({ stocks: stocks.length, gurus: guruObjs.map((g) => g.id) }),
     `<div id="my-fresh" hidden></div>`,
-    stocks.length ? `<div class="card"><div class="card-head"><h3>관심 종목</h3><span class="small faint">레전드들의 최근 매수가와 비교</span></div><div id="my-stocks-body"><div class="empty">13F 와 주가 이력으로 추정 단가를 계산하는 중…</div></div></div>` : "",
+    stocks.length ? `<div class="card" id="my-stocks"><div class="card-head"><h3>관심 종목</h3><span class="small faint">레전드들의 최근 매수가와 비교</span></div><div id="my-stocks-body"><div class="empty">13F 와 주가 이력으로 추정 단가를 계산하는 중…</div></div></div>` : "",
+    mySellCardHtml(guruObjs),
     guruObjs.map((g) => `<div class="card" id="my-guru-${g.id}"><div class="card-head"><h3>${guruTitle(g)}</h3></div><div class="empty">13F 데이터를 불러오는 중…</div></div>`).join(""),
-    `<div class="card"><div class="card-head"><h3>뉴스 및 공시</h3><span class="small faint">하루 4회 갱신</span></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
+    `<div class="card" id="my-news"><div class="card-head"><h3>뉴스 및 공시</h3></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
     myPfCardHtml(),
     myExtraCardsHtml(),
   ].join("");
@@ -5266,11 +5739,30 @@ async function renderMyPage() {
   if (!alive()) return;
   if ($("#my-news-body")) $("#my-news-body").innerHTML = newsHtml;
 }
-// 마이 페이지 안의 바로가기: 티커 → 종목 차트, data-mytab → 해당 탭
+// 바로가기 타일이 화면 위로 지나가면 '↑ 바로가기' 버튼을 띄운다 (패널 안에 있어 다른 탭에서는 같이 숨는다)
+window.addEventListener("scroll", () => {
+  const top = $("#my-top"), tiles = $("#my-tiles");
+  if (!top || !tiles || $("#panel-my").hidden) return;
+  const show = tiles.getBoundingClientRect().bottom < 0;
+  if (top.hidden === show) top.hidden = !show;
+}, { passive: true });
+// 마이 페이지 안의 바로가기: 티커 → 종목 차트, data-mytab → 해당 탭, data-mygo → 그 카드로 스크롤
 $("#panel-my").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-mytab]"); if (mt) return selectTab(mt.dataset.mytab);
+  const go = e.target.closest("[data-mygo]");
+  if (go) { const el = document.getElementById(go.dataset.mygo); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
-  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매도 알림" });
+  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매수·매도 알림" });
+  if (e.target.closest("#my-price-upsell")) return openGuruModal({ need: "pro", feat: "원하는 매입 가격 알림" });
+  // 알림 켜기·끄기 (알림 설정 카드) — 예전에는 라운지 화면에만 연결돼 있어 My Page 버튼이 반응하지 않았다
+  if (e.target.closest("#push-on")) return pushSubscribe();
+  if (e.target.closest("#push-off")) return pushUnsubscribe();
+  // 원하는 매입 가격 알림 (2026-12-15)
+  if (e.target.closest("#my-al-add")) return addPriceAlertFrom("my");
+  if (onAlertEditClick(e)) return;
+  const alPick = e.target.closest("[data-al-pick]");
+  if (alPick) { $("#my-al-sym").value = alPick.dataset.alPick; $("#my-al-price").focus(); return; }
+  const alDel = e.target.closest("[data-al-del]"); if (alDel) return delPriceAlert(+alDel.dataset.alDel);
   if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
   const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
   if (e.target.closest("#mypf-save")) return saveMyPf();
@@ -5486,9 +5978,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
   if (e.data?.type === "mopick-go") openPushRoute(e.data.go);
 });
 // 접속 직후에는 더보기 줄을 항상 접어 간단하게 보여준다 (마지막에 보던 탭은 그대로 열린 채,
-// 더보기를 누르거나 그 줄의 탭을 고르면 다시 펼쳐진다 · 2026-10-09 David 결정)
+// 더보기를 누르거나 그 줄의 탭을 고르면 다시 펼쳐진다 · 2026-10-09 운영자 결정)
 toggleMoreTabs(false);
-loadAll().then(() => { if (!$("#panel-stocks").hidden && !state.cmpLast) runCompare(true); });
+loadAll().then(() => { if (!$("#panel-backtest").hidden && !state.cmpLast) runCompare(true); });
 ensureColumns().catch(() => {}); // 새 칼럼 붉은 점
 ensureMovers(); // 라운지 카드 노출 여부(실제 데이터가 있는지)를 미리 알아 둔다
 })();

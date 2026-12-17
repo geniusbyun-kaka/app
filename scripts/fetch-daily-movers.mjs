@@ -8,6 +8,7 @@
 //   · 레전드 13F 보유 상위 10종목(filings 브랜치) 버크셔 보유 ±2% · 다른 레전드 ±3% · 버크셔 본주 ±1% · 그 밖의 S&P 500 ±8%
 //   점수 = 변동률 ÷ 해당 기준(여러 기준이면 가장 큰 값) + 한국인 보유 가산 0.25 + 시총 상위 가산 0.15.
 //   레버리지 ETF 는 최대 2개(같은 기초자산의 레버리지·인버스는 1개, 단일 종목 레버리지는 그 종목이 실리면 제외), ETF 전체는 최대 3개.
+//   레버리지 ETF 변동률이 기초자산 × 배수와 크게 어긋나면(cfg.levRef) 시세 오류로 보고 후보에서 뺀다.
 //   지수 ETF(SPY·QQQ·DIA 등)는 시장 요약에만 쓴다. 같은 뉴스로 함께 움직인 종목은 변동폭 큰 1종목만(당사자 회사 우선), 같은 업종 묶음(clusters)은 최대 3종목.
 //   후보를 넉넉히 뽑아(POOL) 기사를 모은 뒤 Claude 가 최종 15개를 고른다.
 // 정확도 원칙: Claude 에게는 그날 기사 제목만 주고 그 안에서만 이유를 쓰게 한다. 기사로 설명이 안 되면
@@ -15,8 +16,8 @@
 //
 // 결과물 (출력 폴더 기준):
 //   daily-movers.json          앱이 읽는 최신본
-//   archive/YYYY-MM-DD.json    거래일별 보관본 (검수·회고용, 선정 점수와 기사 제목 포함)
-//   daily-movers-history.json  뉴스 탭 '지난 간밤 미국 주요 종목'용 최근 HISTORY_MAX 회 (archive 에서 매번 다시 만든다)
+//   archive/YYYY-MM-DD.json    거래일별 보관본 (검수용, 선정 점수와 기사 제목 포함 · 최근 ARCHIVE_KEEP(10) 회만)
+//   daily-movers-history.json  뉴스 탭(직전 1회)·라운지(직전 5회)용 최근 HISTORY_MAX(6) 회 (archive 에서 매번 다시 만든다)
 //
 // 사용법: ANTHROPIC_API_KEY=... node scripts/fetch-daily-movers.mjs [출력폴더]
 //    또는 CLAUDE_CODE_OAUTH_TOKEN=... (Claude 구독 토큰, claude CLI 필요) node scripts/fetch-daily-movers.mjs [출력폴더]
@@ -26,7 +27,7 @@
 //   STOCKS_INDEX     stocks 인덱스 경로·URL 오버라이드 (테스트용), YAHOO_BASE·ANTHROPIC_BASE_URL 도 마찬가지
 //   MOVERS_GNEWS=0   Google News RSS 보충을 끈다 (테스트용)
 
-import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
+import { mkdir, writeFile, readFile, readdir, unlink } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -74,14 +75,30 @@ async function loadIndex() {
   if (!idx?.items?.length) throw new Error(`stocks 인덱스를 읽지 못했습니다 (${src})`);
   const us = idx.items.filter((x) => x.currency === "USD" && x.kind !== "coin" && x.changePercent != null && x.to);
   const tradeDate = us.map((x) => x.to).sort().at(-1);
-  return { tradeDate, items: us.filter((x) => x.to === tradeDate) };
+  const items = us.filter((x) => x.to === tradeDate);
+  // 최신 거래일 종목이 절반도 안 되면 스냅샷이 덜 찬 것이다 (2026-12-16 09:30Z 스냅샷: 야후 일봉에 12-15 봉이 빠져 1,126개 중 2개만 12-15)
+  if (items.length < us.length / 2) throw new Error(`스냅샷 이상: 최신 거래일 ${tradeDate} 종목이 ${items.length}/${us.length}개뿐입니다`);
+  // 스냅샷을 받은 시각(종목별 updated 중 가장 이른 것)이 그 거래일 뉴욕 장 마감 전이면 장중 시세다
+  const firstFetch = items.map((x) => x.updated).filter(Boolean).sort()[0];
+  return { tradeDate, items, intraday: firstFetch ? fetchedBeforeClose(firstFetch, tradeDate) : false, firstFetch };
+}
+// 뉴욕 시각으로 tradeDate 당일 16:15 이전에 받은 시세인가 (정규장 마감 16:00 + 지연 시세 여유 15분)
+// 2026-12-15 실제 사례: GitHub 예약 실행이 18시간 밀려 장 시작 1시간 뒤(10:26 ET)에 스냅샷을 받았고,
+// 그 장중 시세로 12-15 회차를 7종목만 발행한 뒤 마감 후 정상 실행은 '이미 발행' 으로 건너뛰었다.
+function fetchedBeforeClose(iso, tradeDate) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  return day === tradeDate && Number(parts.hour) * 60 + Number(parts.minute) < 16 * 60 + 15;
 }
 async function quoteDirect(sym, tradeDate) {
   try {
     const { rows, meta } = await yahooChart(sym, { range: "5d", interval: "1d" });
     const last = rows.at(-1), prev = rows.at(-2);
     if (!last || !prev || nyDate(last.t) !== tradeDate) return null;
-    return { symbol: sym, name: meta?.shortName || meta?.longName || sym, kind: "stock", price: last.c, changePercent: r2((last.c / prev.c - 1) * 100) };
+    // 수정 종가(adj)가 있으면 그것으로 변동률을 낸다: 연말 분배금 배당락 날 종가만 비교하면 급락처럼 보인다
+    const ratio = last.adj && prev.adj ? last.adj / prev.adj : last.c / prev.c;
+    return { symbol: sym, name: meta?.shortName || meta?.longName || sym, kind: "stock", price: last.c, changePercent: r2((ratio - 1) * 100) };
   } catch { return null; }
 }
 async function legendTickers() {
@@ -167,6 +184,29 @@ function select(cands, cfg, legends) {
   // 단일 종목 레버리지(TSLL·NVDL·CONL)는 그 종목이 이미 실렸으면 뺀다 (같은 이야기 반복)
   const syms = new Set(picked.map((x) => x.symbol));
   return picked.filter((x) => !(isLev(x) && levBase[x.symbol] && syms.has(levBase[x.symbol]))).sort((p, q) => q.score - p.score);
+}
+
+// 레버리지 ETF 시세 검사: 기초자산(cfg.levRef: [기초 티커, 배수]) 변동률 × 배수와 크게 어긋나면 시세 오류로 보고 뺀다.
+// 2026-12-10 TECL 이 -30.06% 로 실렸는데 같은 날 XLK 는 -4.15% (3배면 -12% 안팎). 분배금·조정 전 종가 같은 데이터 오류.
+// 레버리지 ETF 는 기초자산과 같은 시각에 마감하므로 정상이면 차이가 1~2%p 안쪽이다. 기초자산 시세가 없으면 검사하지 않는다.
+const LEV_TOL_PP = 5, LEV_TOL_REL = 0.4;
+async function levDataErrors(cands, cfg, tradeDate) {
+  const bySym = new Map(cands.map((x) => [x.symbol, x]));
+  const bad = new Set();
+  for (const [sym, ref] of Object.entries(cfg.levRef || {})) {
+    if (!Array.isArray(ref)) continue; // _note
+    const [base, mult] = ref;
+    const x = bySym.get(sym);
+    if (!x) continue;
+    const b = bySym.get(base) || (await quoteDirect(base, tradeDate));
+    if (!b || b.changePercent == null) continue;
+    const exp = mult * b.changePercent, diff = Math.abs(x.changePercent - exp);
+    if (diff > Math.max(LEV_TOL_PP, LEV_TOL_REL * Math.abs(exp))) {
+      bad.add(sym);
+      console.warn(`[movers] ${sym} ${x.changePercent}% 는 ${base} ${b.changePercent}% × ${mult} = ${r2(exp)}% 와 ${r2(diff)}%p 어긋나 시세 오류로 보고 뺍니다`);
+    }
+  }
+  return bad;
 }
 
 // ── 3) 종목별 기사 제목: Yahoo Finance 검색 → 부족하면 Google News RSS ──
@@ -332,7 +372,12 @@ async function main() {
     return;
   }
   const cfg = JSON.parse(await readFile(new URL("./us-movers.json", import.meta.url), "utf8"));
-  const { tradeDate, items } = await loadIndex();
+  const { tradeDate, items, intraday, firstFetch } = await loadIndex();
+  if (intraday) {
+    // 장중 시세로 만들면 종목이 적고 등락도 틀린다. 발행하지 않고 마감 후 스냅샷 때 다시 만든다 (force 여도 마찬가지)
+    console.log(`[movers] ${tradeDate} 스냅샷이 뉴욕 장 마감 전(${firstFetch})에 받은 장중 시세라 건너뜁니다`);
+    return;
+  }
   const prev = await readJson(path.join(OUT_DIR, "daily-movers.json"), null);
   if (prev?.tradeDate === tradeDate && !prev.sample && !FORCE) {
     console.log(`[movers] ${tradeDate} 분은 이미 발행했습니다 (다시 만들려면 MOVERS_FORCE=1)`);
@@ -348,7 +393,8 @@ async function main() {
   }
   const legends = await legendTickers();
   console.log(`[movers] 테마·레버리지 추가 시세 ${extra.length}개 · 레전드 보유 ${legends.size}종목`);
-  const picked = select([...items, ...extra], cfg, legends);
+  const bad = await levDataErrors([...items, ...extra], cfg, tradeDate);
+  const picked = select([...items, ...extra].filter((x) => !bad.has(x.symbol)), cfg, legends);
   if (!picked.length) { console.log("[movers] 기준을 넘은 종목이 없습니다"); return; }
   console.log(`[movers] 후보 ${picked.length}개: ${picked.map((x) => `${x.symbol} ${x.changePercent}%${x.cluster ? `(${x.cluster})` : ""}`).join(", ")}`);
 
@@ -455,10 +501,16 @@ async function main() {
 
 // 지난 회차 목록: archive/ 의 날짜별 보관본에서 선정 근거(selection)를 빼고 최신순으로 모은다.
 // 발행을 건너뛴 날에도 다시 만들어 두므로, 이 기능 이전에 발행된 회차도 자동으로 들어간다.
-const HISTORY_MAX = 20;
+// 앱은 오늘 회차 + 지난 5회(라운지)까지만 보여 주므로 최근 6회만 모은다 (2026-12-13 데이빗 결정: 다 저장할 필요 없음).
+// 보관본(archive)도 검수 여유분을 두고 최근 ARCHIVE_KEEP 회만 남기고 지운다 (movers 브랜치는 매번 새로 올린다).
+const HISTORY_MAX = 6;
+const ARCHIVE_KEEP = 10;
 async function rebuildHistory() {
   const dir = path.join(OUT_DIR, "archive");
-  const files = (await readdir(dir).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(0, HISTORY_MAX);
+  const all = (await readdir(dir).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
+  for (const f of all.slice(ARCHIVE_KEEP)) await unlink(path.join(dir, f)).catch(() => {});
+  if (all.length > ARCHIVE_KEEP) console.log(`[movers] 오래된 보관본 ${all.length - ARCHIVE_KEEP}개 삭제 (최근 ${ARCHIVE_KEEP}회만 보관)`);
+  const files = all.slice(0, HISTORY_MAX);
   if (!files.length) return;
   const issues = [];
   for (const f of files) {
