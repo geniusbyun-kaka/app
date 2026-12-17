@@ -292,3 +292,80 @@ create policy "paid_content read by plan" on public.paid_content
 revoke all on public.paid_content from anon, authenticated;
 grant select on public.paid_content to authenticated;
 grant select, insert, update, delete on public.paid_content to service_role;
+
+-- ── 유료 화면 열람 기록 (환불 판단용, 2026-12-17) ─────────────────────
+-- 구독 회원이 라운지 기능·회원 전용 칼럼 같은 유료 화면을 언제 몇 번 열었는지 하루 단위로 한 줄씩 남깁니다.
+-- 약관 제6조의 "7일 이내 유료 기능을 이용하지 않은 경우 전액 환불" 에서 '이용했는지' 를 판단하는 근거입니다.
+-- (구독 직후 레전드 매수 단가 등을 베껴 두고 바로 환불받는 반복을 막기 위함)
+-- 앱이 화면을 열 때 log_paid_view 를 부르고(같은 화면은 30분에 한 번), 회원은 자기 기록을 읽기만 할 수 있습니다.
+-- 회원이 직접 쓰거나 지울 수 없어 기록이 바뀌지 않습니다. 관리자는 My Page 의 '유료 화면 열람 기록' 카드에서 이메일로 조회합니다.
+-- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
+create table if not exists public.paid_views (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  feature text not null check (char_length(feature) between 1 and 60),
+  plan text,
+  client_plan text,
+  views integer not null default 1,
+  first_at timestamptz not null default now(),
+  last_at timestamptz not null default now(),
+  primary key (user_id, day, feature)
+);
+alter table public.paid_views enable row level security;
+drop policy if exists "read own paid views" on public.paid_views;
+create policy "read own paid views" on public.paid_views
+  for select to authenticated using ((select auth.uid()) = user_id);
+revoke all on public.paid_views from anon, authenticated;
+grant select on public.paid_views to authenticated;
+grant select, insert, update, delete on public.paid_views to service_role;
+
+-- 지금 로그인한 회원의 열람 한 건 기록. day 는 한국 날짜. plan: 계정 등급, client_plan: 앱에서 고른 등급(출시 전 시범 운영용)
+create or replace function public.log_paid_view(p_feature text, p_client_plan text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+begin
+  if uid is null or p_feature is null or char_length(p_feature) not between 1 and 60 then
+    return;
+  end if;
+  insert into public.paid_views as v (user_id, day, feature, plan, client_plan)
+  values (uid, (now() at time zone 'Asia/Seoul')::date, p_feature,
+          (select p.plan from public.profiles p where p.id = uid), left(p_client_plan, 10))
+  on conflict (user_id, day, feature) do update
+    set views = least(v.views + 1, 100000), last_at = now(), plan = excluded.plan, client_plan = excluded.client_plan;
+end;
+$$;
+revoke all on function public.log_paid_view(text, text) from public, anon;
+grant execute on function public.log_paid_view(text, text) to authenticated;
+
+-- 관리자 전용: 이메일로 회원의 열람 기록 조회 (p_since 이후, 한국 날짜 기준). 가입하지 않은 이메일이면 'no user' 오류
+create or replace function public.admin_paid_views(p_email text, p_since date default null)
+returns table (day date, feature text, plan text, client_plan text, views integer, first_at timestamptz, last_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  target uuid;
+begin
+  if not exists (select 1 from public.profiles a where a.id = (select auth.uid()) and a.is_admin) then
+    raise exception 'not admin';
+  end if;
+  select p.id into target from public.profiles p where lower(p.email) = lower(trim(p_email)) limit 1;
+  if target is null then
+    raise exception 'no user';
+  end if;
+  return query
+    select v.day, v.feature, v.plan, v.client_plan, v.views, v.first_at, v.last_at
+    from public.paid_views v
+    where v.user_id = target and (p_since is null or v.day >= p_since)
+    order by v.first_at;
+end;
+$$;
+revoke all on function public.admin_paid_views(text, date) from public, anon;
+grant execute on function public.admin_paid_views(text, date) to authenticated;
