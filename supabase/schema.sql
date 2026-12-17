@@ -373,3 +373,105 @@ end;
 $$;
 revoke all on function public.admin_paid_views(text, date) from public, anon;
 grant execute on function public.admin_paid_views(text, date) to authenticated;
+
+-- ── 관리자 알림 보내기 (속보 알림, 2026-12-17) ─────────────────────
+-- My Page 관리자 카드 '알림 보내기' 에서 제목·내용·출처를 적어 Pro 이상 회원의 기기로 바로 보냅니다.
+-- 발송은 Supabase 서버 함수 admin-broadcast (supabase/functions/admin-broadcast) 가 하고, 관리자 계정만 부를 수 있습니다.
+-- 받는 사람: 계정 등급(profiles.plan)이 pro·max 이거나 관리자인 회원 중 알림을 켠 기기 (레전드 매도 알림과 같은 기준).
+-- 보낸 알림은 회원의 '받은 알림'(push_log, kind = 'news')에 남고, 같은 내용은 24시간 안에 다시 보내지 않습니다.
+-- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
+alter table public.push_log drop constraint if exists push_log_kind_check;
+alter table public.push_log add constraint push_log_kind_check check (kind in ('buy', 'price', 'sell', 'news'));
+
+-- 보낸 기록 (같은 내용 24시간 중복 방지와 관리자 카드의 최근 발송 목록)
+create table if not exists public.broadcasts (
+  id uuid primary key default gen_random_uuid(),
+  sent_by uuid references auth.users (id) on delete set null,
+  title text not null,
+  body text not null,
+  source text,
+  link text,
+  hash text not null,
+  test boolean not null default false,
+  devices integer not null default 0,
+  users integer not null default 0,
+  sent integer not null default 0,
+  failed integer not null default 0,
+  removed integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists broadcasts_hash_idx on public.broadcasts (hash, created_at desc);
+alter table public.broadcasts enable row level security;
+drop policy if exists "admins read broadcasts" on public.broadcasts;
+create policy "admins read broadcasts" on public.broadcasts
+  for select to authenticated using (exists (select 1 from public.profiles a where a.id = (select auth.uid()) and a.is_admin));
+revoke all on public.broadcasts from anon, authenticated;
+grant select on public.broadcasts to authenticated;
+grant select, insert, update, delete on public.broadcasts to service_role;
+
+-- 받는 기기 목록: need 등급 이상(계정 등급 기준)이거나 관리자인 회원의 알림 구독. 서버 함수만 부릅니다.
+create or replace function public.broadcast_targets(need text default 'pro')
+returns table (id uuid, user_id uuid, endpoint text, p256dh text, auth text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.id, s.user_id, s.endpoint, s.p256dh, s.auth
+  from public.push_subscriptions s
+  join public.profiles p on p.id = s.user_id
+  where p.is_admin
+     or (case p.plan when 'plus' then 1 when 'pro' then 2 when 'max' then 3 else 0 end)
+        >= (case need when 'plus' then 1 when 'pro' then 2 when 'max' then 3 else 99 end);
+$$;
+revoke all on function public.broadcast_targets(text) from public, anon, authenticated;
+grant execute on function public.broadcast_targets(text) to service_role;
+
+-- 웹 푸시 서명 비밀키 보관 (Supabase Vault 에 암호화 저장). GitHub 의 VAPID_PRIVATE_KEY 를
+-- vapid-sync 워크플로가 service_role 키로 set_broadcast_vapid 를 불러 넣고, 서버 함수가 broadcast_vapid 로 읽습니다.
+-- 둘 다 service_role 만 부를 수 있어 회원·관리자 화면에서는 볼 수 없습니다.
+create or replace function public.set_broadcast_vapid(p_private text, p_subject text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  sid uuid;
+begin
+  if p_private is null or char_length(p_private) < 20 then
+    raise exception 'bad key';
+  end if;
+  select s.id into sid from vault.secrets s where s.name = 'mopick_vapid_private';
+  if sid is null then
+    perform vault.create_secret(p_private, 'mopick_vapid_private', '모픽 웹 푸시 서명 비밀키 (admin-broadcast)');
+  else
+    perform vault.update_secret(sid, p_private);
+  end if;
+  if p_subject is not null and char_length(p_subject) > 3 then
+    sid := null;
+    select s.id into sid from vault.secrets s where s.name = 'mopick_vapid_subject';
+    if sid is null then
+      perform vault.create_secret(p_subject, 'mopick_vapid_subject', '모픽 웹 푸시 연락처 (admin-broadcast)');
+    else
+      perform vault.update_secret(sid, p_subject);
+    end if;
+  end if;
+end;
+$$;
+revoke all on function public.set_broadcast_vapid(text, text) from public, anon, authenticated;
+grant execute on function public.set_broadcast_vapid(text, text) to service_role;
+
+create or replace function public.broadcast_vapid()
+returns table (private_key text, subject text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select d.decrypted_secret from vault.decrypted_secrets d where d.name = 'mopick_vapid_private' limit 1),
+    (select d.decrypted_secret from vault.decrypted_secrets d where d.name = 'mopick_vapid_subject' limit 1);
+$$;
+revoke all on function public.broadcast_vapid() from public, anon, authenticated;
+grant execute on function public.broadcast_vapid() to service_role;

@@ -5631,6 +5631,7 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
     { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: pfN ? `${pfN}종목 기록` : "기록하기" },
     { go: "my-price-card", i: "🎯", t: "매입가 알림", n: sellLocked ? "Pro" : maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기", id: "my-tile-price" },
     { go: "my-alerts", i: "📬", t: "받은 알림", n: "확인 중", id: "my-tile-alerts" },
+    { go: "my-bc", i: "📣", t: "알림 보내기", n: "관리자", admin: true },
     { go: "my-lab", i: "🧪", t: "모픽 연구실", n: "관리자", admin: true },
     { go: "my-status", i: "🕒", t: "데이터 시각", n: "관리자", admin: true },
   ].filter(Boolean);
@@ -5638,7 +5639,19 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
     `<button class="my-tile${x.admin ? " admin-only" : ""}" type="button" data-mygo="${x.go}"${x.admin && !adminOn ? " hidden" : ""}><span class="i" aria-hidden="true">${x.i}</span><span class="t">${x.t}</span><span class="n"${x.id ? ` id="${x.id}"` : ""}>${x.n}</span></button>`).join("")}</div></div>`;
 }
 function myExtraCardsHtml() {
-  return alertsCardHtml("my") + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+  return alertsCardHtml("my") + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매수 추천 · 매입 가격 · 레전드 매도 · 속보</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card admin-only" id="my-bc"${adminOn ? "" : " hidden"}><div class="card-head"><h3>알림 보내기 <span class="tag">관리자</span></h3><span class="small faint">Pro 이상 회원</span></div>
+      <p class="desc">레전드 발언 같은 속보를 <strong>Pro 이상 회원</strong>(계정 등급 Pro·Max, 관리자 포함) 중 알림을 켠 기기로 바로 보냅니다. 회원의 '받은 알림' 에도 남습니다. 내용 끝에 출처와 "투자 권유 아님" 이 자동으로 붙습니다. 같은 내용은 24시간 안에 다시 보낼 수 없습니다.</p>
+      <p class="small faint" style="margin:0 0 10px">특정 종목을 사라는 말로 읽히지 않게, "누가 무엇에 대해 이렇게 말했다" 는 사실 전달로 써 주세요. 예: 빌 애크먼, ○○에 "터무니없이 싸다" 발언</p>
+      <div class="field"><label for="my-bc-title">제목 (60자)</label><input id="my-bc-title" maxlength="60" autocomplete="off" placeholder='예: 빌 애크먼, ○○에 "터무니없이 싸다" 발언' value="${escHtml(bcDraft().title)}"></div>
+      <div class="field" style="margin-top:8px"><label for="my-bc-body">내용 (200자)</label><textarea id="my-bc-body" maxlength="200" rows="3" placeholder="예: 애크먼이 인터뷰에서 ○○ 주가가 회사 가치에 비해 크게 낮다고 말했습니다.">${escHtml(bcDraft().body)}</textarea></div>
+      <div class="cmp-row" style="margin-top:8px">
+        <div class="field"><label for="my-bc-source">출처 (선택)</label><input id="my-bc-source" maxlength="40" autocomplete="off" placeholder="예: CNBC" value="${escHtml(bcDraft().source)}"></div>
+        <div class="field"><label for="my-bc-link">원문 링크 (선택)</label><input id="my-bc-link" type="url" maxlength="500" autocomplete="off" placeholder="https://" value="${escHtml(bcDraft().link)}"></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="button" id="my-bc-preview">미리보기</button><button class="btn" type="button" id="my-bc-test">나에게 시험 발송</button><button class="btn primary" type="button" id="my-bc-send">보내기</button></div>
+      <div id="my-bc-out" style="margin-top:12px"></div>
+      <div id="my-bc-recent" style="margin-top:12px"></div></div>
     <div class="card admin-only" id="my-lab"${adminOn ? "" : " hidden"}><div class="card-head"><h3>모픽 연구실 <span class="tag">관리자</span></h3><span class="small faint" id="my-lab-when"></span></div><div id="my-lab-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-views"${adminOn ? "" : " hidden"}><div class="card-head"><h3>유료 화면 열람 기록 <span class="tag">관리자</span></h3><span class="small faint">환불 판단용</span></div>
       <p class="desc">환불 요청이 오면 회원 이메일과 결제일을 넣어, 결제 뒤 유료 화면을 열었는지 확인합니다. 약관 제6조: 결제일로부터 7일 이내이고 유료 기능을 이용하지 않았으면 전액 환불. 그 밖에는 월간은 환불 없이 다음 결제부터 멈추고, 연간은 이용한 달(30일 단위 올림)을 할인 전 월 요금으로 빼고 환불합니다.</p>
@@ -5664,11 +5677,13 @@ async function myAlertsHtml() {
   if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
   if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
   // 알림마다 제목과 시각만 보이고, 누르면 상세 내용이 펼쳐진다 (2026-12-13)
-  const icon = (k, title = "") => (k === "price" ? "🎯" : k === "sell" ? (/매수·매도/.test(title) ? "📊" : /매수/.test(title) ? "📈" : "📉") : "★");
+  const icon = (k, title = "") => (k === "news" ? "📰" : k === "price" ? "🎯" : k === "sell" ? (/매수·매도/.test(title) ? "📊" : /매수/.test(title) ? "📈" : "📉") : "★");
   const row = (a) => {
     const t = `<div class="t">${icon(a.kind, a.title)} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>`;
+    // 속보 알림(관리자 알림 보내기)은 원문 링크가 있으면 '원문 보기' 를 단다
+    const src = a.kind === "news" && /^https:\/\//i.test(a.url || "") ? `<div style="padding:0 0 10px"><a class="small" href="${escHtml(a.url)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a></div>` : "";
     return a.body
-      ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div></details>`
+      ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div>${src}</details>`
       : `<div class="my-alert"><div style="padding:10px 0">${t}</div></div>`;
   };
   // 최근 MY_ALERTS_SHOW 건만 보이고 나머지는 접어 둔다 (2026-12-16). 삭제 버튼은 두지 않는다:
@@ -5721,6 +5736,88 @@ async function runPaidViews() {
         `<tr><td class="txt">${escHtml(r.day)}</td><td class="txt">${escHtml(paidViewLabel(r.feature))}</td><td>${r.views}</td><td class="txt">${fmt.time(r.first_at)}</td><td class="txt">${fmt.time(r.last_at)}</td><td class="txt">${escHtml(PLAN_LABEL[r.plan] || r.plan || "–")}${r.client_plan && r.client_plan !== r.plan ? ` <span class="faint">(앱 ${escHtml(PLAN_LABEL[r.client_plan] || r.client_plan)})</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
        <p class="small faint" style="margin-top:8px">같은 화면은 30분에 한 번만 기록합니다. 날짜는 한국 날짜입니다.</p>`
     : `<div class="empty">${since ? "결제일 이후" : "지금까지"} 유료 화면 열람 기록이 없습니다.</div>`);
+}
+// ── 관리자 알림 보내기 (속보 알림, 2026-12-17) ──
+// 제목·내용·출처·링크를 적어 Supabase 서버 함수 admin-broadcast 로 Pro 이상 회원의 기기에 보낸다 (supabase/functions/admin-broadcast).
+// 서버가 관리자인지 다시 확인하고, 받는 기기를 고르고, 같은 내용 24시간 중복을 막는다. 여기서는 입력·미리보기·확인 창만 맡는다.
+const bcBody = (body, source) => `${body} (${source ? `출처: ${source} · ` : ""}투자 권유 아님)`; // 서버 finalBody 와 같은 규칙
+const bcClean = (v) => String(v || "").replace(/\s+/g, " ").trim();
+// 쓰던 내용은 My Page 가 다시 그려져도(관심 종목 변경 등) 남아 있게 따로 들고 있는다. 보내기에 성공하면 비운다.
+const bcDraft = () => (state.bcDraft ||= { title: "", body: "", source: "", link: "" });
+$("#panel-my").addEventListener("input", (e) => {
+  const m = /^my-bc-(title|body|source|link)$/.exec(e.target.id || "");
+  if (m) bcDraft()[m[1]] = e.target.value;
+});
+function bcInput() {
+  return { title: bcClean($("#my-bc-title")?.value), body: bcClean($("#my-bc-body")?.value), source: bcClean($("#my-bc-source")?.value), link: bcClean($("#my-bc-link")?.value) };
+}
+function bcCheck(x) {
+  if (!x.title || !x.body) return "제목과 내용을 적어 주세요.";
+  if (x.link && !/^https:\/\/\S+$/i.test(x.link)) return "원문 링크는 https:// 로 시작하는 주소만 넣을 수 있습니다.";
+  return "";
+}
+function bcPreview() {
+  const out = $("#my-bc-out"); if (!out) return;
+  const x = bcInput(), bad = bcCheck(x);
+  if (bad) { out.innerHTML = `<div class="empty">${bad}</div>`; return; }
+  out.innerHTML = `<div class="notice" style="margin:0"><div class="small faint" style="margin-bottom:4px">휴대폰 알림 미리보기</div><strong>${escHtml(x.title)}</strong><br>${escHtml(bcBody(x.body, x.source))}${x.link ? `<br><a class="small" href="${escHtml(x.link)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a> <span class="small faint">('받은 알림' 에 표시)</span>` : ""}<div class="small faint" style="margin-top:6px">알림을 누르면 모픽 My Page 로 들어갑니다.</div></div>`;
+}
+async function bcCall(payload) {
+  if (!sb || !auth.user) return { error: "not_logged_in" };
+  const { data, error } = await sb.functions.invoke("admin-broadcast", { body: payload });
+  if (!error) return data || {};
+  let j = null;
+  try { j = await error.context?.json?.(); } catch {}
+  if (j?.error) return j;
+  const st = error.context?.status;
+  return { error: st === 404 || /FunctionsRelayError|FunctionsFetchError/.test(error.name || "") ? "no_function" : "unknown", detail: error.message };
+}
+function bcErrText(r) {
+  const m = {
+    not_logged_in: "로그인이 필요합니다.", not_admin: "관리자 계정만 보낼 수 있습니다.", empty: "제목과 내용을 적어 주세요.",
+    too_long: "글자 수가 너무 깁니다 (제목 60자, 내용 200자, 출처 40자).", bad_link: "원문 링크는 https:// 로 시작하는 주소만 넣을 수 있습니다.",
+    duplicate: `같은 내용을 ${r.at ? fmt.time(r.at) + " 에" : "24시간 안에"} 이미 보냈습니다. 24시간 안에는 다시 보낼 수 없습니다.`,
+    no_targets: "받을 기기가 없습니다. 알림을 켠 Pro 이상 회원이 아직 없습니다.",
+    no_vapid: "알림 서명 키가 서버에 아직 없습니다. GitHub Actions 의 'Sync push key to Supabase' 작업을 한 번 실행해 주세요.",
+    targets: "받는 사람 목록을 만들지 못했습니다. supabase/schema.sql 의 '관리자 알림 보내기' 블록이 실행됐는지 확인해 주세요.",
+    no_function: "알림 서버 함수(admin-broadcast)가 아직 배포되지 않았습니다.",
+  };
+  return m[r.error] || `보내지 못했습니다. (${escHtml(r.detail || r.error || "알 수 없는 오류")})`;
+}
+let bcBusy = false;
+async function bcSend(mode) {
+  const out = $("#my-bc-out"); if (!out || bcBusy) return;
+  const x = bcInput(), bad = bcCheck(x);
+  if (bad) { out.innerHTML = `<div class="empty">${bad}</div>`; return; }
+  bcBusy = true;
+  const btns = ["#my-bc-test", "#my-bc-send"].map((s) => $(s)).filter(Boolean);
+  btns.forEach((b) => { b.disabled = true; });
+  try {
+    out.innerHTML = `<div class="empty">받을 기기를 확인하는 중…</div>`;
+    const c = await bcCall({ mode: "count" });
+    if (c.error) { out.innerHTML = `<div class="empty">${bcErrText(c)}</div>`; return; }
+    if (mode === "send") {
+      if (!c.devices) { out.innerHTML = `<div class="empty">${bcErrText({ error: "no_targets" })}</div>`; return; }
+      const ok = confirm(`Pro 이상 회원 ${c.users}명, 기기 ${c.devices}대에 이 알림을 보낼까요?\n\n${x.title}\n${bcBody(x.body, x.source)}\n\n보낸 뒤에는 취소할 수 없습니다.`);
+      if (!ok) { out.innerHTML = `<div class="empty">보내지 않았습니다.</div>`; return; }
+    }
+    out.innerHTML = `<div class="empty">${mode === "test" ? "내 기기로 시험 발송하는 중…" : "보내는 중…"}</div>`;
+    const r = await bcCall({ mode, ...x });
+    if (r.error) { out.innerHTML = `<div class="empty">${bcErrText(r)}</div>`; return; }
+    if (mode === "send") { state.bcDraft = null; ["title", "body", "source", "link"].forEach((k) => { const el = $(`#my-bc-${k}`); if (el) el.value = ""; }); }
+    out.innerHTML = `<div class="notice" style="margin:0"><strong>${mode === "test" ? "시험 발송 완료" : "발송 완료"}</strong> · 기기 ${r.devices}대 중 ${r.sent}대 도착${r.failed ? ` · 실패 ${r.failed}대` : ""}${r.removed ? ` (꺼진 기기 ${r.removed}대 정리)` : ""}${mode === "test" ? "<br><span class=\"small faint\">시험 발송은 '받은 알림' 에 남지 않고, 24시간 중복 확인에서도 빠집니다.</span>" : ""}</div>`;
+    bcRecent().catch(() => {});
+  } finally {
+    bcBusy = false;
+    btns.forEach((b) => { b.disabled = false; });
+  }
+}
+async function bcRecent() {
+  const el = $("#my-bc-recent"); if (!el || !sb || !auth.user) return;
+  const { data, error } = await sb.from("broadcasts").select("title,created_at,test,devices,sent,failed").order("created_at", { ascending: false }).limit(5);
+  if (error || !data?.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="small faint" style="margin-bottom:4px">최근 보낸 알림</div>` + data.map((b) =>
+    `<div class="small" style="padding:4px 0;border-bottom:1px dashed var(--line-2)">${fmt.time(b.created_at)} · ${b.test ? "<span class=\"faint\">[시험]</span> " : ""}${escHtml(b.title)} <span class="faint">· ${b.sent}/${b.devices}대</span></div>`).join("");
 }
 // ── 추정 단가 서버 비교 (관리자 전용, 2026-12-17 서버 이전 1단계) ──
 // 서버 계산(scripts/buy-est.mjs → paid_content 'buy-est')과 앱 계산(guruFollowRows)을 라운지에 보이는 종목마다 맞춰 본다.
@@ -5833,6 +5930,7 @@ async function fillMyExtras(alive) {
   refreshPushCard().catch(() => {});
   if ($("#my-status-body")) $("#my-status-body").innerHTML = st ? dataStatusHtml(st) : `<div class="empty">데이터 상태 파일이 아직 없습니다. 다음 데이터 갱신부터 표시됩니다.</div>`;
   if (st && $("#my-status-when")) $("#my-status-when").textContent = `${fmt.ago(st.updated)} 확인`;
+  if (adminOn && $("#my-bc-recent")) bcRecent().catch(() => {});
   if (!adminOn || !$("#my-lab-body")) return;
   const lab = await labHtml().catch(() => ({ html: `<div class="empty">연구 결과를 불러오지 못했습니다.</div>` }));
   if (!alive()) return;
@@ -5925,6 +6023,9 @@ $("#panel-my").addEventListener("click", (e) => {
   if (e.target.closest("#mypf-save")) return saveMyPf();
   if (e.target.closest("#my-views-run")) return runPaidViews();
   if (e.target.closest("#my-bec-run")) return runBuyEstCompare();
+  if (e.target.closest("#my-bc-preview")) return bcPreview();
+  if (e.target.closest("#my-bc-test")) return bcSend("test");
+  if (e.target.closest("#my-bc-send")) return bcSend("send");
   const po = e.target.closest("[data-port-open]"); if (po) return openGuruPortfolio(po.dataset.portOpen); // 관심 레전드 카드의 상세 보기
   const t = e.target.closest("[data-stock]"); if (t) { gotoStock(t.dataset.stock); }
 });

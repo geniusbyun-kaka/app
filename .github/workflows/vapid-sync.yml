@@ -1,0 +1,43 @@
+# 웹 푸시 서명 비밀키를 Supabase Vault 에 넣는다 (관리자 알림 보내기용, 2026-12-17)
+#
+# 관리자 '알림 보내기'(supabase/functions/admin-broadcast)는 Supabase 서버에서 알림을 보내므로,
+# GitHub 에만 있던 VAPID_PRIVATE_KEY 가 Supabase 쪽에도 있어야 한다. 이 작업이 GitHub 시크릿을 그대로
+# Supabase Vault(암호화 보관)에 넣는다. 사람이 키를 복사해 옮기지 않아도 되고, 키는 로그에 찍히지 않는다.
+#
+# 실행: 이 파일이 main 에 들어올 때 한 번 자동으로 돈다. 비밀키를 새로 발급해 GitHub 시크릿을 바꿨다면
+#       Actions 탭에서 이 작업을 직접 다시 돌린다 (Run workflow).
+# 필요한 것: supabase/schema.sql 의 '관리자 알림 보내기' 블록 (set_broadcast_vapid 함수)
+name: Sync push key to Supabase
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/vapid-sync.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Store VAPID key in Supabase Vault
+        env:
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+        run: |
+          node --input-type=module -e '
+            const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE: key, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subject } = process.env;
+            if (!key || !priv) { console.error("SUPABASE_SERVICE_ROLE 또는 VAPID_PRIVATE_KEY 시크릿이 없습니다"); process.exit(1); }
+            const res = await fetch(`${url}/rest/v1/rpc/set_broadcast_vapid`, {
+              method: "POST",
+              headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ p_private: priv, p_subject: subject || null }),
+            });
+            if (!res.ok) { console.error(`저장 실패 ${res.status}: ${(await res.text()).slice(0, 200)}`); process.exit(1); }
+            console.log("Supabase Vault 에 웹 푸시 서명 키를 저장했습니다");
+          '
