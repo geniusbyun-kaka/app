@@ -19,6 +19,8 @@ const OUT_DIR = process.argv[2] || "stocks-out";
 const WIKI_URL = `${process.env.WIKI_BASE || "https://en.wikipedia.org"}/wiki/List_of_S%26P_500_companies`;
 const LIMIT = Number(process.env.LIMIT || 0);
 const CONCURRENCY = Number(process.env.CONCURRENCY || 4);
+// 마지막 거래일이 이보다 오래되면 거래가 끝난 종목(인수합병·상장폐지)으로 본다. 연휴를 감안해 넉넉히 10일
+const ENDED_DAYS = 10;
 // 투자 대가 13F 스냅샷 (filings 브랜치). 대가 보유 종목도 차트·현재가를 쓸 수 있게 스냅샷에 포함시킨다.
 const FILINGS_BASE = process.env.FILINGS_BASE || `https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app"}/filings`;
 const GURU_FILES = ["berkshire.json", "pershing.json", "baupost.json", "thirdpoint.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json"];
@@ -305,7 +307,11 @@ async function main() {
 
   const prevItems = new Map((prevIndex?.items || []).map((x) => [x.symbol, x]));
   const results = [];
-  const failed = []; // 기존 데이터가 있는데 이번에 갱신하지 못한 종목 (직전 파일 유지)
+  const failed = []; // 기존 데이터가 있는데 이번에 갱신하지 못한 종목 (직전 파일 유지). 관리자에게만 알린다
+  // 거래가 끝난 종목 (2026-12-15): 마지막 거래일이 ENDED_DAYS 넘게 지난 종목. 인수합병·상장폐지로 야후가 새 시세를 안 주거나
+  // 일봉을 1줄만 돌려준다 (12/15 '15개 갱신 실패' 가 전부 이 경우). 마지막 데이터를 그대로 두고 ended 로 표시해 갱신 실패로 세지 않는다.
+  const ended = [];
+  const isEnded = (to) => to && Date.now() - new Date(to + "T00:00:00Z").getTime() > ENDED_DAYS * 86400000;
   const skipped = []; // 한 번도 시세를 받은 적 없는 티커 (상장폐지·피인수·잘못된 변환) — 갱신 실패로 세지 않는다
   let cursor = 0;
   const worker = async () => {
@@ -314,21 +320,28 @@ async function main() {
       try {
         const data = await fetchOne(item);
         await writeFile(path.join(OUT_DIR, "stocks", `${item.symbol}.json`), JSON.stringify(data));
-        results.push({ symbol: item.symbol, name: data.name, sector: item.sector, kind: item.kind, currency: data.currency, price: data.quote.price, changePercent: data.quote.changePercent, from: data.daily.from, to: data.daily.to, updated: data.updated, div: data.div });
+        const end = isEnded(data.daily.to);
+        if (end) ended.push(item.symbol);
+        results.push({ symbol: item.symbol, name: data.name, sector: item.sector, kind: item.kind, currency: data.currency, price: data.quote.price, changePercent: end ? null : data.quote.changePercent, from: data.daily.from, to: data.daily.to, updated: data.updated, div: data.div, ...(end ? { ended: true } : {}) });
       } catch (err) {
         const prev = prevItems.get(item.symbol);
-        if (prev) { failed.push(item.symbol); results.push({ ...prev, stale: true }); }
+        if (prev && isEnded(prev.to)) { ended.push(item.symbol); results.push({ ...prev, changePercent: null, stale: true, ended: true }); }
+        else if (prev) { failed.push(item.symbol); results.push({ ...prev, stale: true }); }
         else skipped.push(item.symbol);
-        console.warn(`[stocks] ${item.symbol} 실패: ${err.message}${prev ? " (직전 파일 유지)" : " (데이터 없음 — 목록에서 제외)"}`);
+        console.warn(`[stocks] ${item.symbol} 실패: ${err.message}${prev ? (isEnded(prev.to) ? ` (마지막 거래일 ${prev.to} · 거래 종료로 분류, 직전 파일 유지)` : " (직전 파일 유지)") : " (데이터 없음 — 목록에서 제외)"}`);
       }
       await new Promise((r) => setTimeout(r, 150)); // 야후에 부담 주지 않도록 간격
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   results.sort((a, b) => a.symbol.localeCompare(b.symbol));
-  const index = { updated: new Date().toISOString(), source: "Yahoo Finance (지연 시세) · 구성종목: Wikipedia", count: results.length, failed, skipped, items: results };
+  // 이번에 새로 거래 종료로 분류된 종목 (관리자 알림용. 매일 같은 목록을 다시 알리지 않도록 직전 스냅샷과 비교)
+  const prevEnded = new Set(prevIndex?.ended || []);
+  const newEnded = prevIndex ? ended.filter((s) => !prevEnded.has(s)) : [];
+  const index = { updated: new Date().toISOString(), source: "Yahoo Finance (지연 시세) · 구성종목: Wikipedia", count: results.length, failed, ended, newEnded, skipped, items: results };
   await writeFile(path.join(OUT_DIR, "index.json"), JSON.stringify(index));
-  console.log(`[stocks] 완료: ${results.length}개 저장, 갱신 실패 ${failed.length}개${failed.length ? ` (${failed.slice(0, 20).join(", ")}${failed.length > 20 ? " …" : ""})` : ""}, 제외 ${skipped.length}개${skipped.length ? ` (${skipped.slice(0, 20).join(", ")}${skipped.length > 20 ? " …" : ""})` : ""}`);
+  const list = (a) => (a.length ? ` (${a.slice(0, 20).join(", ")}${a.length > 20 ? " …" : ""})` : "");
+  console.log(`[stocks] 완료: ${results.length}개 저장, 갱신 실패 ${failed.length}개${list(failed)}, 거래 종료 ${ended.length}개${list(ended)}, 제외 ${skipped.length}개${list(skipped)}`);
   if (results.length < items.length * 0.5) throw new Error("절반 이상 실패 → 스냅샷을 올리지 않음");
 }
 

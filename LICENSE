@@ -1,0 +1,20 @@
+Copyright (c) 2026 모픽(Mopick) 운영자. All rights reserved.
+
+이 저장소의 모든 내용(소스 코드, 화면 디자인, 문서, 판정 로직, 칼럼 등 글, 데이터 가공 결과물)은
+저작권법으로 보호되는 저작물입니다. 저작권자의 서면 허락 없이 전부 또는 일부를 복제, 수정, 배포,
+공중송신하거나 다른 서비스·앱에 사용할 수 없습니다. 저장소가 공개되어 있어 열람할 수 있다는 것이
+이용 허락을 뜻하지는 않습니다.
+
+This repository and all of its contents (source code, design, documentation, logic, written content
+and processed data) are proprietary. No license is granted to copy, modify, distribute, publicly
+transmit, or use any part of it in another product or service without prior written permission
+from the copyright holder. Public visibility of this repository does not grant any license.
+
+예외 · Third-party components:
+  invest/vendor/chart.umd.js  Chart.js (MIT License, https://www.chartjs.org)
+  invest/vendor/supabase.js   supabase-js (MIT License, https://github.com/supabase/supabase-js)
+  위 파일은 각 원저작자의 라이선스를 따릅니다. These files remain under their original licenses.
+
+시세 등 원천 데이터의 권리는 각 제공처(Yahoo Finance, SEC EDGAR 등)에 있습니다.
+
+문의 · Contact: mopick.support@gmail.com

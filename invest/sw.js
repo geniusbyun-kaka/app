@@ -1,5 +1,5 @@
 // 모픽 서비스 워커: 푸시 알림 수신 전용 (오프라인 캐시는 하지 않는다 — 데이터가 늘 최신이어야 해서).
-// push-alerts 워크플로가 보낸 메시지를 받아 시스템 알림으로 띄우고, 누르면 앱을 열고, 알림에 적힌 라운지 화면(?go=prices · ?go=alerts)으로 간다.
+// push-alerts 워크플로가 보낸 메시지를 받아 시스템 알림으로 띄우고, 누르면 앱을 열고, 알림에 적힌 화면(라운지 ?go=prices · ?go=alerts, My Page ?go=my)으로 간다.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
