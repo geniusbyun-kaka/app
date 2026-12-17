@@ -2,7 +2,8 @@ name: Joker picks (Buffett-style KR screen)
 
 # 매주 토요일 오전(한국시간 7시 17분 = 금요일 22:17 UTC) DART 사업보고서 재무제표로 한국 상장사를 버핏식 기준으로
 # (정각 cron 은 GitHub 혼잡으로 5~6시간씩 밀려 토요일 오후 검토와 겹쳤다 — 2026-11-14 결정으로 비정각 시각으로 이동)
-# 스크리닝해 조커픽 후보를 `joker` 브랜치에 저장합니다 (invest/index.html 의 Max 라운지가 읽습니다).
+# 스크리닝해 조커픽 후보를 저장합니다. 픽·판정 시리즈·후보 원문은 Supabase paid_content 표에 올리고
+# (2026-12-15 서버 잠금, 앱의 Max 라운지가 로그인 회원에게 읽어 줍니다) `joker` 브랜치에는 DART 캐시와 meta.json 만 남깁니다.
 # 후보는 바로 공개되지 않고, 주말 동안 사업 지배구조·경제적 해자 검토를 거쳐
 # invest/joker-approved.json 에 등록된 픽만 월요일부터 구독자 화면에 나옵니다.
 #
@@ -33,10 +34,15 @@ jobs:
         with:
           node-version: "22"
 
+      # 조커픽·판정 시리즈·후보 원문은 joker 브랜치가 아니라 Supabase 에 있다 (scripts/paid-content.mjs)
       - name: Restore previous cache (past-year financials are reused)
+        env:
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
         run: |
           git clone -q --depth 1 --branch joker "https://github.com/${GITHUB_REPOSITORY}.git" out 2>/dev/null || mkdir -p out
           rm -rf out/.git
+          node scripts/paid-content.mjs joker-restore out
 
       # 수집 스크립트를 돌리면서 1시간마다 중간 저장(체크포인트)을 joker 브랜치에
       # 발행한다. 러너가 갑자기 죽거나 예상 못 한 오류로 실패해도 마지막 체크포인트
@@ -45,10 +51,14 @@ jobs:
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
         run: |
+          # 스냅샷의 원문(픽·판정·후보)은 Supabase 에 올리고 브랜치에서는 뺀다. 올리기에 실패하면 그 회차 발행을 건너뛴다
           publish() {
             rm -rf snap
             cp -r out snap
+            if ! node scripts/paid-content.mjs joker-publish snap; then echo "::warning::유료 원문 올리기 실패로 $1 발행을 건너뜁니다"; rm -rf snap; return; fi
             cd snap
             git init -q -b joker
             git config user.name "market-data-bot"
