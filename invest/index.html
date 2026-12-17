@@ -3999,7 +3999,7 @@ function diviList() {
   let l = cacheGet("md:diviList");
   if (Array.isArray(l)) return l;
   const idx = state.stockIndex?.items || [], qty = diviQty();
-  const hasDiv = (s) => idx.some((x) => x.symbol === s && x.div?.ttm > 0);
+  const hasDiv = (s) => idx.some((x) => x.symbol === s && divListed(x));
   l = [...new Set([...favStocks().filter(hasDiv), ...Object.keys(qty).filter((s) => Number(qty[s]?.sh) > 0)])];
   if (idx.length) cacheSet("md:diviList", l);
   return l;
@@ -4025,7 +4025,7 @@ function searchStocks(q, limit = 8) {
     const score = sym === k || base === k ? 0 : sym.startsWith(k) ? 1 : ko.startsWith(k) || nm.startsWith(k) ? 2 : ko.includes(k) ? 3 : nm.includes(k) ? 4 : sym.includes(k) ? 5 : -1;
     if (score >= 0) out.push({ x, score });
   }
-  out.sort((a, b) => a.score - b.score || (b.x.div?.ttm > 0) - (a.x.div?.ttm > 0) || a.x.symbol.length - b.x.symbol.length);
+  out.sort((a, b) => a.score - b.score || divListed(b.x) - divListed(a.x) || a.x.symbol.length - b.x.symbol.length);
   return out.slice(0, limit).map((o) => o.x);
 }
 // 정기 배당 기준 (2026-12-17 데이빗 결정): 시가배당률과 연 배당은 정기 배당(최근 3회 중앙값, regular) × 1년 지급 횟수로 본다.
@@ -4033,6 +4033,11 @@ function searchStocks(q, limit = 8) {
 // ttm 은 '최근 12개월 안에 배당이 있었는지'(배당 종목인지) 판단과, 아래 배당이 끊긴 것으로 보이는 종목에만 쓴다.
 // 배당이 끊긴 것으로 보이면(마지막 배당락이 지급 간격의 1.5배보다 오래됐거나, 최근 12개월 지급 횟수가 예상의 절반 미만)
 // 앞으로도 정기 배당을 준다고 가정하지 않고 최근 12개월 실제 지급액을 쓴다 (제이알글로벌리츠 6월 미지급, METCB 18개월 만의 재개)
+// 배당 화면에서 빼는 종목 (2026-12-17 데이빗 결정): 국내 리츠는 배당 금액이 배당락 몇 달 뒤 주총에서 확정돼
+// 야후 기록이 늘 늦고(ESR 11월분 미반영, 지급이 끊긴 것으로 잘못 보일 수 있음), 감액 계획도 공시 문장으로만 나온다.
+// 메리츠금융지주는 2025 회계연도부터 현금배당 대신 자사주 소각(결산배당 0원). 종목 탭 시세에는 그대로 남는다
+const DIV_EXCLUDE = new Set(["138040.KS"]);
+const divListed = (x) => !!(x && x.div && x.div.ttm > 0 && x.sector !== "국내 리츠" && !DIV_EXCLUDE.has(x.symbol));
 const divStale = (d) => (d.gapDays > 0 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 > d.gapDays * 1.5) || d.count12 < d.perYear / 2;
 const divAnnual = (d) => (divStale(d) ? d.ttm : d.regular * d.perYear);
 const divYield = (x) => (x.price > 0 ? divAnnual(x.div) / x.price : 0);
@@ -4040,7 +4045,7 @@ const divYield = (x) => (x.price > 0 ? divAnnual(x.div) / x.price : 0);
 function diviMyStocks() {
   const idx = state.stockIndex?.items || [], fx = dvFx(), qty = diviQty();
   return diviList().map((s) => idx.find((x) => x.symbol === s))
-    .filter((x) => x && x.div && x.div.ttm > 0 && x.price > 0 && (!isKRSym(x.symbol) || fx))
+    .filter((x) => divListed(x) && x.price > 0 && (!isKRSym(x.symbol) || fx))
     .map((x) => {
       const kr = isKRSym(x.symbol), toUsd = (v) => (kr ? v / fx : v);
       const q = qty[x.symbol] || {};
@@ -4088,7 +4093,7 @@ function diviResultsHtml(q) {
   const rs = searchStocks(q);
   if (!rs.length) return `<div class="divi-res-empty">"${escHtml(q)}" 에 맞는 종목이 없습니다. 티커(예: KO)나 다른 이름으로 찾아보세요.</div>`;
   return rs.map((x) => {
-    const has = list.includes(x.symbol), div = x.div?.ttm > 0, krNoFx = isKRSym(x.symbol) && !fx;
+    const has = list.includes(x.symbol), div = divListed(x), krNoFx = isKRSym(x.symbol) && !fx;
     const yld = div && x.price > 0 ? `배당 ${fmt.n(divYield(x) * 100, 1)}%` : "배당 없음";
     const ko = KO_NAME[x.symbol];
     return `<button class="divi-res" type="button" data-divi-add="${x.symbol}" ${has || !div || krNoFx ? "disabled" : ""}>
@@ -5983,7 +5988,7 @@ const inMarket = (x, mkt) => mkt === "kr" ? isKRSym(x.symbol) : mkt === "us" ? !
 const DV_MKT_LABEL = { kr: "· 한국장", us: "· 미국장", all: "" };
 // 시장별 카테고리 (검색창 옆 드롭다운)
 const DV_SUBS = {
-  kr: [["all", "전체 분야"], ["stock", "배당주"], ["reit", "리츠"], ["etf", "커버드콜 · ETF"], ["monthly", "월배당"]],
+  kr: [["all", "전체 분야"], ["stock", "배당주"], ["etf", "커버드콜 · ETF"], ["monthly", "월배당"]],
   us: [["all", "전체 분야"], ["etf", "배당 ETF"], ["stock", "개별주"], ["monthly", "월배당"]],
 };
 function renderDvSubChips() {
@@ -5995,7 +6000,7 @@ const itemCur = (x) => x.currency || (isKRSym(x.symbol) ? "KRW" : "USD");
 // 종목 통화 기준 금액을 표시 통화로 환산 (환율 없으면 null)
 function dvConv(a, c) { const disp = $("#dv-cur").value, fx = dvFx(); if (c === disp) return a; if (!fx) return null; return disp === "KRW" ? a * fx : a / fx; }
 function dvMoney(a, c = "USD") { const v = dvConv(a, c); const [val, vc] = v == null ? [a, c] : [v, $("#dv-cur").value]; return vc === "KRW" ? fmt.krw(val) : `$${fmt.n(val, val >= 1000 ? 0 : val >= 1 ? 2 : 4)}`; }
-function dvItems() { return (state.stockIndex?.items || []).filter((x) => x.div && x.div.ttm > 0 && x.price); }
+function dvItems() { return (state.stockIndex?.items || []).filter((x) => divListed(x) && x.price); }
 function isoLocal(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 // 이번 주(월~일)·이번 달 범위와, 그 안에 드는 배당락(지난 것은 실제, 앞의 것은 예상)
 function dvWindows() {
@@ -6040,7 +6045,7 @@ function renderDividendList() {
   let list = q
     ? items.filter((x) => x.symbol.toLowerCase().includes(q) || x.name.toLowerCase().includes(q))
     : items.filter((x) => inMarket(x, mkt)
-      && (sub === "all" || (sub === "stock" && x.kind === "stock" && x.sector !== "국내 리츠") || (sub === "reit" && x.sector === "국내 리츠") || (sub === "etf" && x.kind === "etf") || (sub === "monthly" && x.div.freq === "monthly")));
+      && (sub === "all" || (sub === "stock" && x.kind === "stock") || (sub === "etf" && x.kind === "etf") || (sub === "monthly" && x.div.freq === "monthly")));
   if (sort === "yield") list.sort((a, b) => divYield(b) - divYield(a));
   else if (sort === "next") list.sort((a, b) => (a.div.nextEx || "9999").localeCompare(b.div.nextEx || "9999"));
   else if (sort === "annual") list.sort((a, b) => divAnnual(b.div) - divAnnual(a.div));
