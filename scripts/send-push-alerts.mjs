@@ -10,6 +10,8 @@
 //   최근 매수가 = 마지막 매수 분기 종가 최저가 +5%, Form 4·수기 뉴스 실단가가 있으면 그 가중평균
 //   매수 적정 = 현재가(종가)가 최근 매수가 이하 · 매수 고려 = 최근 매수가 대비 +10% 이내
 // 로직을 앱에서 바꾸면 여기도 같이 바꿀 것 (docs/mopick-logic.md §2 참조).
+// 서버 이전(2026-12-17)이 2단계로 넘어가면 이 복사본 대신 scripts/buy-est.mjs 를 import 한다. 지금 이 복사본은 앱과 조금 다르다
+// (CUSIP_TICKER 티커 보정·합병 추정이 없음. 최근 매수가만 쓰므로 BSP 처럼 티커가 비어 오는 종목만 알림에서 빠질 수 있음).
 //
 // 필요 환경변수: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT(mailto:...),
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE (구독 목록 읽기·죽은 구독 정리용)

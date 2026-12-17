@@ -5637,6 +5637,10 @@ function myExtraCardsHtml() {
         <button class="btn primary" type="button" id="my-views-run">조회</button>
       </div>
       <div id="my-views-body" style="margin-top:12px"></div></div>
+    <div class="card admin-only" id="my-bec"${adminOn ? "" : " hidden"}><div class="card-head"><h3>추정 단가 서버 비교 <span class="tag">관리자</span></h3><span class="small faint" id="my-bec-when"></span></div>
+      <p class="desc">레전드 매수 단가 계산을 서버로 옮기는 중입니다 (1단계). 라운지 '레전드 픽 매수 가격 따라가기' 에 보이는 종목마다, 앱이 계산한 최근 매수가·추정 평균단가와 서버(scripts/buy-est.mjs)가 계산해 올린 값을 맞춰 봅니다. 1~2주 동안 차이가 없으면 앱 계산을 끄고 서버 값만 씁니다.</p>
+      <div class="form-actions"><button class="btn primary" type="button" id="my-bec-run">비교 실행</button></div>
+      <div id="my-bec-body" style="margin-top:12px"></div></div>
     <div class="card admin-only" id="my-status"${adminOn ? "" : " hidden"}><div class="card-head"><h3>데이터 업데이트 시각 <span class="tag">관리자</span></h3><span class="small faint" id="my-status-when"></span></div><div id="my-status-body"><div class="empty">불러오는 중…</div></div></div>
     <button class="my-top" id="my-top" type="button" data-mygo="my-tiles" hidden>↑ 바로가기</button>`;
 }
@@ -5704,6 +5708,55 @@ async function runPaidViews() {
         `<tr><td class="txt">${escHtml(r.day)}</td><td class="txt">${escHtml(paidViewLabel(r.feature))}</td><td>${r.views}</td><td class="txt">${fmt.time(r.first_at)}</td><td class="txt">${fmt.time(r.last_at)}</td><td class="txt">${escHtml(PLAN_LABEL[r.plan] || r.plan || "–")}${r.client_plan && r.client_plan !== r.plan ? ` <span class="faint">(앱 ${escHtml(PLAN_LABEL[r.client_plan] || r.client_plan)})</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
        <p class="small faint" style="margin-top:8px">같은 화면은 30분에 한 번만 기록합니다. 날짜는 한국 날짜입니다.</p>`
     : `<div class="empty">${since ? "결제일 이후" : "지금까지"} 유료 화면 열람 기록이 없습니다.</div>`);
+}
+// ── 추정 단가 서버 비교 (관리자 전용, 2026-12-17 서버 이전 1단계) ──
+// 서버 계산(scripts/buy-est.mjs → paid_content 'buy-est')과 앱 계산(guruFollowRows)을 라운지에 보이는 종목마다 맞춰 본다.
+// 같은 공식을 같은 데이터로 계산하므로 값이 정확히 같아야 한다. 다르면 둘 중 한쪽 계산이 바뀐 것이거나, 서버 계산 뒤 공시가 새로 들어온 것이다.
+const becSame = (a, b) => (a == null || b == null ? a == null && b == null : Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-9));
+async function runBuyEstCompare() {
+  const out = $("#my-bec-body"); if (!out) return;
+  const btn = $("#my-bec-run"); if (btn) btn.disabled = true;
+  out.innerHTML = `<div class="empty">서버 값을 받고 레전드 8명의 앱 계산을 다시 하는 중… (1분 정도 걸릴 수 있습니다)</div>`;
+  try {
+    const srv = await paidGet("buy-est", 0);
+    if (!srv?.gurus) { out.innerHTML = `<div class="empty">서버 계산 결과가 아직 없습니다. GitHub Actions 의 'Buy price estimates (server)' 작업이 한 번 돌면 생깁니다.</div>`; return; }
+    if ($("#my-bec-when")) $("#my-bec-when").textContent = `서버 계산 ${fmt.time(srv.updated)} (${fmt.ago(srv.updated)})`;
+    try { await ensureStockIndex(); } catch {}
+    const diffs = [], sum = [];
+    const usd = (v) => (v == null ? "–" : "$" + fmt.n(v, 4));
+    for (const g of GURUS.filter((x) => x.ready)) {
+      const S = srv.gurus[g.id];
+      let f; try { f = await ensureGuruFilings(g); } catch { sum.push({ g, err: "13F 를 불러오지 못함" }); continue; }
+      const { recentRows, rows } = await guruFollowRows(g, f);
+      const list = [...recentRows, ...rows];
+      let ok = 0;
+      const stale = S && S.period !== f.latest.period;
+      for (const r of list) {
+        const s = S?.rows?.[r.h.cusip];
+        const d = [];
+        if (!s) d.push(["서버에 없음", "있음", "없음"]);
+        else {
+          if (s.r.period !== r.recent.period) d.push(["최근 매수 시점", r.recent.period, s.r.period]);
+          if (!becSame(r.recent.mid, s.r.mid)) d.push(["최근 매수가", usd(r.recent.mid), usd(s.r.mid)]);
+          if ((r.recent.evLabel || "") !== (s.r.evLabel || "")) d.push(["실단가 출처", r.recent.evLabel || "13F 추정", s.r.evLabel || "13F 추정"]);
+          if (!becSame(r.avg, s.a)) d.push(["추정 평균단가", usd(r.avg), usd(s.a)]);
+          if (r.nBuys !== s.n) d.push(["매수 분기 수", r.nBuys, s.n]);
+        }
+        if (d.length) d.forEach(([what, app, server]) => diffs.push({ g, t: r.h.ticker || r.h.name, what, app, server }));
+        else ok++;
+      }
+      sum.push({ g, n: list.length, ok, stale, period: f.latest.period, sp: S?.period, total: S ? Object.keys(S.rows).length : 0, missingGuru: !S });
+    }
+    const allOk = !diffs.length && sum.every((x) => !x.err && !x.missingGuru && !x.stale);
+    out.innerHTML = `<div class="notice" style="margin:0 0 10px">${allOk ? "<strong>모두 일치</strong> · 라운지에 보이는 종목의 앱 계산과 서버 계산이 같습니다." : `<strong>차이 ${diffs.length}건</strong> · 아래 표를 확인하세요. 서버 계산 뒤 새 공시가 들어왔으면 다음 서버 계산 때 맞춰집니다.`}</div>
+      <div class="tablewrap"><table><thead><tr><th>레전드</th><th>13F 분기 (앱 / 서버)</th><th>비교 종목</th><th>일치</th><th>서버 전체 종목</th></tr></thead><tbody>${sum.map((x) => x.err
+        ? `<tr><td class="txt">${escHtml(x.g.name)}</td><td class="txt" colspan="4">${x.err}</td></tr>`
+        : `<tr><td class="txt">${escHtml(x.g.name)}</td><td class="txt">${x.period} / ${x.missingGuru ? "없음" : x.sp}${x.stale ? ' <span class="tag dec">분기 다름</span>' : ""}</td><td>${x.n}</td><td>${x.ok}</td><td>${x.total}</td></tr>`).join("")}</tbody></table></div>
+      ${diffs.length ? `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>레전드</th><th>종목</th><th>항목</th><th>앱</th><th>서버</th></tr></thead><tbody>${diffs.map((x) =>
+        `<tr><td class="txt">${escHtml(x.g.name)}</td><td class="txt">${escHtml(String(x.t))}</td><td class="txt">${x.what}</td><td class="txt">${escHtml(String(x.app))}</td><td class="txt">${escHtml(String(x.server))}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  } catch (err) {
+    out.innerHTML = `<div class="empty">비교하지 못했습니다. (${escHtml(err.message || String(err))})</div>`;
+  } finally { if (btn) btn.disabled = false; }
 }
 // ── 모픽 연구실 (관리자 전용, 2026-12-13) ──
 // 운영자가 대화에서 요청한 종목 평가·연구 결과를 Supabase lab_results(관리자만 읽기)에 올려 두고 여기서 본다.
@@ -5858,6 +5911,7 @@ $("#panel-my").addEventListener("click", (e) => {
   const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
   if (e.target.closest("#mypf-save")) return saveMyPf();
   if (e.target.closest("#my-views-run")) return runPaidViews();
+  if (e.target.closest("#my-bec-run")) return runBuyEstCompare();
   const po = e.target.closest("[data-port-open]"); if (po) return openGuruPortfolio(po.dataset.portOpen); // 관심 레전드 카드의 상세 보기
   const t = e.target.closest("[data-stock]"); if (t) { gotoStock(t.dataset.stock); }
 });

@@ -1,0 +1,48 @@
+name: Buy price estimates (server)
+
+# 레전드 매수 단가 추정(최근 매수가·추정 평균단가)을 서버에서 계산해 Supabase paid_content 'buy-est'(Pro 이상)에 올립니다.
+# 서버 이전 1단계 (2026-12-17): 앱은 아직 스스로 계산하고, 관리자 My Page '추정 단가 서버 비교' 카드가 두 값을 맞춰 봅니다.
+# 계산은 scripts/buy-est.mjs 한 곳에 있습니다.
+#
+# 언제 도는지: 13F·공시 스냅샷(filings)이나 매수 알림(공시를 먼저 새로 받음), 종목 일봉 스냅샷(stocks)이 끝난 뒤,
+# 수기 매매 뉴스(invest/guru-news.json)나 계산 스크립트가 main 에 바뀐 뒤, 그리고 수동 실행.
+# 필요한 저장소 Secret: SUPABASE_SERVICE_ROLE (없으면 계산만 하고 올리지 않습니다)
+on:
+  workflow_run:
+    workflows: ["Berkshire 13F snapshot", "Strong-buy push alerts", "Stock history snapshot"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "invest/guru-news.json"
+      - "scripts/buy-est.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buy-est
+  cancel-in-progress: true # 새 스냅샷이 연달아 오면 마지막 것만 계산하면 된다
+
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Load filings and stocks snapshots
+        run: |
+          git clone -q --depth 1 --branch filings "https://github.com/${GITHUB_REPOSITORY}.git" filings-snapshot
+          git clone -q --depth 1 --branch stocks "https://github.com/${GITHUB_REPOSITORY}.git" stocks-snapshot
+
+      - name: Compute and publish
+        env:
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+        run: node scripts/buy-est.mjs filings-snapshot stocks-snapshot invest/guru-news.json --publish
