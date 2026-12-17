@@ -75,7 +75,21 @@ async function loadIndex() {
   if (!idx?.items?.length) throw new Error(`stocks 인덱스를 읽지 못했습니다 (${src})`);
   const us = idx.items.filter((x) => x.currency === "USD" && x.kind !== "coin" && x.changePercent != null && x.to);
   const tradeDate = us.map((x) => x.to).sort().at(-1);
-  return { tradeDate, items: us.filter((x) => x.to === tradeDate) };
+  const items = us.filter((x) => x.to === tradeDate);
+  // 최신 거래일 종목이 절반도 안 되면 스냅샷이 덜 찬 것이다 (2026-12-16 09:30Z 스냅샷: 야후 일봉에 12-15 봉이 빠져 1,126개 중 2개만 12-15)
+  if (items.length < us.length / 2) throw new Error(`스냅샷 이상: 최신 거래일 ${tradeDate} 종목이 ${items.length}/${us.length}개뿐입니다`);
+  // 스냅샷을 받은 시각(종목별 updated 중 가장 이른 것)이 그 거래일 뉴욕 장 마감 전이면 장중 시세다
+  const firstFetch = items.map((x) => x.updated).filter(Boolean).sort()[0];
+  return { tradeDate, items, intraday: firstFetch ? fetchedBeforeClose(firstFetch, tradeDate) : false, firstFetch };
+}
+// 뉴욕 시각으로 tradeDate 당일 16:15 이전에 받은 시세인가 (정규장 마감 16:00 + 지연 시세 여유 15분)
+// 2026-12-15 실제 사례: GitHub 예약 실행이 18시간 밀려 장 시작 1시간 뒤(10:26 ET)에 스냅샷을 받았고,
+// 그 장중 시세로 12-15 회차를 7종목만 발행한 뒤 마감 후 정상 실행은 '이미 발행' 으로 건너뛰었다.
+function fetchedBeforeClose(iso, tradeDate) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  return day === tradeDate && Number(parts.hour) * 60 + Number(parts.minute) < 16 * 60 + 15;
 }
 async function quoteDirect(sym, tradeDate) {
   try {
@@ -358,7 +372,12 @@ async function main() {
     return;
   }
   const cfg = JSON.parse(await readFile(new URL("./us-movers.json", import.meta.url), "utf8"));
-  const { tradeDate, items } = await loadIndex();
+  const { tradeDate, items, intraday, firstFetch } = await loadIndex();
+  if (intraday) {
+    // 장중 시세로 만들면 종목이 적고 등락도 틀린다. 발행하지 않고 마감 후 스냅샷 때 다시 만든다 (force 여도 마찬가지)
+    console.log(`[movers] ${tradeDate} 스냅샷이 뉴욕 장 마감 전(${firstFetch})에 받은 장중 시세라 건너뜁니다`);
+    return;
+  }
   const prev = await readJson(path.join(OUT_DIR, "daily-movers.json"), null);
   if (prev?.tradeDate === tradeDate && !prev.sample && !FORCE) {
     console.log(`[movers] ${tradeDate} 분은 이미 발행했습니다 (다시 만들려면 MOVERS_FORCE=1)`);
