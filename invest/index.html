@@ -836,7 +836,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     </div>
     <div class="card">
       <div class="card-head"><h3>오랫동안 투자하면 정말 벌 수 있나요</h3><span class="small faint">실제 과거 가격으로 계산</span></div>
-      <p class="desc">같은 날, 같은 1,000만원을 넣고 그대로 두었다면 어떻게 되었을지 실제 과거 가격으로 계산했습니다. 실제 계좌 인증 글이 준비되는 대로 이 자리를 채워갑니다.</p>
+      <p class="desc">같은 날, 같은 1,000만원을 넣고 그대로 두었다면 어떻게 되었을지 실제 과거 가격으로 계산했습니다.</p>
       <div class="card" style="margin:12px 0 0">
         <div class="card-head"><h3>미국 S&amp;P 500, 2005년부터 보유<span class="tag">실제 가격</span></h3></div>
         <div class="kpis">
@@ -886,7 +886,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <div id="sc-results" hidden>
         <div class="kpis" id="sc-kpis" style="margin-top:12px"></div>
         <div class="chart" style="margin-top:12px"><canvas id="chart-sc"></canvas></div>
-        <p class="desc" style="margin-top:8px">매월 초 적립, 월 복리 가정. 실제 수익률은 해마다 크게 다르며 10%는 장기 평균입니다.</p>
+        <p class="notice" style="margin-top:10px"><strong>예시 계산입니다.</strong> 매월 초 적립, 연 10% 월 복리를 가정한 결과이며 실제 수익과 다릅니다. 실제 수익률은 해마다 크게 다르고 손실이 나는 해도 있으며, 과거 평균이 미래 수익을 보장하지 않습니다.</p>
       </div>
     </div>
     <div class="card">
@@ -927,8 +927,8 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     <div class="card">
       <div class="card-head"><h3>종목 비교 (사서 들고 있었다면)</h3><span class="small faint">같은 날, 같은 금액으로 사서 그대로 두었을 때</span></div>
       <div class="cmp-inputs">
-        <div class="field"><label for="cmp-s1"><span class="sw" style="--c:var(--nq)"></span>종목 1</label><input id="cmp-s1" list="sym-list" value="QQQ" placeholder="티커"></div>
-        <div class="field"><label for="cmp-s2"><span class="sw" style="--c:var(--fx)"></span>종목 2</label><input id="cmp-s2" list="sym-list" value="TQQQ" placeholder="티커"></div>
+        <div class="field"><label for="cmp-s1"><span class="sw" style="--c:var(--nq)"></span>종목 1</label><input id="cmp-s1" list="sym-list" value="SPY" placeholder="티커"></div>
+        <div class="field"><label for="cmp-s2"><span class="sw" style="--c:var(--fx)"></span>종목 2</label><input id="cmp-s2" list="sym-list" placeholder="(선택)"></div>
         <div class="field"><label for="cmp-s3"><span class="sw" style="--c:var(--strat)"></span>종목 3</label><input id="cmp-s3" list="sym-list" placeholder="(선택)"></div>
         <div class="field"><label for="cmp-s4"><span class="sw" style="--c:var(--c4)"></span>종목 4</label><input id="cmp-s4" list="sym-list" placeholder="(선택)"></div>
       </div>
@@ -1160,7 +1160,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 문의 및 건의사항 (내용은 renderSupport 가 채운다) -->
   <section class="panel" id="panel-support" role="tabpanel" hidden></section>
 
-  <footer>데이터: Yahoo Finance (지연 시세). NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 불특정 다수에게 같은 정보를 제공하는 서비스로, 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
+  <footer>데이터: Yahoo Finance (지연 시세). NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
 </div>
 
 <!-- Max 구독자 전용 라운지: 앱과 분리된 전체 화면 창 -->
@@ -2340,19 +2340,19 @@ function runStarterCalc() {
   $("#sc-results").hidden = false;
 }
 // 투자 대가 따라하기 구독 모달 · 3단계 요금제 (2026-10-08)
-// Plus = 레전드 공통·연속 매수 따라하기 · Pro = AI 나스닥 레버리지만 뺀 전 기능 · Max = 전 기능
+// Plus = 레전드 공통·연속 매수 따라하기 · Pro = 나스닥 레버리지 추세 투자법만 뺀 전 기능 · Max = 전 기능
 // 핵심 셀링 포인트(Plus 종목추천, Pro 매입 가격 알림, Max 레버리지)는 <b> 로 강조. 기능 이름은 Max 라운지 카드와 맞춘다.
 const PLANS = [
   { id: "plus", name: "Plus 구독형", month: 29000, feats: ["투자 레전드들의 공통 매수 종목 따라하기 <b>(종목추천)</b>", "투자 레전드 연속 매수 종목 추천"] },
-  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 실시간 알림</b>", "관심 종목 레전드 매수·매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
-  { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>AI 나스닥 레버리지 투자매매법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
+  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 매일 알림</b>", "관심 종목 레전드 매수·매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
+  { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>나스닥 레버리지 추세 투자법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
 // 유사투자자문업자가 밝혀야 하는 내용 (자본시장법 2024-08 개정): 개별 상담 불가 · 원금 손실 가능 · 손실은 투자자 귀속
-const LEGAL_NOTE = "모픽은 불특정 다수에게 같은 정보를 제공하는 서비스로, 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다.";
+const LEGAL_NOTE = "모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.";
 const PLAN_RANK = { plus: 1, pro: 2, max: 3 };
 const PLAN_LABEL = { plus: "Plus", pro: "Pro", max: "Max" };
-// 라운지 기능별 최소 요금제: 공통 매수·연속 매수는 Plus, AI 나스닥 레버리지는 Max, 나머지는 Pro
+// 라운지 기능별 최소 요금제: 공통 매수·연속 매수는 Plus, 나스닥 레버리지 추세 투자법은 Max, 나머지는 Pro
 const FEAT_PLAN = { common: "plus", gurus: "plus", lev: "max", movers: "plus" };
 const featPlan = (k) => FEAT_PLAN[k] || "pro";
 const planRank = () => PLAN_RANK[guruPlan] || 0;
@@ -2554,7 +2554,7 @@ function renderMaxHome() {
       <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? 버크셔의 성공·실패 사례에서 뽑은 제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개 · 100점 점수)으로 매주 1종목을 선별합니다. 사업보고서 숫자를 직접 넣는 버핏 계산기 포함.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="divi"><span class="t">배당 대시보드</span>${mfPro}<span class="d">보유 배당주의 다음 12개월 예상 배당과 월별 일정, 종목별 기여도, 그리고 배당이 끊길 걱정이 없는지 보는 배당 퀄리티 점수(0~6)를 한눈에 봅니다.</span><span class="go" data-mf-go>열기 →</span></button>
-      <button class="max-feat" type="button" data-maxfeat="lev">${mfHot}<span class="t">AI 나스닥 레버리지 투자법 따라하기</span>${mfMax}<span class="d">나스닥 100이 200일 이동평균 위에 있을 때만 레버리지(TQQQ)를 보유하는 추세 전략. 오늘의 신호와 백테스트를 제공합니다.</span><span class="go" data-mf-go>열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="lev">${mfHot}<span class="t">나스닥 레버리지 추세 투자법 따라하기</span>${mfMax}<span class="d">나스닥 100이 200일 이동평균 위에 있을 때만 레버리지(TQQQ)를 보유하는 추세 전략. 오늘의 신호와 백테스트를 제공합니다.</span><span class="go" data-mf-go>열기 →</span></button>
     </div></div>`;
   // 지금 요금제로 못 여는 카드는 열기 버튼 자리에 필요한 요금제를 보여준다
   $$("[data-maxfeat]", $("#max-body")).forEach((btn) => {
@@ -3258,13 +3258,14 @@ function renderMaxLev() {
   const sig = sma200Signal();
   $("#max-body").innerHTML = [
     maxBackBtn,
-    `<div class="card"><div class="card-head"><h3>AI 나스닥 레버리지 투자법</h3><span class="small faint">추세 필터 전략</span></div>
+    `<div class="card"><div class="card-head"><h3>나스닥 레버리지 추세 투자법</h3><span class="small faint">추세 필터 전략</span></div>
       <p class="desc">규칙은 하나입니다. <strong>나스닥 100 지수가 200일 이동평균 위에 있는 날만 레버리지 ETF(TQQQ)를 보유</strong>하고, 아래로 내려오면 전량 매도 후 현금으로 대기합니다. 레버리지의 치명적인 최대 낙폭(-80% 이상)을 추세 필터로 줄이는 것이 핵심입니다.</p>
+      <p class="small faint" style="margin-top:8px">모픽이 기본으로 소개하는 장기 가치투자와는 성격이 다른, 가격 추세를 따라 사고파는 별도 전략입니다. 레버리지 ETF는 손실도 기초 지수의 여러 배로 커질 수 있어 원금 손실 위험이 훨씬 큽니다.</p>
       ${sig
         ? `<div class="max-sig ${sig.on ? "on" : "off"}" style="margin-top:12px"><span class="light"></span><span><strong>오늘의 신호 (${sig.date} 종가):</strong> ${sig.name} <b class="num">${fmt.n(sig.last, 0)}</b> ${sig.on ? "&gt;" : "&lt;"} 200일 이평 <b class="num">${fmt.n(sig.avg, 0)}</b> → <strong>${sig.on ? "보유 구간입니다" : "현금 대기 구간입니다"}</strong></span></div>`
         : `<div class="max-sig" style="margin-top:12px"><span class="light"></span><span>일봉 데이터를 아직 불러오지 못해 오늘의 신호를 계산할 수 없습니다. 잠시 뒤 다시 열어 주세요.</span></div>`}
       <div class="form-actions" style="margin-top:14px"><button class="btn primary" type="button" id="max-lev-bt">이 전략 백테스트 돌려보기 (QQQ, TQQQ 비교)</button></div>
-      <p class="small faint" style="margin-top:10px">레버리지 ETF는 변동성 잠식 때문에 장기 보유 시 지수 3배 수익이 보장되지 않습니다. 신호는 종가 기준이라 실제 체결은 다음 거래일이 될 수 있습니다.</p></div>`,
+      <p class="small faint" style="margin-top:10px">레버리지 ETF는 변동성 잠식 때문에 장기 보유 시 지수 3배 수익이 보장되지 않습니다. 신호는 종가 기준이라 실제 체결은 다음 거래일이 될 수 있습니다. 백테스트는 데이터가 있는 전체 기간으로 계산하지만 TQQQ 는 2010년에 상장해 비교는 그 뒤 구간만 가능하고, 나스닥이 80% 넘게 빠진 닷컴 버블(2000~2002) 같은 구간은 들어 있지 않습니다. 백테스트는 가상 계산이며 실제 운용 실적이 아닙니다.</p></div>`,
   ].join("");
 }
 function runLevBacktest() {
@@ -3277,7 +3278,7 @@ function runLevBacktest() {
   ensureStockIndex().catch(() => {}).then(() => {
     const hasT = !!state.stockIndex?.items.some((x) => x.symbol === "TQQQ");
     $("#bt-asset2-wrap").hidden = !hasT; $("#bt-asset2-add-wrap").hidden = hasT; $("#bt-asset2").value = hasT ? "TQQQ" : "";
-    if (state.history) { refreshSeriesInfo(); setYears(10); runFromForm(); }
+    if (state.history) { refreshSeriesInfo(); setYears(0); runFromForm(); } // 좋은 구간만 보이지 않게 전체 기간 (2026-12-17)
   });
 }
 // ── 버핏식 포트폴리오 비교 도구 (구 포트폴리오 구성 컨설팅 · 포트폴리오 구성 및 적립식 추천) ──
@@ -4423,7 +4424,7 @@ $("#max-page").addEventListener("click", (e) => {
   const feat = e.target.closest("[data-maxfeat]");
   if (feat) {
     const k = feat.dataset.maxfeat;
-    // 요금제 등급이 기능의 최소 요금제(Plus=공통·연속 매수, Max=AI 레버리지, 나머지 Pro)보다 낮으면 구독 창을 띄운다
+    // 요금제 등급이 기능의 최소 요금제(Plus=공통·연속 매수, Max=레버리지 추세 투자법, 나머지 Pro)보다 낮으면 구독 창을 띄운다
     if (planRank() < PLAN_RANK[featPlan(k)] && !(k === "movers" && adminOn)) return openGuruModal(lockedFocus(feat));
     return maxShow(k);
   }
