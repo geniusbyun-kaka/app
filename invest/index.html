@@ -6009,10 +6009,11 @@ function renderDividend() {
   $("#dv-status").textContent = `${items.length}종목 · ${fmt.time(idx.updated)} 기준`;
   renderDvSubChips();
   const tax = dvTax(), w = dvWindows(), fx = dvFx();
-  const inRange = ([a, b]) => items.flatMap((x) => dvEvents(x).filter((e) => e.d >= a && e.d <= b).map((e) => ({ ...e, x })));
+  const mkt = state.dvMarket || "all";
+  // 이번 주·이번 달 배당락도 선택한 시장 종목만 센다 (2026-12-17 전에는 한국장에서도 미국 종목까지 세어 ALLE·ARCC 등이 보였음)
+  const inRange = ([a, b]) => items.filter((x) => inMarket(x, mkt)).flatMap((x) => dvEvents(x).filter((e) => e.d >= a && e.d <= b).map((e) => ({ ...e, x })));
   const weekEv = inRange(w.week), monthEv = inRange(w.month);
   // 배당률 TOP 20: 선택한 시장의 모든 배당 종목 중 시가배당률 높은 순
-  const mkt = state.dvMarket || "all";
   $("#dv-top20-scope").textContent = DV_MKT_LABEL[mkt];
   const top20 = items.filter((x) => inMarket(x, mkt) && x.div.yieldTtm > 0).sort((a, b) => b.div.yieldTtm - a.div.yieldTtm).slice(0, 20);
   $("#dv-top20 tbody").innerHTML = top20.length ? top20.map((x, i) => `<tr><td>${i + 1}</td><td class="txt"><span class="tk" data-stock="${x.symbol}" style="font-weight:700;font-family:var(--mono);color:var(--accent);cursor:pointer">${x.symbol}</span> <span class="faint small">${x.name}</span></td><td><strong>${fmt.pct(x.div.yieldTtm, 2, false)}</strong></td><td class="txt">${x.div.nextEx ? `${x.div.nextEx.slice(2).replace(/-/g, "/")}*` : "–"}</td><td>${dvMoney(x.div.regular, itemCur(x))}</td><td>${dvMoney(x.div.regular * (1 - tax), itemCur(x))}</td><td class="txt">${FREQ_LABEL[x.div.freq]}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="7">배당 종목이 없습니다</td></tr>`;
