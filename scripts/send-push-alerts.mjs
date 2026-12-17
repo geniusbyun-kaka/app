@@ -160,12 +160,21 @@ async function curPrice(t) {
   return snapIdx.items.find((x) => x.symbol === t)?.price ?? null;
 }
 
+// FILINGS_DIR: 워크플로가 방금 받은 filings 브랜치 사본. raw.githubusercontent 는 푸시 직후 몇 분간
+// 예전 파일을 줄 수 있어, 알림 직전에 새로 수집한 공시를 확실히 쓰려고 로컬 사본을 먼저 읽는다.
+const FILINGS_DIR = process.env.FILINGS_DIR || "";
+async function filingsJson(file) {
+  if (FILINGS_DIR) {
+    try { return JSON.parse(await readFile(`${FILINGS_DIR}/${file}`, "utf8")); } catch {}
+  }
+  return getJson(`${RAW}/filings/${file}`);
+}
 const filingsCache = new Map();
-const loadFilings = (file) => { if (!filingsCache.has(file)) filingsCache.set(file, getJson(`${RAW}/filings/${file}`)); return filingsCache.get(file); };
+const loadFilings = (file) => { if (!filingsCache.has(file)) filingsCache.set(file, filingsJson(file)); return filingsCache.get(file); };
 let evsCache = null;
 async function loadEvents() {
   if (!evsCache) evsCache = (async () => {
-    const auto = (await getJson(`${RAW}/filings/events.json`).catch(() => ({ events: [] }))).events || [];
+    const auto = (await filingsJson("events.json").catch(() => ({ events: [] }))).events || [];
     let manual = [];
     try { manual = JSON.parse(await readFile("invest/guru-news.json", "utf8")).items || []; } catch {}
     return { auto, manual };
