@@ -12,7 +12,7 @@
 //   joker-verdicts   pro    버핏 판정 시리즈
 //   joker-candidates admin  게이트 통과 종목 전체 (운영진 참고용)
 //   joker-biz        admin  판정 시리즈 사업 모델 설명 캐시 (회원에게는 joker-verdicts 의 각 행 biz 로 간다)
-//   joker-approved   pro    운영진 승인 목록 (invest/joker-approved.json)
+//   joker-approved   pro    (2026-12-18 폐지: 원칙 1 은 AI 판단 · 운영진 판단은 판정에 넣지 않음)
 //   joker-notes      pro    운영진 노트 (invest/joker-notes.json)
 //   column:<id>      글마다 index.json 의 plan   칼럼의 '=== 회원 전용 ===' 아래
 //   buy-est          pro    레전드 매수 단가 추정 (scripts/buy-est.mjs 가 직접 올림 · .github/workflows/buy-est.yml)
@@ -161,7 +161,7 @@ const COL_MEMBER_SPLIT = /^\s*={3,}\s*회원\s*전용\s*={3,}\s*$/m;
 const PLANS = new Set(["plus", "pro", "max"]);
 async function sitePublish(dir) {
   const rows = [];
-  for (const [file, key] of [["joker-approved.json", "joker-approved"], ["joker-notes.json", "joker-notes"]]) {
+  for (const [file, key] of [["joker-notes.json", "joker-notes"]]) {
     const d = await readJson(path.join(dir, file), null);
     if (d) rows.push({ key, min_plan: "pro", data: d });
   }

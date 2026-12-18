@@ -4,7 +4,7 @@
 // 판정 순서
 //   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류 (어디에도 안 들면 탈락)
 //   필수 게이트 (하나라도 실패하면 탈락)
-//     원칙 1 이해할 수 있고 10년 후 더 강할 사업 ........ 운영진 검토 (숫자로 판정하지 않음)
+//     원칙 1 이해할 수 있고 10년 후 더 강할 사업 ........ AI 판단 (applyP1 · scripts/joker-biz.mjs · 판정 시리즈만)
 //     원칙 2 정상 이익력 ................................ 흑자 연도 · 정상 ROE(중앙값) · FCF 전환율
 //     원칙 3 영구 훼손 레드플래그 0개 .................... 매출 정체 · 영업이익률 하락 추세 · 감사의견
 //     원칙 4 최악에도 살아남는 재무 ...................... 순차입금 ÷ EBITDA · 이자보상배율 (금융은 ROA)
@@ -183,12 +183,41 @@ export function prePass(f, audit = null) {
   return all.every((i) => i.pass !== false);
 }
 
+// 원칙 1 네 항목 (scripts/joker-biz.mjs 의 P1_ITEMS 와 같은 순서 · 같은 k)
+const P1_DEF = [
+  { k: "bizU", key: "understandable", label: "이해할 수 있는 사업", rule: "무엇을 팔고 어떻게 버는지 단순함" },
+  { k: "bizM", key: "moat", label: "경제적 해자", rule: "오래가는 경쟁 우위" },
+  { k: "bizI", key: "independence", label: "독립성", rule: "특정 고객·계열사 의존 없음" },
+  { k: "bizD", key: "durability", label: "10년 후 더 강할 사업", rule: "기술 대체·규제·수요 위험을 이겨냄" },
+];
+const P1_PENDING = P1_DEF.map(({ k, label, rule }) => ({ k, label, rule, value: "AI 판단 전", pass: null, ai: true }));
+
+// 판정 시리즈 행에 원칙 1 AI 판단을 채우고 탈락 사유·판정을 다시 계산한다.
+// p1: { understandable: {pass, why}, moat, independence, durability } · 없으면 'AI 판단 전' 그대로 (판정은 숫자 기준만 반영)
+// verdict 는 pass · fail · nodata 그대로 쓴다 (회차 순서를 정하는 judgeable 이 pass/fail 을 같이 보므로 순서가 흔들리지 않는다)
+export function applyP1(row, p1) {
+  if (!row?.gates) return row;
+  const items = P1_DEF.map(({ k, key, label, rule }) => {
+    const v = p1?.[key];
+    return typeof v?.pass === "boolean"
+      ? { k, label, rule, value: v.pass ? "통과" : "탈락", pass: v.pass, ai: true, note: v.why }
+      : { k, label, rule, value: "AI 판단 전", pass: null, ai: true };
+  });
+  const gates = row.gates.map((gt) => {
+    if (gt.k !== "g1") return gt;
+    const pass = items.some((i) => i.pass === false) ? false : items.every((i) => i.pass === true) ? true : null;
+    return { ...gt, items, pass, note: "원칙 1 은 숫자로 판정할 수 없어, 사업보고서 '사업의 개요'를 바탕으로 AI 가 버핏의 기준으로 판단합니다. 확신이 없으면 탈락으로 봅니다." };
+  });
+  const p1Fail = items.filter((i) => i.pass === false).map((i) => i.k);
+  const failKeys = [...p1Fail, ...(row.failKeys || []).filter((k) => !k.startsWith("biz"))];
+  const verdict = failKeys.length ? "fail" : row.verdict === "fail" ? "pass" : row.verdict;
+  return { ...row, gates, failKeys, verdict };
+}
+
 export const hurdleOf = (ktb) => Math.max(R.hurdleFloor, ktb + R.hurdleSpread);
 
 // 2단계: 시세까지 넣어 트랙·게이트·점수·판정을 모두 계산
-// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb, opsReject, opsApprove }
-// opsReject: 운영진이 원칙 1 에서 탈락시킨 사유 (invest/joker-approved.json 의 rejected). 있으면 원칙 1 탈락으로 판정한다
-// opsApprove: 운영진이 원칙 1 을 통과시킨 메모 (같은 파일의 approved). 있으면 원칙 1 통과. 둘 다 없으면 운영진 검토 대기(pass: null)
+// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb }
 export function judge(f, mkt = {}) {
   const ktb = mkt.ktb ?? 4.3;
   const hurdle = hurdleOf(ktb);
@@ -227,22 +256,21 @@ export function judge(f, mkt = {}) {
     ].join(" / ");
   // 게이트
   const roeMin = track === "T3" ? R.roeNormT3 : R.roeNorm;
-  const g1 = [mkt.opsReject
-    ? { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "탈락 (운영진 판단)", pass: false, review: true, note: String(mkt.opsReject) }
-    : mkt.opsApprove
-      ? { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "통과 (운영진 판단)", pass: true, review: true, ...(mkt.opsApprove !== "운영진 판단" ? { note: String(mkt.opsApprove) } : {}) }
-      : { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "운영진 검토", pass: null, review: true }];
+  // 원칙 1 은 숫자로 판정하지 않는다. 여기서는 'AI 판단 전' 자리만 두고, 판정 시리즈는 applyP1() 로 Claude 판단을 채운다
+  const g1 = P1_PENDING.map((i) => ({ ...i }));
   const g2 = gate2(f, roeMin), g3 = gate3(f, mkt.audit ?? null), g4 = gate4(f);
   const perCap = track === "T1" ? R.perT1 : track === "T2" ? (t1q ? R.perT1 : R.perT2) : track === "T3" ? R.perT3 : null;
   const hurdleState = epg == null ? null : epg >= hurdle ? true : epg >= hurdle - R.grey ? "grey" : false;
   const g5 = [{ k: "hurdle", label: "기대수익률 (정상 이익수익률 + 성장률)", rule: `${n1(hurdle)}% 이상`, note: `허들 = max(10%, 국고채 10년물 ${n1(ktb)}% + 6%p). 정상 이익수익률은 정상 ROE ÷ PBR`,
-    value: epg == null ? "시세 없음" : `${n1(ep)}% + ${n1(g)}% = ${n1(epg)}%`, pass: hurdleState === "grey" ? null : hurdleState, grey: hurdleState === "grey" }];
+    value: epg == null ? "시세 없음" : `${n1(ep)}% + ${n1(g)}% = ${n1(epg)}%`,
+    // 허들에 1%p 안쪽으로 못 미친 회색지대도 탈락이다 (2026-12-18: 운영진 검토 없이 통과/탈락만). grey 는 화면 표기용
+    pass: hurdleState === "grey" ? false : hurdleState, grey: hurdleState === "grey" }];
   if (perCap) g5.push({ k: "perCap", label: `정상 PER (${track} 상한)`, rule: `${perCap}배 이하`, value: perNorm == null ? "–" : `${n1(perNorm)}배`, pass: perNorm == null ? null : perNorm <= perCap });
   if (track === "T3") g5.push({ k: "pbrCap", label: "PBR (T3 상한)", rule: `${n1(R.pbrT3)}배 이하`, value: `${n1(pbr)}배`, pass: pbr <= R.pbrT3 });
   const gates = [
     { k: "g1", title: "원칙 1. 이해할 수 있고 10년 후 더 강할 사업", items: g1 },
     { k: "g2", title: "원칙 2. 정상 이익력", items: g2 },
-    { k: "g3", title: "원칙 3. 영구 훼손 레드플래그 0개", items: g3, note: "기술 대체·소비자 선호 변화, 원자재 가격 정점, 자사주로만 만든 주당이익 성장은 숫자로 판정하지 않고 운영진 검토에서 봅니다." },
+    { k: "g3", title: "원칙 3. 영구 훼손 레드플래그 0개", items: g3, note: "기술 대체·소비자 선호 변화·규제 위험은 원칙 1 의 '10년 후 더 강할 사업'에서 AI 가 봅니다. 원자재 가격 정점, 자사주로만 만든 주당이익 성장은 판정하지 않습니다." },
     { k: "g4", title: "원칙 4. 최악에도 살아남는 재무", items: g4 },
     { k: "g5", title: "원칙 5. 가격 게이트", items: g5 },
   ];
@@ -289,7 +317,7 @@ export function judge(f, mkt = {}) {
   if (!track) failKeys.push("track");
   for (const gt of gates) for (const i of gt.items) if (i.pass === false) failKeys.push(i.k);
   const missingPrice = !price || !shares;
-  const verdict = failKeys.length ? "fail" : missingPrice ? "nodata" : hurdleState === "grey" ? "grey" : "pass";
+  const verdict = failKeys.length ? "fail" : missingPrice ? "nodata" : "pass";
   const liq = mkt.avgValueEok != null ? { value: r1(mkt.avgValueEok), days: R.liqDays, min: R.liqEok, pass: mkt.avgValueEok >= R.liqEok } : null;
   return {
     rules: RULES_VERSION, verdict, failKeys, track, t1Quality: t1q, trackWhy, gates, t2,
@@ -308,6 +336,6 @@ export function judge(f, mkt = {}) {
 
 // 화면 표기용 짧은 이름
 export const FAIL_LABEL = {
-  biz: "원칙 1 (운영진 판단)", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
+  biz: "원칙 1", bizU: "이해할 수 있는 사업", bizM: "경제적 해자", bizI: "독립성 (고객·계열사 의존)", bizD: "10년 내구성", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
   rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
 };
