@@ -3719,7 +3719,7 @@ function jkJudgeHtml(r) {
 const JOKER_BASE = params.get("joker") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/joker/`;
 
 // ── 버핏 판정 시리즈: 시총 상위 기업을 매주 월요일 코스피·코스닥 1종목씩 공개하고, 제2 버크셔 투자원칙 판정 근거를 함께 보여준다 ──
-// 2026-12-15 기준을 전면 교체하면서 1회차부터 다시 시작 (seriesStart 2026-12-21). 옛 기준 데이터(rules 없음)는 그리지 않는다.
+// 2026-12-15 기준을 전면 교체하면서 1회차부터 다시 시작 (seriesStart 2026-12-14, 1회차는 12-18 공개). 옛 기준 데이터(rules 없음)는 그리지 않는다.
 // 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 판정 근거가 펼쳐진다.
 const JK_FAIL_LABEL = {
   biz: "원칙 1 (사업·해자)", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
@@ -3747,11 +3747,11 @@ const jkvTag = (r) => {
     : v === "wait" ? '<span class="tag">원칙 1 판단 전</span>'
     : v === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">판정 불가</span>';
 };
-// 추가 판정(상장 10년 미만 · 금융 · 지주 · 리츠)의 기준 표기: "6년 기준" · "금융주 트랙" 등
+// 판정 기준 표기: 상장 10년 미만(정식 회차)은 "6년 기준", 추가 판정(금융 · 지주 · 리츠)은 "금융주 트랙" 등
 const JKV_KIND = { fin: "금융주 트랙", holding: "지주사 · 연결 기준", reit: "리츠" };
 const jkvBasisLabel = (r) => {
   const b = r.basis;
-  if (!r.extra || !b) return "";
+  if (!b) return "";
   const parts = [];
   if (b.years && b.years < 10) parts.push(`${b.years}년 기준`);
   if (JKV_KIND[b.kind]) parts.push(JKV_KIND[b.kind]);
@@ -3793,14 +3793,14 @@ function jkvDetailHtml(r) {
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
-const JKV_DESC = `<p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목</strong>을 버핏의 눈으로 판정해 <strong>통과인지 탈락인지</strong>, 탈락이면 어디서 왜 탈락했는지를 근거와 함께 공개합니다. 판정마다 맨 위에 그 회사가 <strong>무엇을 팔고 어디서 돈을 버는지</strong> 3~4줄로 먼저 적고, 다섯 원칙을 <strong>원칙별로 통과·탈락</strong>으로 보여줍니다. <strong>표에서 종목을 누르면</strong> 판정 근거가 펼쳐집니다. 금융·지주사와 상장 10년이 안 된 종목은 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다.</p>`;
+const JKV_DESC = `<p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목</strong>을 버핏의 눈으로 판정해 <strong>통과인지 탈락인지</strong>, 탈락이면 어디서 왜 탈락했는지를 근거와 함께 공개합니다. 판정마다 맨 위에 그 회사가 <strong>무엇을 팔고 어디서 돈을 버는지</strong> 3~4줄로 먼저 적고, 다섯 원칙을 <strong>원칙별로 통과·탈락</strong>으로 보여줍니다. <strong>표에서 종목을 누르면</strong> 판정 근거가 펼쳐집니다. 상장 10년이 안 된 기업도 사업보고서가 5년 이상 이어졌으면 회차에 넣어 <strong>그 연도 수 기준</strong>으로 판정하고, 금융·지주사·리츠는 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다.</p>`;
 function jkVerdictSeriesHtml(vd) {
   // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 판정해 공개한다 (운영자 로직).
-  // 추가 판정(금융·지주·리츠 · 10년 이력 부족, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
+  // 추가 판정(금융·지주·리츠, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
   // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다.
   jkvFlagged = [];
   const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개${vd?.updated ? ` · ${escHtml(vd.updated)} 기준` : ""}</span></div>`;
-  const startStr = vd?.rules === JK_RULES && vd.seriesStart ? vd.seriesStart : "2026-12-21";
+  const startStr = vd?.rules === JK_RULES && vd.seriesStart ? vd.seriesStart : "2026-12-14";
   const start = new Date(`${startStr}T00:00:00+09:00`);
   const [, sm, sd] = startStr.split("-").map(Number);
   const kospi = vd?.kospi || [], kosdaq = vd?.kosdaq || [];

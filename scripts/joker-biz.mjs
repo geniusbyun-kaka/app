@@ -27,28 +27,48 @@ export function xmlText(s) {
 }
 
 // 사업보고서 본문 XML 에서 제목(TITLE)이 re 에 맞는 절의 본문만 꺼낸다.
-// 절 안에 "(1) 산업의 특성" 같은 하위 제목이 있는 회사도 있어서, 다음 "2." · "III." 같은 같은 급 제목 직전까지 읽는다
-const PEER_TITLE = /^\s*(\d+\.|[IVX]+\.)\s*/;
+// 절 안에 "(1) 산업의 특성" 같은 하위 제목이 있는 회사도 있어서, 같은 급 이상의 다음 제목 직전까지 읽는다.
+//   "1. 사업의 개요" 같은 숫자 절은 다음 "2." 또는 "III." 까지, "II. 사업의 내용" 같은 로마 숫자 장은 다음 "III." 까지.
+//   "1.1 산업의 특성" 처럼 소수점 번호는 하위 제목이라 끝으로 보지 않는다 (2026-12-18 현대자동차·HLB 를 못 찾은 일 이후 보강)
+const ROMAN_TITLE = /^\s*[IVX]+\s*\./;
+const NUM_TITLE = /^\s*\d+\s*\.(?!\s*\d)/;
 export function sectionText(xml, re, max = 6000) {
-  const titles = [...String(xml || "").matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)];
+  const titles = [...String(xml || "").matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => ({ m, t: xmlText(m[1]) }));
   for (let i = 0; i < titles.length; i++) {
-    if (!re.test(xmlText(titles[i][1]))) continue;
-    const start = titles[i].index + titles[i][0].length;
-    const next = titles.slice(i + 1).find((t) => PEER_TITLE.test(xmlText(t[1])));
-    const end = next ? next.index : undefined;
-    const text = xmlText(String(xml).slice(start, end));
+    const { m, t } = titles[i];
+    if (t.length > 40 || !re.test(t)) continue;
+    const roman = ROMAN_TITLE.test(t);
+    const start = m.index + m[0].length;
+    const next = titles.slice(i + 1).find((x) => ROMAN_TITLE.test(x.t) || (!roman && NUM_TITLE.test(x.t)));
+    const text = xmlText(String(xml).slice(start, next ? next.m.index : undefined));
     if (text.length >= 40) return text.slice(0, max);
   }
   return "";
 }
 
+// 제목(TITLE)으로 못 찾았을 때: 본문 글자 안에서 '사업의 개요' 머리말을 찾아 그 뒤를 읽는다
+function inlineSection(xml, re, max) {
+  const text = xmlText(xml);
+  const m = text.match(re);
+  if (!m) return "";
+  const body = text.slice(m.index + m[0].length, m.index + m[0].length + max).trim();
+  return body.length >= 200 ? body : "";
+}
+
 // 사업의 개요 + 주요 제품 및 서비스 (둘 다 없으면 빈 값)
+// '사업의 개요'가 없으면 'II. 사업의 내용' 장 전체 앞부분, 그것도 없으면 본문 속 머리말로 찾는다
 export function bizSource(xml) {
+  const overview = sectionText(xml, /^\s*(?:[IVX]+\s*\.|\d+\s*\.|[가-하]\s*\.|\(\d+\)|\d+\))?\s*사업\s*의?\s*개\s*요/, 7000)
+    || sectionText(xml, /^\s*[IVX]+\s*\.\s*사업\s*의?\s*내\s*용/, 7000)
+    || inlineSection(xml, /(?:^|\n)\s*(?:\d+\s*\.\s*)?사업\s*의\s*개\s*요\s*\n/, 7000);
   return {
-    overview: sectionText(xml, /^\s*(\d+\.\s*)?사업의\s*개요/, 7000),
-    products: sectionText(xml, /^\s*(\d+\.\s*)?주요\s*(제품|상품|서비스)/, 3500),
+    overview,
+    products: sectionText(xml, /^[\s\d.]*주요\s*(제품|상품|서비스)/, 3500),
   };
 }
+
+// 본문 찾기 규칙 버전: 바꾸면 '사업의 개요'를 못 찾았던(noDoc) 회사만 다시 받는다
+export const DOC_PARSER = 2;
 
 // 원칙 1 의 네 항목 (화면 표의 행 순서)
 export const P1_ITEMS = [
