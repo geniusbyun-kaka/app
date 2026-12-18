@@ -475,3 +475,23 @@ as $$
 $$;
 revoke all on function public.broadcast_vapid() from public, anon, authenticated;
 grant execute on function public.broadcast_vapid() to service_role;
+
+-- 알림을 누르면 여는 속보 상세 (2026-12-18). 서버 함수가 push_log.refs 에 broadcasts.id 를 적고,
+-- 알림 주소(?go=news&id=…)로 들어온 앱이 이 함수로 제목·내용·출처·링크를 읽습니다.
+-- 그 알림을 실제로 받은 회원(push_log 에 기록)과 관리자만 읽을 수 있습니다 (시험 발송은 관리자만).
+create or replace function public.get_broadcast(p_id uuid)
+returns table (id uuid, title text, body text, source text, link text, created_at timestamptz, test boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.id, b.title, b.body, b.source, b.link, b.created_at, b.test
+  from public.broadcasts b
+  where b.id = p_id
+    and (exists (select 1 from public.profiles a where a.id = (select auth.uid()) and a.is_admin)
+         or (not b.test and exists (select 1 from public.push_log l
+               where l.user_id = (select auth.uid()) and l.kind = 'news' and l.refs @> array[b.id::text])));
+$$;
+revoke all on function public.get_broadcast(uuid) from public, anon;
+grant execute on function public.get_broadcast(uuid) to authenticated;

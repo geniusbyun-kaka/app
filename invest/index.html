@@ -2534,7 +2534,13 @@ function closeMaxPage() { restoreGuruPanel(); $("#max-page").hidden = true; docu
 let maxFocusId = null;
 function maxFocusScroll() { const el = maxFocusId && document.getElementById(maxFocusId); if (el) el.scrollIntoView({ block: "start" }); }
 ["wheel", "touchstart", "pointerdown", "keydown"].forEach((ev) => $("#max-page").addEventListener(ev, () => { maxFocusId = null; }, { passive: true }));
-function openPushRoute(go) {
+function openPushRoute(go, id) {
+  if (go === "news") { // 관리자 속보 알림 → My Page 위에 그 속보의 상세 창 (2026-12-18)
+    if (!$("#max-page").hidden) closeMaxPage();
+    selectTab("my");
+    if (id) openNewsDetail(id);
+    return;
+  }
   if (go === "my") { // 관심 종목 레전드 매수·매도 알림 → My Page (받은 알림에 전체 목록)
     if (!$("#max-page").hidden) closeMaxPage();
     selectTab("my");
@@ -3046,6 +3052,36 @@ async function renderMaxCommon() {
     `<div class="card"><div class="card-head"><h3>공통 보유</h3><span class="small faint">2명 이상이 보유 중 (공통 매수는 위 표에)</span></div>${commonHolds.length ? table(commonHolds) : '<div class="empty">겹치는 보유 종목이 없습니다</div>'}</div>`,
     `<p class="small faint">13F 는 분기 말 보유분이 45일 뒤에 공개되는 자료라 실제 매매보다 늦습니다. 매수액은 분기 말 평가액에서 늘어난 주식수 비율로 나눈 추정치입니다. 투자 판단과 책임은 본인에게 있습니다.</p>`,
   ].join("");
+}
+// ── 속보 상세 창 (2026-12-18) ──
+// 관리자 '알림 보내기' 로 받은 알림을 누르면(?go=news&id=…) 또는 '받은 알림' 의 자세히 보기를 누르면 연다.
+// 내용은 Supabase get_broadcast 로 읽는다: 그 알림을 실제로 받은 회원과 관리자만 읽을 수 있어,
+// 주소를 지어내 가짜 속보를 띄우는 것은 막힌다. 알림을 눌러 앱을 막 연 경우엔 로그인 복원을 잠깐 기다린다.
+const NEWS_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function waitForLogin(ms = 8000) {
+  for (let t = 0; t < ms && sb && !auth.user; t += 200) await new Promise((r) => setTimeout(r, 200));
+  return !!(sb && auth.user);
+}
+async function openNewsDetail(id) {
+  if (!NEWS_ID_RE.test(String(id || ""))) return;
+  const seq = (state.newsSeq = (state.newsSeq || 0) + 1);
+  $("#cm-title").textContent = "모픽 속보";
+  $("#cm-body").innerHTML = `<div class="empty">불러오는 중…</div>`;
+  $("#cm-modal").hidden = false;
+  const fail = (m) => { if (state.newsSeq === seq) $("#cm-body").innerHTML = `<div class="empty">${m}</div>`; };
+  if (!(await waitForLogin())) return fail("로그인하면 이 알림 내용을 볼 수 있습니다. 로그인 뒤 My Page '받은 알림' 에서도 볼 수 있습니다.");
+  const { data, error } = await sb.rpc("get_broadcast", { p_id: id });
+  if (state.newsSeq !== seq) return;
+  const b = Array.isArray(data) ? data[0] : data;
+  if (error) return fail(/get_broadcast|schema cache|function/.test(error.message) ? "속보 상세를 아직 불러올 수 없습니다. 잠시 뒤 다시 열어 주세요." : `불러오지 못했습니다. (${escHtml(error.message)})`);
+  if (!b) return fail("이 알림을 찾을 수 없습니다. 받은 알림 기록이 있는 계정으로 로그인했는지 확인해 주세요.");
+  const link = /^https:\/\//i.test(b.link || "") ? b.link : "";
+  $("#cm-body").innerHTML = `${b.test ? `<p class="small faint" style="margin:0 0 8px">[시험 발송] 관리자에게만 보입니다.</p>` : ""}
+    <h3 style="margin:0 0 6px;font-size:18px;line-height:1.45">${escHtml(b.title)}</h3>
+    <p class="small faint" style="margin:0 0 14px">${fmt.time(b.created_at)}${b.source ? ` · 출처 ${escHtml(b.source)}` : ""}</p>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.7;white-space:pre-line">${escHtml(b.body)}</p>
+    <div class="form-actions" style="margin-top:0">${link ? `<a class="btn primary" href="${escHtml(link)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a>` : ""}<button class="btn" type="button" data-news-close>받은 알림 전체 보기</button></div>
+    <p class="small faint" style="margin:14px 0 0">레전드 발언과 공시를 사실대로 전하는 소식이며, 특정 종목의 매수·매도를 권하는 것이 아닙니다 (투자 권유 아님).</p>`;
 }
 // 인원수 클릭 → 대가별 상태·비중 상세 창 (Max 라운지 위에 뜨는 작은 모달)
 function openCommonDetail(i) {
@@ -4496,6 +4532,7 @@ $("#max-page").addEventListener("click", (e) => {
 $("#cm-close").addEventListener("click", closeCommonDetail);
 $("#cm-modal").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) return closeCommonDetail();
+  if (e.target.closest("[data-news-close]")) { closeCommonDetail(); selectTab("my"); setTimeout(() => $("#my-alerts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300); return; }
   const t = e.target.closest("[data-stock]");
   if (t) { closeCommonDetail(); closeMaxPage(); gotoStock(t.dataset.stock); }
 });
@@ -5673,7 +5710,7 @@ function myExtraCardsHtml() {
 const MY_ALERTS_SHOW = 5;
 async function myAlertsHtml() {
   if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
-  const { data, error } = await sb.from("push_log").select("kind,title,body,url,sent_at").order("sent_at", { ascending: false }).limit(30);
+  const { data, error } = await sb.from("push_log").select("kind,title,body,url,refs,sent_at").order("sent_at", { ascending: false }).limit(30);
   if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
   if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
   // 알림마다 제목과 시각만 보이고, 누르면 상세 내용이 펼쳐진다 (2026-12-13)
@@ -5681,7 +5718,9 @@ async function myAlertsHtml() {
   const row = (a) => {
     const t = `<div class="t">${icon(a.kind, a.title)} ${escHtml(a.title)}<span class="when">${fmt.time(a.sent_at)}</span></div>`;
     // 속보 알림(관리자 알림 보내기)은 원문 링크가 있으면 '원문 보기' 를 단다
-    const src = a.kind === "news" && /^https:\/\//i.test(a.url || "") ? `<div style="padding:0 0 10px"><a class="small" href="${escHtml(a.url)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a></div>` : "";
+    const nid = a.kind === "news" && NEWS_ID_RE.test(a.refs?.[0] || "") ? a.refs[0] : "";
+    const href = a.kind === "news" && /^https:\/\//i.test(a.url || "") ? a.url : "";
+    const src = nid || href ? `<div style="padding:0 0 10px;display:flex;gap:12px">${nid ? `<button class="chip" type="button" data-news-open="${nid}">자세히 보기</button>` : ""}${href ? `<a class="small" style="align-self:center" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a>` : ""}</div>` : "";
     return a.body
       ? `<details class="my-alert"><summary>${t}</summary><div class="b">${escHtml(a.body)}</div>${src}</details>`
       : `<div class="my-alert"><div style="padding:10px 0">${t}</div></div>`;
@@ -5760,7 +5799,7 @@ function bcPreview() {
   const out = $("#my-bc-out"); if (!out) return;
   const x = bcInput(), bad = bcCheck(x);
   if (bad) { out.innerHTML = `<div class="empty">${bad}</div>`; return; }
-  out.innerHTML = `<div class="notice" style="margin:0"><div class="small faint" style="margin-bottom:4px">휴대폰 알림 미리보기</div><strong>${escHtml(x.title)}</strong><br>${escHtml(bcBody(x.body, x.source))}${x.link ? `<br><a class="small" href="${escHtml(x.link)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a> <span class="small faint">('받은 알림' 에 표시)</span>` : ""}<div class="small faint" style="margin-top:6px">알림을 누르면 모픽 My Page 로 들어갑니다.</div></div>`;
+  out.innerHTML = `<div class="notice" style="margin:0"><div class="small faint" style="margin-bottom:4px">휴대폰 알림 미리보기</div><strong>${escHtml(x.title)}</strong><br>${escHtml(bcBody(x.body, x.source))}${x.link ? `<br><a class="small" href="${escHtml(x.link)}" target="_blank" rel="noopener noreferrer">원문 보기 →</a> <span class="small faint">('받은 알림' 에 표시)</span>` : ""}<div class="small faint" style="margin-top:6px">알림을 누르면 모픽이 열리고 제목·내용·출처·원문 보기가 담긴 상세 창이 뜹니다.</div></div>`;
 }
 async function bcCall(payload) {
   if (!sb || !auth.user) return { error: "not_logged_in" };
@@ -6024,6 +6063,7 @@ $("#panel-my").addEventListener("click", (e) => {
   if (e.target.closest("#my-views-run")) return runPaidViews();
   if (e.target.closest("#my-bec-run")) return runBuyEstCompare();
   if (e.target.closest("#my-bc-preview")) return bcPreview();
+  const nOpen = e.target.closest("[data-news-open]"); if (nOpen) return openNewsDetail(nOpen.dataset.newsOpen);
   if (e.target.closest("#my-bc-test")) return bcSend("test");
   if (e.target.closest("#my-bc-send")) return bcSend("send");
   const po = e.target.closest("[data-port-open]"); if (po) return openGuruPortfolio(po.dataset.portOpen); // 관심 레전드 카드의 상세 보기
@@ -6224,8 +6264,8 @@ try { state.stockRange = localStorage.getItem("md:range") || "1Y"; const ss = lo
 const TABS = ["intro", "starter", "buffett", "news", "column", "backtest", "stocks", "dividend", "crypto", "my", "support"];
 let savedTab = "intro"; try { savedTab = localStorage.getItem("md:tab") || "intro"; } catch {}
 const hashTab = location.hash.slice(1);
-const bootQs = new URLSearchParams(location.search), pushGo = bootQs.get("go"); // 알림을 눌러 연 경우 (sw.js)
-if (pushGo) { bootQs.delete("go"); try { history.replaceState(history.state, "", location.pathname + (bootQs.toString() ? "?" + bootQs : "") + location.hash); } catch {} }
+const bootQs = new URLSearchParams(location.search), pushGo = bootQs.get("go"), pushId = bootQs.get("id"); // 알림을 눌러 연 경우 (sw.js)
+if (pushGo) { bootQs.delete("go"); bootQs.delete("id"); try { history.replaceState(history.state, "", location.pathname + (bootQs.toString() ? "?" + bootQs : "") + location.hash); } catch {} }
 if (TABS.includes(hashTab)) savedTab = hashTab;
 if (hashTab.startsWith("column/")) { // 공유된 칼럼 링크 (#column/<id>)
   savedTab = "column"; state.colOpenNext = decodeURIComponent(hashTab.slice(7));
@@ -6233,10 +6273,10 @@ if (hashTab.startsWith("column/")) { // 공유된 칼럼 링크 (#column/<id>)
 } // #stocks 처럼 해시로 열면 그 탭부터
 if (!TABS.includes(savedTab)) savedTab = "intro";
 selectTab(savedTab);
-if (pushGo) openPushRoute(pushGo);
+if (pushGo) openPushRoute(pushGo, pushId);
 // 앱이 이미 열려 있는데 sw.js 가 페이지를 옮기지 못한 경우 메시지로 받는다
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {
-  if (e.data?.type === "mopick-go") openPushRoute(e.data.go);
+  if (e.data?.type === "mopick-go") openPushRoute(e.data.go, e.data.id);
 });
 // 접속 직후에는 더보기 줄을 항상 접어 간단하게 보여준다 (마지막에 보던 탭은 그대로 열린 채,
 // 더보기를 누르거나 그 줄의 탭을 고르면 다시 펼쳐진다 · 2026-10-09 운영자 결정)
