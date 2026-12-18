@@ -190,26 +190,23 @@ const P1_DEF = [
   { k: "bizI", key: "independence", label: "독립성", rule: "특정 고객·계열사 의존 없음" },
   { k: "bizD", key: "durability", label: "10년 후 더 강할 사업", rule: "기술 대체·규제·수요 위험을 이겨냄" },
 ];
-const P1_PENDING = P1_DEF.map(({ k, label, rule }) => ({ k, label, rule, value: "AI 판단 전", pass: null, ai: true }));
+const P1_RULE = "네 가지 모두 통과";
+const P1_NOTE = "원칙 1 은 이해할 수 있는 사업 · 경제적 해자 · 독립성(특정 고객·계열사에 기대지 않음) · 10년 후 더 강할 사업, 네 가지로 판단하고 하나라도 탈락이면 탈락입니다. 숫자로 판정할 수 없어 사업보고서를 바탕으로 AI 가 판단합니다.";
+const P1_PENDING = [{ k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: P1_RULE, value: "AI 판단 전", pass: null, ai: true }];
 
 // 판정 시리즈 행에 원칙 1 AI 판단을 채우고 탈락 사유·판정을 다시 계산한다.
 // p1: { understandable: {pass, why}, moat, independence, durability } · 없으면 'AI 판단 전' 그대로 (판정은 숫자 기준만 반영)
+// 네 항목 중 하나라도 탈락이면 원칙 1 탈락. 회원 화면과 판정 파일에는 원칙 1 한 줄(통과/탈락)만 넣는다:
+// 항목별 판단과 근거는 내부용으로 joker-biz.json(관리자 전용)과 실행 로그에만 남긴다 (2026-12-18 데이빗 결정)
 // verdict 는 pass · fail · nodata 그대로 쓴다 (회차 순서를 정하는 judgeable 이 pass/fail 을 같이 보므로 순서가 흔들리지 않는다)
 export function applyP1(row, p1) {
   if (!row?.gates) return row;
-  const items = P1_DEF.map(({ k, key, label, rule }) => {
-    const v = p1?.[key];
-    return typeof v?.pass === "boolean"
-      ? { k, label, rule, value: v.pass ? "통과" : "탈락", pass: v.pass, ai: true, note: v.why }
-      : { k, label, rule, value: "AI 판단 전", pass: null, ai: true };
-  });
-  const gates = row.gates.map((gt) => {
-    if (gt.k !== "g1") return gt;
-    const pass = items.some((i) => i.pass === false) ? false : items.every((i) => i.pass === true) ? true : null;
-    return { ...gt, items, pass, note: "원칙 1 은 숫자로 판정할 수 없어, 사업보고서 '사업의 개요'를 바탕으로 AI 가 버핏의 기준으로 판단합니다. 확신이 없으면 탈락으로 봅니다." };
-  });
-  const p1Fail = items.filter((i) => i.pass === false).map((i) => i.k);
-  const failKeys = [...p1Fail, ...(row.failKeys || []).filter((k) => !k.startsWith("biz"))];
+  const vals = P1_DEF.map(({ key }) => p1?.[key]?.pass);
+  const done = vals.every((v) => typeof v === "boolean");
+  const pass = !done ? null : vals.every((v) => v === true);
+  const item = { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: P1_RULE, value: pass == null ? "AI 판단 전" : pass ? "통과" : "탈락", pass, ai: true };
+  const gates = row.gates.map((gt) => (gt.k !== "g1" ? gt : { ...gt, items: [item], pass, note: P1_NOTE }));
+  const failKeys = [...(pass === false ? ["biz"] : []), ...(row.failKeys || []).filter((k) => !k.startsWith("biz"))];
   const verdict = failKeys.length ? "fail" : row.verdict === "fail" ? "pass" : row.verdict;
   return { ...row, gates, failKeys, verdict };
 }
@@ -336,6 +333,6 @@ export function judge(f, mkt = {}) {
 
 // 화면 표기용 짧은 이름
 export const FAIL_LABEL = {
-  biz: "원칙 1", bizU: "이해할 수 있는 사업", bizM: "경제적 해자", bizI: "독립성 (고객·계열사 의존)", bizD: "10년 내구성", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
+  biz: "원칙 1 (사업·해자)", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
   rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
 };
