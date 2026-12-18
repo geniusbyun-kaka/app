@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     if (mode === "send") {
       const since = new Date(Date.now() - DUP_HOURS * 3600e3).toISOString();
       const { data: dup } = await db.from("broadcasts").select("created_at").eq("hash", hash).eq("test", false)
-        .gte("created_at", since).limit(1);
+        .gt("sent", 0).gte("created_at", since).limit(1); // 한 대도 못 받은 발송은 다시 보낼 수 있게
       if (dup?.length) return json({ error: "duplicate", at: dup[0].created_at }, 409);
     }
     if (!targets.length) return json({ error: "no_targets" }, 400);
@@ -98,9 +98,15 @@ Deno.serve(async (req) => {
     if (!priv) return json({ error: "no_vapid" }, 500);
     const vapidDetails = { subject: subject || DEFAULT_SUBJECT, publicKey: VAPID_PUBLIC_KEY, privateKey: priv };
 
-    // 6) 발송 (기기 50대씩 동시에)
+    // 6) 기록을 먼저 만들어 id 를 얻는다: 알림을 누르면 앱이 ?go=news&id=… 로 열려 상세(get_broadcast)를 보여 준다
+    const { data: rec, error: recErr } = await db.from("broadcasts").insert({
+      sent_by: me.id, title, body, source: source || null, link: link || null, hash, test: mode === "test", devices: targets.length, users,
+    }).select("id").single();
+    if (recErr || !rec?.id) return json({ error: "record", detail: recErr?.message }, 500);
+
+    // 7) 발송 (기기 50대씩 동시에)
     const full = finalBody(body, source);
-    const payload = JSON.stringify({ title, body: full, tag: "mopick-news", url: "./?go=my" });
+    const payload = JSON.stringify({ title, body: full, tag: "mopick-news", url: `./?go=news&id=${rec.id}` });
     let sent = 0, failed = 0;
     const gone: string[] = [], okUsers = new Set<string>(), errors: string[] = [];
     const one = async (s: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string }) => {
@@ -117,16 +123,13 @@ Deno.serve(async (req) => {
     };
     for (let i = 0; i < targets.length; i += 50) await Promise.all(targets.slice(i, i + 50).map(one));
 
-    // 7) 정리와 기록
+    // 8) 정리와 기록 (push_log.refs 에 broadcasts.id: 받은 회원만 상세를 열 수 있게)
     if (gone.length) await db.from("push_subscriptions").delete().in("id", gone);
     if (mode === "send" && okUsers.size) {
-      await db.from("push_log").insert([...okUsers].map((uid) => ({ user_id: uid, kind: "news", title, body: full, url: link || null })));
+      await db.from("push_log").insert([...okUsers].map((uid) => ({ user_id: uid, kind: "news", title, body: full, url: link || null, refs: [rec.id] })));
     }
-    await db.from("broadcasts").insert({
-      sent_by: me.id, title, body, source: source || null, link: link || null, hash, test: mode === "test",
-      devices: targets.length, users, sent, failed, removed: gone.length,
-    });
-    return json({ ok: true, mode, devices: targets.length, users, sent, failed, removed: gone.length, errors });
+    await db.from("broadcasts").update({ sent, failed, removed: gone.length }).eq("id", rec.id);
+    return json({ ok: true, mode, id: rec.id, devices: targets.length, users, sent, failed, removed: gone.length, errors });
   } catch (e) {
     return json({ error: "server", detail: String((e as Error)?.message || e).slice(0, 200) }, 500);
   }
