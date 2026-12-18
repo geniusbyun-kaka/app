@@ -10,7 +10,9 @@
 //
 // 받는 사람과 기록은 supabase/schema.sql 의 '관리자 알림 보내기' 블록 참고 (broadcast_targets · broadcasts · push_log kind 'news').
 // 서명 비밀키: 함수 비밀값 VAPID_PRIVATE_KEY 가 있으면 그것을, 없으면 Vault 에 넣어 둔 값(vapid-sync 워크플로)을 쓴다.
-// 배포: Supabase 대시보드 Edge Functions 또는 `supabase functions deploy admin-broadcast` (verify_jwt 켜 둠).
+// 배포: Supabase 대시보드 Edge Functions 또는 `supabase functions deploy admin-broadcast --no-verify-jwt`.
+// 게이트웨이 JWT 검사(verify_jwt)는 끄고, 아래 1) 에서 로그인 토큰과 관리자 여부를 함수가 직접 확인한다
+// (새 JWT 서명 키를 쓰는 프로젝트에서도 그대로 동작하게).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
