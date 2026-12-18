@@ -68,7 +68,7 @@ export function bizSource(xml) {
 }
 
 // 본문 찾기 규칙 버전: 바꾸면 '사업의 개요'를 못 찾았던(noDoc) 회사만 다시 받는다
-export const DOC_PARSER = 2;
+export const DOC_PARSER = 3; // 3: 정정 보고서에 본문이 없으면 이전 사업보고서로 (2026-12-18)
 
 // 원칙 1 의 네 항목 (화면 표의 행 순서)
 export const P1_ITEMS = [

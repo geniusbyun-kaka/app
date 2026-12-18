@@ -380,35 +380,45 @@ async function fetchDividendInfo(corp, year) {
 
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fb; } };
 
-// 판정 시리즈 사업 모델 설명용: 최근 사업보고서 본문에서 '사업의 개요'·'주요 제품 및 서비스'를 꺼낸다 (회사당 2건 · 연 1회)
+// 판정 시리즈 사업 모델 설명용: 최근 사업보고서 본문에서 '사업의 개요'·'주요 제품 및 서비스'를 꺼낸다 (연 1회)
 // 반환: { overview, products, report } · 사업보고서를 못 찾으면 null · DART 를 못 받으면 undefined
+// 가장 최근 사업보고서부터 최대 3건을 차례로 본다. 정정 보고서는 본문 파일이 없거나("파일이 존재하지 않습니다",
+// 2026-12-18 한화에어로스페이스·삼성화재) 감사보고서만 담긴 경우(메리츠금융지주)가 있어서, 그러면 그 전 보고서(원본)로 넘어간다
 async function fetchBizSource(corp) {
   const j = await dartJson("list.json", { corp_code: corp.code, bgn_de: `${LAST_YEAR}0101`, pblntf_detail_ty: "A001", page_count: "20" });
   if (!j) return undefined;
-  const item = (j.list || []).find((x) => /사업보고서/.test(x.report_nm || ""));
-  if (!item) return null;
-  const buf = await dartDocument(item.rcept_no, corp.name);
-  if (!buf) return undefined; // 못 받았으면 설명을 만들지 않고 다음 실행에서 다시 (회사 이름만으로 쓰지 않는다)
-  try {
-    let raw;
-    try { raw = unzipEntry(buf, new RegExp(`^${item.rcept_no}\\.xml$`)); } catch { raw = unzipEntry(buf, /\.xml$/i); }
-    const head = raw.subarray(0, 200).toString("latin1");
-    const xml = /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8");
-    const src = bizSource(xml);
-    if (!src.overview) {
-      // 다음에 고칠 수 있게 이 회사 보고서의 절 제목을 남긴다
+  const items = (j.list || []).filter((x) => /사업보고서/.test(x.report_nm || "")).slice(0, 3);
+  if (!items.length) return null;
+  let noOverview = null, retry = false;
+  for (const item of items) {
+    const doc = await dartDocument(item.rcept_no, corp.name);
+    if (doc === null) { retry = true; break; } // 못 받았으면 설명을 만들지 않고 다음 실행에서 다시 (회사 이름만으로 쓰지 않는다)
+    if (doc.missing) { console.log(`[joker] ${corp.name} ${item.report_nm} 본문 파일 없음 (${doc.missing}) · 이전 보고서로`); continue; }
+    try {
+      let raw;
+      try { raw = unzipEntry(doc.buf, new RegExp(`^${item.rcept_no}\\.xml$`)); } catch { raw = unzipEntry(doc.buf, /\.xml$/i); }
+      const head = raw.subarray(0, 200).toString("latin1");
+      const xml = /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8");
+      const src = bizSource(xml);
+      if (src.overview) return { ...src, report: item.report_nm, noDoc: false };
+      // 다음에 고칠 수 있게 이 보고서의 절 제목을 남긴다
       const titles = [...xml.matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
-      console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명) · 제목 ${titles.length}개: ${titles.slice(0, 40).join(" / ").slice(0, 900)}`);
+      console.warn(`[joker] ${corp.name} ${item.report_nm} 에서 '사업의 개요'를 찾지 못했습니다 · 제목 ${titles.length}개: ${titles.slice(0, 40).join(" / ").slice(0, 900)}`);
+      noOverview ||= { ...src, report: item.report_nm, noDoc: true };
+    } catch (e) {
+      // 압축이 깨졌거나 형식이 다르면 회사 이름만으로 쓰지 않고 다음 실행에서 다시 받는다
+      console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message}) — 다음 실행에서 다시`);
+      retry = true;
     }
-    return { ...src, report: item.report_nm, noDoc: !src.overview };
-  } catch (e) {
-    // 압축이 깨졌거나 형식이 다르면 회사 이름만으로 쓰지 않고 다음 실행에서 다시 받는다
-    console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message}) — 다음 실행에서 다시`);
-    return undefined;
   }
+  if (retry) return undefined;
+  if (noOverview) { console.warn(`[joker] ${corp.name} 사업보고서 ${items.length}건 모두 '사업의 개요'가 없어 회사 이름으로만 설명합니다`); return noOverview; }
+  console.warn(`[joker] ${corp.name} 사업보고서 ${items.length}건 모두 본문 파일이 없습니다 — 다음 실행에서 다시`);
+  return undefined;
 }
 // 사업보고서 본문 ZIP 은 큰 회사면 수십 MB 라 일반 조회의 30초 제한으로는 못 받는다
 // (2026-12-18 첫 실행에서 40개 중 30개가 시간 초과로 회사 이름만으로 설명됨). 따로 3분 제한, 3번까지 다시 시도한다
+// 반환: { buf } · DART 에 본문 파일이 없으면 { missing: 메시지 } (다시 시도하지 않음) · 못 받으면 null
 async function dartDocument(rcept, name) {
   let last;
   for (let a = 0; a < 3; a++) {
@@ -418,12 +428,14 @@ async function dartDocument(rcept, name) {
       const r = await fetch(`${DART_BASE}/api/document.xml?${new URLSearchParams({ crtfc_key: KEY, rcept_no: rcept })}`, { signal: AbortSignal.timeout(180000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const buf = Buffer.from(await r.arrayBuffer());
-      // 정상 응답은 ZIP(PK). 아니면 DART 가 HTTP 200 으로 돌려준 오류 본문이다 (2026-12-18 한화에어로스페이스)
+      // 정상 응답은 ZIP(PK). 아니면 DART 가 HTTP 200 으로 돌려준 오류 본문이다
       if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) {
         const head = buf.subarray(0, 300).toString("utf8").replace(/\s+/g, " ");
-        throw new Error(`ZIP 이 아닌 응답 ${buf.length}바이트: ${(head.match(/<message>([^<]*)/)?.[1] || head).slice(0, 120)}`);
+        const msg = (head.match(/<message>([^<]*)/)?.[1] || head).slice(0, 120);
+        if (/존재하지 않|<status>01[34]</.test(head)) return { missing: msg };
+        throw new Error(`ZIP 이 아닌 응답 ${buf.length}바이트: ${msg}`);
       }
-      return buf;
+      return { buf };
     } catch (e) { last = e; await sleep(5000 * (a + 1)); }
   }
   console.warn(`[joker] ${name} 사업보고서 본문을 받지 못했습니다 (${last?.message || last}) — 다음 실행에서 다시`);
