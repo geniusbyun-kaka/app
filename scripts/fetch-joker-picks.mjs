@@ -386,21 +386,36 @@ async function fetchBizSource(corp) {
   if (!j) return undefined;
   const item = (j.list || []).find((x) => /사업보고서/.test(x.report_nm || ""));
   if (!item) return null;
-  const res = await dart("document.xml", { rcept_no: item.rcept_no });
-  if (!res) return undefined;
+  const buf = await dartDocument(item.rcept_no, corp.name);
+  if (!buf) return undefined; // 못 받았으면 설명을 만들지 않고 다음 실행에서 다시 (회사 이름만으로 쓰지 않는다)
   try {
-    const buf = Buffer.from(await res.arrayBuffer());
     let raw;
     try { raw = unzipEntry(buf, new RegExp(`^${item.rcept_no}\\.xml$`)); } catch { raw = unzipEntry(buf, /\.xml$/i); }
     const head = raw.subarray(0, 200).toString("latin1");
     const xml = /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8");
     const src = bizSource(xml);
     if (!src.overview) console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명)`);
-    return { ...src, report: item.report_nm };
+    return { ...src, report: item.report_nm, noDoc: !src.overview };
   } catch (e) {
     console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message})`);
     return null;
   }
+}
+// 사업보고서 본문 ZIP 은 큰 회사면 수십 MB 라 일반 조회의 30초 제한으로는 못 받는다
+// (2026-12-18 첫 실행에서 40개 중 30개가 시간 초과로 회사 이름만으로 설명됨). 따로 3분 제한, 3번까지 다시 시도한다
+async function dartDocument(rcept, name) {
+  let last;
+  for (let a = 0; a < 3; a++) {
+    if (budgetOut || timeOut || calls >= MAX_CALLS) return null;
+    calls++;
+    try {
+      const r = await fetch(`${DART_BASE}/api/document.xml?${new URLSearchParams({ crtfc_key: KEY, rcept_no: rcept })}`, { signal: AbortSignal.timeout(180000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return Buffer.from(await r.arrayBuffer());
+    } catch (e) { last = e; await sleep(5000 * (a + 1)); }
+  }
+  console.warn(`[joker] ${name} 사업보고서 본문을 받지 못했습니다 (${last?.message || last}) — 다음 실행에서 다시`);
+  return null;
 }
 
 async function main() {
@@ -639,7 +654,8 @@ async function main() {
     biz.notified ||= [];
     const order = [];
     for (let i = 0; i < Math.max(verdicts.kospi.length, verdicts.kosdaq.length); i++) for (const k of ["kospi", "kosdaq"]) if (verdicts[k][i]) order.push(verdicts[k][i]);
-    const fresh = (b) => b && b.v === BIZ_VERSION && b.year === LAST_YEAR;
+    // 사업보고서 본문을 근거로 만든 것만 확정. 본문에서 '사업의 개요'를 못 찾은 회사(noDoc)만 이름 기준 설명을 그대로 둔다
+    const fresh = (b) => b && b.v === BIZ_VERSION && b.year === LAST_YEAR && (b.src === "dart" || b.noDoc);
     if (!claudeReady()) console.log("[joker] ANTHROPIC_API_KEY · CLAUDE_CODE_OAUTH_TOKEN 이 없어 사업 모델 설명과 원칙 1 판단을 건너뜁니다");
     else {
       let made = 0, failRun = 0;
@@ -657,7 +673,7 @@ async function main() {
         ].filter(Boolean).join(" · ");
         try {
           const out = await bizJudge({ name: r.name, ticker: r.ticker, market: r.market, overview: src?.overview, products: src?.products, facts });
-          biz.items[r.ticker] = { v: BIZ_VERSION, text: out.text, p1: out.p1, src: src?.overview ? "dart" : "name", report: src?.report || null, year: LAST_YEAR, date: now.toISOString().slice(0, 10) };
+          biz.items[r.ticker] = { v: BIZ_VERSION, text: out.text, p1: out.p1, src: src?.overview ? "dart" : "name", noDoc: !!(src?.noDoc || src === null), report: src?.report || null, year: LAST_YEAR, date: now.toISOString().slice(0, 10) };
           made++; failRun = 0;
           console.log(`[joker] ${r.name} 원칙 1: ${Object.entries(out.p1).map(([k, v]) => `${k} ${v.pass ? "통과" : "탈락"}`).join(" · ")}`);
         } catch (e) { failRun++; console.warn(`[joker] ${r.name} 사업 모델·원칙 1 판단 실패: ${e.message}`); }
@@ -668,7 +684,9 @@ async function main() {
     // 행에 붙인다: 사업 모델 문장은 biz, 원칙 1 판단은 게이트 g1 (AI 판단이 없으면 'AI 판단 전')
     for (const key of ["kospi", "kosdaq"]) {
       verdicts[key] = verdicts[key].map((r) => {
-        const b = biz.items[r.ticker]?.v === BIZ_VERSION ? biz.items[r.ticker] : null; // 지난 연도 판단도 새로 만들 때까지는 그대로 쓴다
+        // 지금 버전이거나 사업보고서 본문을 근거로 만든 예전 판단은 새로 만들 때까지 그대로 쓴다 (본문 없이 쓴 예전 판단은 쓰지 않는다)
+        const c = biz.items[r.ticker];
+        const b = c && (c.v === BIZ_VERSION || c.src === "dart") ? c : null;
         const row = r.gates ? applyP1(r, b?.p1) : r;
         return b?.text ? { ...row, biz: { text: b.text, src: b.src } } : row;
       });
