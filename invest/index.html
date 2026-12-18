@@ -2625,8 +2625,9 @@ function guruBuys(f, h) {
     if (!x) { prevShares = null; buys.length = 0; preData = false; inherited = false; continue; }
     if (x.change === "first") preData = true;
     if (x.corpFrom) inherited = true;
-    if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
-    else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
+    // 분할이 있던 분기: 앞선 매수 수량과 직전 주식수를 분할 뒤 기준으로 환산한 뒤 그 분기 매매를 본다
+    if (x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; if (prevShares != null) prevShares *= x.splitRatio; }
+    if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
     prevShares = x.shares;
   }
@@ -5169,6 +5170,25 @@ function ensureFilings() {
 }
 // 분기별 변화·연속 매수 계산. 주식수가 2배 이상 뛰는데 평가액이 그만큼 안 늘면 액면분할로 본다.
 // 13F 스냅샷에 티커가 비어 오는 CUSIP 보정 (주로 신규 상장 해외 법인). 티커가 없으면 관심 종목·현재가와 이어지지 않아
+// ── 주식 분할 (2026-12-18) ──
+// 분할은 회사가 하는 일이라 따로 표시하지 않고, 분할 배수만큼 주식수를 맞춘 뒤 매수·매도·변동 없음으로 나눈다.
+// 분할 배수는 13F 수집 단계(scripts/split-check.mjs)가 주가 기록과 맞춰 확인해 h.split 에 적는다 (1 = 분할 없음).
+// 주가 기록이 없는 종목만 아래 guessSplit 로 추정한다 (split-check.mjs 와 같은 규칙. 고치면 둘 다 고칠 것).
+// 예전 판정은 13F 모양만 보고 약 100건을 분할(S)로 읽었다: 퍼스트 이글 ATRC 2026년 3분기는 절반 매도 뒤 주가가 두 배가 된 것.
+const SPLIT_RATIOS = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
+const SPLIT_ALL = [...SPLIT_RATIOS, ...SPLIT_RATIOS.map((x) => 1 / x)];
+function nearestSplitRatio(x, tol) {
+  if (!(x > 0)) return null;
+  let best = null, err = Infinity;
+  for (const n of SPLIT_ALL) { const e = Math.abs(x / n - 1); if (e < err) { err = e; best = n; } }
+  return err <= tol ? best : null;
+}
+function guessSplit(r, vr) {
+  if (!(r > 0) || !(vr > 0)) return 1;
+  const n = nearestSplitRatio(r, 0.05);
+  if (!n || (n < 3 && n > 1 / 3)) return 1;
+  return vr >= 0.67 && vr <= 1.5 ? n : 1;
+}
 // 13F 에 들어 있어도 "13F 반영 전 신규 지분"으로 잘못 보인다 (2026-12-01 버크셔 3분기 Bending Spoons 2,069만 주 사례)
 const CUSIP_TICKER = { T19377109: "BSP" };
 function analyzeFilings(f) {
@@ -5183,13 +5203,10 @@ function analyzeFilings(f) {
       if (!prev) { h.change = "first"; h.pct = null; continue; }
       if (!p) { h.change = "new"; h.pct = null; continue; }
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
-      // 분할 판정: 주식수가 크게 바뀌었는데 1주당 평가액도 그만큼 반대로 움직였으면 액면분할·병합으로 본다.
-      // 주식수가 줄어든 경우(병합)는 평가액이 거의 그대로일 때만 병합으로 본다. 대형주 병합은 드물고, 절반을 판 뒤
-      // 주가가 오른 경우가 훨씬 흔하다 (퍼스트 이글 WDAY 1,765만→882만 주 매도가 병합으로 읽혀
-      // '판 적 없이 꾸준히 모으는 종목'에 오르던 문제 · 2026-12-14)
-      const splitLike = vr != null && Math.abs(vr / r - 1) > 0.35 && (r >= 1.9 || (r <= 0.55 && Math.abs(vr - 1) < 0.15));
-      if (splitLike) { h.change = "split"; h.pct = null; h.splitRatio = r; continue; }
-      h.pct = r - 1;
+      // 분할이 있었으면 분할 배수만큼 직전 주식수를 맞춘 뒤 증감을 본다 (2026-12-18, 위 guessSplit 설명)
+      const k = h.split > 0 ? h.split : guessSplit(r, vr);
+      if (k !== 1) h.splitRatio = k; else delete h.splitRatio;
+      h.pct = r / k - 1;
       h.change = h.pct > 0.005 ? "inc" : h.pct < -0.005 ? "dec" : "same";
     }
     if (prev) for (const p of prev.holdings) if (!q.map.has(p.cusip)) q.exits.push(p);
@@ -5222,15 +5239,14 @@ function analyzeFilings(f) {
   }
   return { ...f, quarters: qs, latest };
 }
-const CH_LABEL = { new: "신규", inc: "증가", dec: "감소", same: "변동 없음", split: "분할", first: "–", none: "" };
-function histHtml(hist) { return `<span class="hist">${hist.map((c) => c === "inc" ? '<span class="u">▲</span>' : c === "new" ? '<span class="x">N</span>' : c === "dec" ? '<span class="d">▼</span>' : c === "same" ? '<span class="n">·</span>' : c === "split" ? '<span class="n">S</span>' : '<span class="n"> </span>').join("")}</span>`; }
+const CH_LABEL = { new: "신규", inc: "증가", dec: "감소", same: "변동 없음", first: "–", none: "" };
+function histHtml(hist) { return `<span class="hist">${hist.map((c) => c === "inc" ? '<span class="u">▲</span>' : c === "new" ? '<span class="x">N</span>' : c === "dec" ? '<span class="d">▼</span>' : c === "same" ? '<span class="n">·</span>' : '<span class="n"> </span>').join("")}</span>`; }
 function tickerHtml(h) {
   const inIdx = h.ticker && state.stockIndex?.items.some((x) => x.symbol === h.ticker);
   return `<span class="tk ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${h.ticker}"` : ""}>${h.ticker || "–"}</span><span class="nm">${h.name}</span>`;
 }
 function changeHtml(h) {
   if (h.change === "new") return '<span class="tag new">신규</span>';
-  if (h.change === "split") return `<span class="tag">분할 ×${fmt.n(h.splitRatio, 0)}</span>`;
   if (h.change === "inc") return `<span class="pos" title="직전 분기 대비 보유 주식수 증감률">주식수 +${fmt.n(h.pct * 100, 1)}%</span><span class="tag inc">매수</span>`;
   if (h.change === "dec") return `<span class="neg" title="직전 분기 대비 보유 주식수 증감률">주식수 ${fmt.n(h.pct * 100, 1)}%</span><span class="tag dec">매도</span>`;
   if (h.change === "same") return '<span class="faint">변동 없음</span>';
@@ -5310,7 +5326,7 @@ function renderBuffettQuarter() {
   const q = f.quarters.find((x) => x.period === period) || f.latest;
   const idx = f.quarters.indexOf(q);
   const cnt = (c) => q.holdings.filter((h) => h.change === c).length;
-  $("#bf-sum").innerHTML = idx === 0 ? `데이터 범위의 첫 분기라 전분기 비교가 없습니다.` : `전분기(${f.quarters[idx - 1].period}) 대비 신규 <strong>${cnt("new")}</strong> · 매수 <strong>${cnt("inc")}</strong> · 매도 <strong>${cnt("dec")}</strong> · 청산 <strong>${q.exits.length}</strong>${q.exits.length ? ` (${q.exits.map((h) => h.ticker || h.name).join(", ")})` : ""}${cnt("split") ? ` · 분할 ${cnt("split")}` : ""}`;
+  $("#bf-sum").innerHTML = idx === 0 ? `데이터 범위의 첫 분기라 전분기 비교가 없습니다.` : `전분기(${f.quarters[idx - 1].period}) 대비 신규 <strong>${cnt("new")}</strong> · 매수 <strong>${cnt("inc")}</strong> · 매도 <strong>${cnt("dec")}</strong> · 청산 <strong>${q.exits.length}</strong>${q.exits.length ? ` (${q.exits.map((h) => h.ticker || h.name).join(", ")})` : ""}`;
   const hist8 = (h) => f.quarters.slice(Math.max(0, idx - 7), idx + 1).map((x) => x.map.get(h.cusip)?.change || "none");
   $("#bf-holdings tbody").innerHTML = q.holdings.map((h) => `<tr><td class="txt">${tickerHtml(h)}</td><td>${fmt.n(h.weight * 100, 1)}%</td><td>${fmtB(h.value)}</td><td>${fmtSh(h.shares)}</td><td class="txt">${changeHtml(h)}</td><td>${histHtml(hist8(h))}</td></tr>`).join("");
 }

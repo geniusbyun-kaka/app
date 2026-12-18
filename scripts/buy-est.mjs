@@ -21,6 +21,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { guessSplit } from "./split-check.mjs";
 
 export const VERSION = 1;
 
@@ -59,9 +60,10 @@ export function analyzeFilings(f) {
       if (!prev) { h.change = "first"; h.pct = null; continue; }
       if (!p) { h.change = "new"; h.pct = null; continue; }
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
-      const splitLike = vr != null && Math.abs(vr / r - 1) > 0.35 && (r >= 1.9 || (r <= 0.55 && Math.abs(vr - 1) < 0.15));
-      if (splitLike) { h.change = "split"; h.pct = null; h.splitRatio = r; continue; }
-      h.pct = r - 1;
+      // 분할이 있었으면 분할 배수만큼 직전 주식수를 맞춘 뒤 증감을 본다 (2026-12-18, split-check.mjs 설명)
+      const k = h.split > 0 ? h.split : guessSplit(r, vr);
+      if (k !== 1) h.splitRatio = k; else delete h.splitRatio;
+      h.pct = r / k - 1;
       h.change = h.pct > 0.005 ? "inc" : h.pct < -0.005 ? "dec" : "same";
     }
     if (prev) for (const p of prev.holdings) if (!q.map.has(p.cusip)) q.exits.push(p);
@@ -111,8 +113,8 @@ export function guruBuys(f, h) {
     if (!x) { prevShares = null; buys.length = 0; preData = false; inherited = false; continue; }
     if (x.change === "first") preData = true;
     if (x.corpFrom) inherited = true;
-    if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
-    else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
+    if (x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; if (prevShares != null) prevShares *= x.splitRatio; }
+    if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
     prevShares = x.shares;
   }

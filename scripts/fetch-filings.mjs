@@ -10,6 +10,7 @@
 //   events.json      13F 사이의 매매 공시 (Form 4 · Schedule 13D/G, 최근 200일)
 //   cusips.json      CUSIP → 티커 매핑 캐시 (OpenFIGI). 다음 실행에서 재사용
 //   sched13-index.json  13D/G 공시별 발행사·지분율 캐시. 같은 회사의 직전 공시 지분율(prevPercent)을 찾는 데 쓴다
+//   splits.json      분기 사이 주식 분할 확인 캐시 ("CUSIP|분기": 분할 배수, 1 = 분할 없음). split-check.mjs 참고
 // FILERS 에서 빠진 투자자의 이전 JSON 은 실행이 끝날 때 출력 폴더에서 지운다.
 //
 // 보고 주체가 바뀐 경우(13F-NT 통지만 남는 경우) 통지를 따라가 실제 보고 CIK 를 자동 발견하고
@@ -23,6 +24,7 @@
 
 import { mkdir, writeFile, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
+import { annotateSplits, decodeStock } from "./split-check.mjs";
 
 const OUT_DIR = process.argv[2] || "filings-out";
 // dollarFloor: 분기 평가액 합이 이보다 작으면 천 달러 단위 보고서로 보고 1000을 곱한다 (2023년 이전 양식)
@@ -59,6 +61,8 @@ const KNOWN = {
   // 해외 법인(CUSIP 이 G/H 로 시작)은 OpenFIGI 미국 거래소 조회에 안 잡히는 경우가 있어 직접 적어둔다
   "H1467J104": "CB", "G0403H108": "AON", "G85158106": "STNE", "G7709Q104": "RPRX", "G6683N103": "NU", "G6693N103": "NU",
   "G0176J109": "ALLE", "G9001E102": "LILA", "G9001E128": "LILAK", "G5480U104": "LBTYA", "G5480U120": "LBTYK",
+  // 2026-12-18 레전드 연속 매수 점검에서 티커가 비어 차트로 못 가던 종목 (클라르만 · 러브)
+  "G25508105": "CRH", "Y2573F102": "FLEX", "G4412G101": "HLF", "G0750C108": "AXTA",
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -424,8 +428,20 @@ async function main() {
   if (!results.length) throw new Error("모든 filer 수집 실패");
   const cusips = [...new Set(results.flatMap((r) => r.quarters.flatMap((q) => q.holdings.map((h) => h.cusip))))];
   const tickerMap = await mapTickers(cusips, await loadCache("cusips.json"));
+  for (const r of results) for (const q of r.quarters) for (const h of q.holdings) { h.ticker = tickerMap[h.cusip]?.ticker?.replace(/\//g, "-") || null; }
+  // 주식 분할 확인 (2026-12-18): stocks 브랜치의 분할 반영 종가와 13F 의 1주당 가격 변화를 맞춰 h.split 을 적는다
+  const splitCache = (await loadCache("splits.json")) || {};
+  try {
+    const stocksBase = process.env.STOCKS_BASE || `https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app"}/stocks/`;
+    const loadStock = async (t) => {
+      const res = await fetch(`${stocksBase}stocks/${encodeURIComponent(t)}.json`, { signal: AbortSignal.timeout(20000) });
+      return res.ok ? decodeStock(await res.json()) : null;
+    };
+    const st = await annotateSplits(results, loadStock, splitCache);
+    console.log(`[13f] 분할 확인: 의심 ${st.checked}건 중 분할 ${st.split} · 분할 아님 ${st.confirmedNone} · 주가 기록 없음 ${st.unknown}`);
+  } catch (err) { console.warn(`[13f] 분할 확인 실패 (앱이 추정으로 대신함): ${err.message}`); }
+  await writeFile(path.join(OUT_DIR, "splits.json"), JSON.stringify(splitCache));
   for (const r of results) {
-    for (const q of r.quarters) for (const h of q.holdings) { h.ticker = tickerMap[h.cusip]?.ticker?.replace(/\//g, "-") || null; }
     const out = { updated: new Date().toISOString(), cik: r.filer.cik, extraCiks: r.extraCiks, filer: r.filer.name, source: "SEC EDGAR 13F-HR · 티커: OpenFIGI", quarters: r.quarters, filings: r.filings };
     await writeFile(path.join(OUT_DIR, r.filer.file), JSON.stringify(out));
     const last = r.quarters.at(-1);
@@ -448,7 +464,7 @@ async function main() {
     console.warn(`[13f] events.json 생성 실패: ${err.message}`);
   }
   // FILERS 에서 빠진 투자자의 이전 스냅샷은 지운다 (filings 브랜치에 남아 있지 않도록)
-  const keep = new Set([...FILERS.map((f) => f.file), "cusips.json", "events.json", "sched13-index.json"]);
+  const keep = new Set([...FILERS.map((f) => f.file), "cusips.json", "events.json", "sched13-index.json", "splits.json"]);
   for (const name of await readdir(OUT_DIR)) {
     if (name.endsWith(".json") && !keep.has(name)) { await rm(path.join(OUT_DIR, name)); console.log(`[13f] 목록에서 빠진 파일 삭제: ${name}`); }
   }

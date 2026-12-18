@@ -20,6 +20,7 @@
 
 import { readFile } from "node:fs/promises";
 import { yahooChart } from "./yahoo.mjs";
+import { guessSplit } from "./split-check.mjs";
 // web-push 는 실제 발송 때만 동적 로드 (DRY_RUN·시크릿 미설정이면 설치 없이도 계산까지 돌아가게)
 
 const REPO = process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app";
@@ -61,9 +62,10 @@ function analyzeFilings(f) {
       if (!prev) { h.change = "first"; continue; }
       if (!p) { h.change = "new"; continue; }
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
-      // 주식수가 줄어든 병합은 평가액이 거의 그대로일 때만 (앱과 동일 · 절반 매도가 병합으로 읽히던 문제 2026-12-14)
-      if (vr != null && Math.abs(vr / r - 1) > 0.35 && (r >= 1.9 || (r <= 0.55 && Math.abs(vr - 1) < 0.15))) { h.change = "split"; h.splitRatio = r; continue; }
-      const pct = r - 1;
+      // 분할이 있었으면 분할 배수만큼 직전 주식수를 맞춘 뒤 증감을 본다 (앱과 동일 · split-check.mjs 설명, 2026-12-18)
+      const k = h.split > 0 ? h.split : guessSplit(r, vr);
+      if (k !== 1) h.splitRatio = k;
+      const pct = r / k - 1;
       h.pct = pct;
       h.change = pct > 0.005 ? "inc" : pct < -0.005 ? "dec" : "same";
     }
@@ -85,8 +87,8 @@ function guruBuys(qs, h) {
   for (const q of qs) {
     const x = q.map.get(h.cusip);
     if (!x) { prevShares = null; buys.length = 0; continue; } // 전량 매도 전 매수분은 지금 보유분의 단가가 아니다 (앱과 동일)
-    if (x.change === "split" && x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; }
-    else if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
+    if (x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; if (prevShares != null) prevShares *= x.splitRatio; }
+    if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
     else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
     prevShares = x.shares;
   }
