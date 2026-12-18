@@ -61,30 +61,31 @@ export function claudeReady() {
 
 const userMsg = (items) => `아래 ${items.length}개 항목을 규칙대로 번역해 주세요.\n\n${JSON.stringify(items)}`;
 
-async function callApi(items) {
+// 범용 호출: system · schema · user 를 받아 JSON 을 돌려준다 (번역과 판정 시리즈 사업 설명이 같이 쓴다)
+async function callApi({ system, schema, user, label, effort = "low", maxTokens = 64000 }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic();
   const stream = client.beta.messages.stream({
     model: MODEL,
-    max_tokens: 64000,
+    max_tokens: maxTokens,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default", // 안전 분류기가 거절하면 Anthropic 권장 모델로 서버에서 다시 시도
-    output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-    system: SYSTEM,
-    messages: [{ role: "user", content: userMsg(items) }],
+    output_config: { effort, format: { type: "json_schema", schema } },
+    system,
+    messages: [{ role: "user", content: user }],
   });
   const response = await stream.finalMessage();
   if (response.stop_reason === "refusal") throw new Error(`Claude 가 요청을 거절했습니다 (${response.stop_details?.category ?? "분류 없음"})`);
   if (response.stop_reason === "max_tokens") throw new Error("응답이 max_tokens 에서 잘렸습니다");
   const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  console.log(`[translate] Claude ${response.model} · ${items.length}개 · 입력 ${response.usage?.input_tokens} · 출력 ${response.usage?.output_tokens} 토큰`);
+  console.log(`[${label}] Claude ${response.model} · 입력 ${response.usage?.input_tokens} · 출력 ${response.usage?.output_tokens} 토큰`);
   return JSON.parse(text);
 }
 
-function callCli(items, model) {
+function callCli({ system, schema, user, label }, model) {
   const args = [
-    "-p", "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA),
-    "--system-prompt", SYSTEM, "--model", model, "--fallback-model", "sonnet",
+    "-p", "--output-format", "json", "--json-schema", JSON.stringify(schema),
+    "--system-prompt", system, "--model", model, "--fallback-model", "sonnet",
     "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--setting-sources", "",
   ];
   return new Promise((resolve, reject) => {
@@ -100,23 +101,27 @@ function callCli(items, model) {
       let res;
       try { res = JSON.parse(out); } catch { return reject(new Error(`claude CLI 응답을 읽지 못했습니다 (code ${code}): ${(err || out).slice(0, 400)}`)); }
       if (res.is_error || !res.structured_output) return reject(new Error(`claude CLI 오류 (${res.subtype ?? code}): ${String(res.result ?? err).slice(0, 400)}`));
-      console.log(`[translate] Claude 구독(CLI) ${Object.keys(res.modelUsage || {}).join(", ") || model} · ${items.length}개`);
+      console.log(`[${label}] Claude 구독(CLI) ${Object.keys(res.modelUsage || {}).join(", ") || model}`);
       resolve(res.structured_output);
     });
-    child.stdin.end(userMsg(items));
+    child.stdin.end(user);
   });
 }
 
-async function callOnce(items) {
-  if (process.env.ANTHROPIC_API_KEY) return callApi(items);
+// req: { system, schema, user, label, effort }. API 키가 있으면 API, 없으면 구독 CLI (opus → 실패 시 sonnet)
+export async function claudeJson(req) {
+  cleanEnv();
+  if (process.env.ANTHROPIC_API_KEY) return callApi(req);
   const first = process.env.TRANSLATE_CLI_MODEL || "opus";
-  try { return await callCli(items, first); }
+  try { return await callCli(req, first); }
   catch (e) {
     if (first === "sonnet") throw e;
-    console.warn(`[translate] ${first} 로 번역하지 못해 sonnet 으로 다시 시도합니다: ${e.message}`);
-    return callCli(items, "sonnet");
+    console.warn(`[${req.label}] ${first} 로 처리하지 못해 sonnet 으로 다시 시도합니다: ${e.message}`);
+    return callCli(req, "sonnet");
   }
 }
+
+const callOnce = (items) => claudeJson({ system: SYSTEM, schema: SCHEMA, user: userMsg(items), label: `translate ${items.length}개` });
 
 // items: [{ id, kind: "title"|"point"|"para", text }]
 // 돌려주는 값: Map(id → 한국어). 실패한 묶음의 항목은 Map 에 없으므로 호출한 쪽이 무료 번역기로 채운다.

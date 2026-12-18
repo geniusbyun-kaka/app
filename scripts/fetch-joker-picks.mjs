@@ -1,21 +1,22 @@
 #!/usr/bin/env node
-// 조커픽: "버핏·멍거가 한국 시장에서 고른다면" 주간 자동 스크리닝.
+// 버핏 판정 시리즈: "버핏·멍거가 한국 시장에 투자한다면" 주간 자동 판정.
 // DART OpenAPI 에서 상장사들의 연간 사업보고서 재무제표 10년치를 받아 제2 버크셔 투자원칙
 // (scripts/buffett-rules.mjs · 2026-12-15 전면 적용)으로 판정한다.
 //   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류
 //   필수 게이트: 원칙 1(운영진 검토) · 원칙 2 정상 이익력 · 원칙 3 영구 훼손 레드플래그 ·
 //                원칙 4 최악에도 살아남는 재무 · 원칙 5 가격 게이트(정상 이익수익률 + 성장률 ≥ max(10%, 국고채 + 6%p))
-//   100점 점수표: 70점 이상 매수 후보 (안전마진은 정상 오너 어닝스 2단계 DCF로 점수에 들어간다)
-//   매매 가능성 사전 필터 (버핏 기준 아님): 20일 평균 거래대금 10억원 이상
-// 조커픽 "후보"는 게이트 전부 통과 AND 점수 70점 이상 AND 매매 가능성 통과이고, 그중 점수가 가장 높은 1개를 선정한다.
-// (후보는 바로 공개되지 않고 invest/joker-approved.json 에 등록되어야 화면에 나온다. 원칙 1과 T2 진단 일부는 사람이 본다.)
+// 2026-12-18 데이빗 결정: 점수 1위를 뽑던 주간 조커픽을 없애고, 시총 순서대로 매주 코스피·코스닥 1종목씩
+// 판정하는 시리즈 하나로 정리했다. 회원 화면에는 100점 점수 대신 통과/탈락만 보인다.
+// 숫자 게이트를 모두 통과해도 원칙 1(이해할 수 있고 10년 후 더 강할 사업)은 운영진이 invest/joker-approved.json 의
+// approved / rejected 로 정해야 최종 통과·탈락이 된다 (재무만 보면 이노션 같은 계열사 의존 회사도 통과하기 때문).
+// 판정 맨 위에는 DART 사업보고서 '사업의 개요'를 Claude 로 요약한 사업 모델 3~4줄을 붙인다 (scripts/joker-biz.mjs).
 // GitHub Actions 에서 매주 실행되고, 결과 원문은 Supabase paid_content 에 올라간다 (scripts/paid-content.mjs).
 //
 // 결과물 (출력 폴더 기준):
-//   joker-picks.json     프론트가 읽는 주간 픽 (최근 26주)
 //   joker-verdicts.json  버핏 판정 시리즈: 시총 상위 기업(scripts/kr-topcap.json)을 시총 순서대로
 //                        통과/탈락 판정. 통과 종목만 소개하는 코너가 아니라 탈락 사유도 같이 보여준다
-//   candidates.json    체크리스트 통과 종목 전체와 지표 (디버그·확장용)
+//   joker-biz.json     판정 시리즈 종목의 사업 모델 설명 캐시 (티커별 · 새 사업보고서가 나오면 다시 만든다)
+//   candidates.json    전 상장사 중 게이트를 통과한 종목 전체와 지표 (운영진 참고용 · 회원 화면에는 안 나감)
 //   meta.json          수집 진행률 (유니버스 대비 10년치 완비 비율 등)
 //   dart/{corp}.json   회사별 연간 재무 캐시. 과거 연도는 다시 받지 않는다
 //
@@ -36,6 +37,8 @@ import zlib from "node:zlib";
 import { yahooChart, withRetry } from "./yahoo.mjs";
 import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries } from "./joker-series.mjs";
 import { R, RULES_VERSION, fundamentals, prePass, judge, hurdleOf } from "./buffett-rules.mjs";
+import { claudeReady } from "./claude-translate.mjs";
+import { bizSource, bizSummarize } from "./joker-biz.mjs";
 
 const OUT_DIR = process.argv[2] || "joker-out";
 const KEY = process.env.DART_API_KEY?.trim();
@@ -63,7 +66,7 @@ const LAST_YEAR = now.getUTCFullYear() - (now.getUTCMonth() + 1 >= 5 ? 1 : 2);
 const YEARS = Array.from({ length: 10 }, (_, i) => LAST_YEAR - 9 + i);
 
 let KTB10Y = Number(process.env.KTB10Y || 4.3); // 국고채 10년물 % · scripts/kr-topcap.json 의 ktb10y 로 갱신 (가격 게이트 허들·DCF 할인율)
-const NO_REPEAT_WEEKS = 12; // 최근 12주 안에 뽑힌 종목은 다시 뽑지 않는다
+const BIZ_MAX = Number(process.env.BIZ_MAX || 30); // 한 번 실행에서 새로 만드는 사업 모델 설명 수 (나머지는 다음 주)
 const MAX_PRICE_LOOKUPS = 200; // 주가·주식수 조회 상한 (시세 전 게이트 통과가 2026-12 기준 약 110개)
 
 // 금융업·스팩·리츠·지주사는 산식이 맞지 않아 이름으로 거른다 (보수적: 애매하면 제외)
@@ -373,7 +376,30 @@ async function fetchDividendInfo(corp, year) {
 }
 
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fb; } };
-const mondayOf = (d) => { const dt = new Date(d); dt.setUTCDate(dt.getUTCDate() - ((dt.getUTCDay() + 6) % 7)); return dt.toISOString().slice(0, 10); };
+
+// 판정 시리즈 사업 모델 설명용: 최근 사업보고서 본문에서 '사업의 개요'·'주요 제품 및 서비스'를 꺼낸다 (회사당 2건 · 연 1회)
+// 반환: { overview, products, report } · 사업보고서를 못 찾으면 null · DART 를 못 받으면 undefined
+async function fetchBizSource(corp) {
+  const j = await dartJson("list.json", { corp_code: corp.code, bgn_de: `${LAST_YEAR}0101`, pblntf_detail_ty: "A001", page_count: "20" });
+  if (!j) return undefined;
+  const item = (j.list || []).find((x) => /사업보고서/.test(x.report_nm || ""));
+  if (!item) return null;
+  const res = await dart("document.xml", { rcept_no: item.rcept_no });
+  if (!res) return undefined;
+  try {
+    const buf = Buffer.from(await res.arrayBuffer());
+    let raw;
+    try { raw = unzipEntry(buf, new RegExp(`^${item.rcept_no}\\.xml$`)); } catch { raw = unzipEntry(buf, /\.xml$/i); }
+    const head = raw.subarray(0, 200).toString("latin1");
+    const xml = /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8");
+    const src = bizSource(xml);
+    if (!src.overview) console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명)`);
+    return { ...src, report: item.report_nm };
+  } catch (e) {
+    console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message})`);
+    return null;
+  }
+}
 
 async function main() {
   await mkdir(path.join(OUT_DIR, "dart"), { recursive: true });
@@ -420,12 +446,17 @@ async function main() {
   // 운영진 탈락 목록 (invest/joker-approved.json 의 rejected, 2026-12-17): 원칙 1(이해할 수 있고 10년 후 더 강할 사업)은
   // 숫자로 판정하지 않으므로, 운영진이 탈락시킨 종목은 여기서 원칙 1 탈락으로 넣어 조커픽 후보에서 빼고 판정 시리즈에 사유를 보인다
   const reviewFile = process.env.JOKER_REVIEW_FILE || new URL("../invest/joker-approved.json", import.meta.url).pathname;
-  const opsRejected = new Map(((await readJson(reviewFile, {})).rejected || []).map((r) => [String(r.ticker), r.reason || "운영진 판단"]));
+  const review = await readJson(reviewFile, {});
+  const opsRejected = new Map((review.rejected || []).map((r) => [String(r.ticker), r.reason || "운영진 판단"]));
+  // 원칙 1 통과 목록 (2026-12-18): 숫자 게이트를 모두 통과한 종목은 여기 있어야 최종 통과로 보인다
+  const opsApproved = new Map((review.approved || []).filter((r) => r && r.ticker && !r.week).map((r) => [String(r.ticker), r.note || "운영진 판단"]));
   if (opsRejected.size) console.log(`[joker] 운영진 탈락 목록 ${opsRejected.size}개: ${[...opsRejected.keys()].join(", ")}`);
+  if (opsApproved.size) console.log(`[joker] 원칙 1 통과 목록 ${opsApproved.size}개: ${[...opsApproved.keys()].join(", ")}`);
   const mktArgs = (m, ticker) => ({
     price: m.quote?.price, shares: m.shares, hi52: m.quote?.hi52, lo52: m.quote?.lo52, avgValueEok: m.quote?.avgValueEok,
     majorHolder: m.mh, divTotEok: m.div?.totEok ?? null, divCut: m.div?.cut ?? null, audit: m.audit, ktb: KTB10Y,
     opsReject: opsRejected.get(String(ticker)) || null,
+    opsApprove: opsApproved.get(String(ticker)) || null,
   });
 
   // 시세 전 게이트(원칙 2·3·4)를 통과한 종목의 시세를 받아 트랙·가격 게이트·점수까지 판정해 후보 목록에 넣는다.
@@ -538,28 +569,6 @@ async function main() {
   const candList = [...candidates.values()].sort((a, b) => b.score.total - a.score.total || (b.internal.margin ?? -9) - (a.internal.margin ?? -9));
   await writeFile(path.join(OUT_DIR, "candidates.json"), JSON.stringify({ updated: now.toISOString(), lastYear: LAST_YEAR, coverage: cover, rules: RULES_VERSION, candidates: candList }, null, 1));
 
-  // 3) 주간 픽 갱신 (수집률이 낮은 초기에는 픽을 뽑지 않고 진행률만 기록)
-  const picksFile = path.join(OUT_DIR, "joker-picks.json");
-  const prev = await readJson(picksFile, { picks: [] });
-  const picks = (prev.picks || []).filter((p) => p.week !== mondayOf(now)); // 같은 주에 다시 돌리면 교체 (멱등)
-  const recentTickers = new Set(picks.slice(0, NO_REPEAT_WEEKS).map((p) => p.ticker));
-  // 픽은 게이트 전부 통과(회색지대 제외) AND 점수 70점 이상. 그중 점수 1위
-  const top = candList.find((c) => c.verdict === "pass" && c.score.total >= R.scoreBuy && !recentTickers.has(c.ticker));
-  if (cover >= MIN_COVER && top) {
-    const { internal, ...pick } = top; // 적정주가·안전마진 숫자는 회원에게 가는 파일에 넣지 않는다 (2026-10-02 결정 · 후보 파일에만 남김)
-    picks.unshift({ week: mondayOf(now), ...pick });
-    console.log(`[joker] 이번 주 조커픽: ${top.name} (${top.ticker}) ${top.track} · ${top.score.total}점 · 안전마진 ${top.internal.margin == null ? "–" : (top.internal.margin * 100).toFixed(1) + "%"}`);
-  } else {
-    console.log(cover < MIN_COVER
-      ? `[joker] 수집률 ${(cover * 100).toFixed(1)}% < ${MIN_COVER * 100}% — 픽은 다음 실행부터 (워크플로를 수동으로 몇 번 더 돌리면 캐시가 채워집니다)`
-      : `[joker] 게이트를 모두 통과하고 ${R.scoreBuy}점 이상인 신규 종목이 이번 주에는 없습니다`);
-  }
-  await writeFile(picksFile, JSON.stringify({
-    updated: now.toISOString().slice(0, 10),
-    rules: RULES_VERSION,
-    note: `DART ${LAST_YEAR} 사업보고서 기반 자동 스크리닝 (10년치 수집 완료 ${complete}/${universe.length}개 회사). 제2 버크셔 투자원칙: 트랙 분류(T1·T2·T3), 필수 게이트 5개(정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 · 가격 게이트 ${hurdleOf(KTB10Y).toFixed(1)}%), 100점 점수 ${R.scoreBuy}점 이상, 매매 가능성(${R.liqDays}일 평균 거래대금 ${R.liqEok}억원 이상)을 모두 통과한 후보 중 점수 1위입니다. 금융사·지주사·스팩·리츠는 제외했습니다.`,
-    picks: picks.slice(0, 26),
-  }, null, 1));
   // ── 버핏 판정 시리즈: 시총 상위 기업(scripts/kr-topcap.json)을 통과/탈락 판정 ──
   // 통과 종목만 소개하는 코너가 아니다: 탈락이면 어떤 기준에서 왜 탈락했는지를 그대로 보여준다.
   if (topcap) {
@@ -597,7 +606,8 @@ async function main() {
       if (fopts.infra) notes.push("규제·인프라 업종이라 순차입금 ÷ EBITDA 3.5배, 이자보상배율 3배 기준을 씁니다");
       // 시세·지분·배당·감사의견. 판정 시리즈는 통과 여부와 무관하게 조회한다 (연 단위 캐시)
       const m = await marketOf(e);
-      const { internal, ...j } = judge(f, mktArgs(m, t.t)); // 적정주가·안전마진은 회원에게 가는 파일에 넣지 않는다
+      // 적정주가·안전마진은 회원에게 가는 파일에 넣지 않는다. 100점 점수도 화면에서 뺐으므로 넣지 않는다 (2026-12-18)
+      const { internal, score, ...j } = judge(f, mktArgs(m, t.t));
       return {
         ...base,
         price: m.quote ? Math.round(m.quote.price) : null,
@@ -632,6 +642,36 @@ async function main() {
       verdicts[key] = frozen.rows;
       published[key] = frozen.published;
     }
+    // 사업 모델 3~4줄: 시리즈 순서(회차가 빠른 종목부터)로 없는 것만 만든다
+    const bizFile = path.join(OUT_DIR, "joker-biz.json");
+    const biz = await readJson(bizFile, { items: {} });
+    biz.items ||= {};
+    const order = [];
+    for (let i = 0; i < Math.max(verdicts.kospi.length, verdicts.kosdaq.length); i++) for (const k of ["kospi", "kosdaq"]) if (verdicts[k][i]) order.push(verdicts[k][i]);
+    if (!claudeReady()) console.log("[joker] ANTHROPIC_API_KEY · CLAUDE_CODE_OAUTH_TOKEN 이 없어 사업 모델 설명은 건너뜁니다");
+    else {
+      let made = 0, failRun = 0;
+      for (const r of order) {
+        if (made >= BIZ_MAX || budgetOut) break;
+        if (failRun >= 3) { console.warn("[joker] 사업 모델 설명이 3번 연속 실패해 이번 실행에서는 멈춥니다 (Claude 토큰·사용량 확인)"); break; }
+        const corp = byStock.get(r.ticker);
+        if (!corp || r.verdict === "excluded" || biz.items[r.ticker]?.year === LAST_YEAR) continue;
+        const src = await fetchBizSource(corp);
+        if (src === undefined) continue; // DART 를 못 받았으면 다음 실행에서
+        try {
+          const text = await bizSummarize({ name: r.name, ticker: r.ticker, market: r.market, overview: src?.overview, products: src?.products });
+          biz.items[r.ticker] = { text, src: src?.overview ? "dart" : "name", report: src?.report || null, year: LAST_YEAR, date: now.toISOString().slice(0, 10) };
+          made++; failRun = 0;
+        } catch (e) { failRun++; console.warn(`[joker] ${r.name} 사업 모델 설명 실패: ${e.message}`); }
+      }
+      biz.updated = now.toISOString().slice(0, 10);
+      await writeFile(bizFile, JSON.stringify(biz, null, 1));
+      console.log(`[joker] 사업 모델 설명 ${made}개 새로 만듦 · 전체 ${Object.keys(biz.items).length}개`);
+    }
+    for (const r of order) { const b = biz.items[r.ticker]; if (b?.text) r.biz = { text: b.text, src: b.src }; }
+    // 운영진 검토가 필요한 종목 (숫자 게이트를 모두 통과했는데 원칙 1 결정이 없음): 로그로 알린다
+    const pending = order.filter((r) => (r.verdict === "pass" || r.verdict === "grey") && !opsApproved.has(r.ticker) && !opsRejected.has(r.ticker));
+    if (pending.length) console.log(`[joker] 원칙 1 검토 필요 (joker-approved.json 의 approved 또는 rejected 에 적어 주세요): ${pending.slice(0, 8).map((r) => `${r.name}(${r.ticker})`).join(", ")}${pending.length > 8 ? ` 외 ${pending.length - 8}개 (시리즈 순서 · 앞쪽부터)` : ""}`);
     await writeFile(path.join(OUT_DIR, "joker-verdicts.json"), JSON.stringify({
       updated: now.toISOString().slice(0, 10),
       seriesStart: SERIES_START, // 첫 공개 주의 월요일. 앱이 이 날부터 매주 코스피·코스닥 1종목씩 공개한다
@@ -639,7 +679,7 @@ async function main() {
       hurdle: hurdleOf(KTB10Y), ktb10y: KTB10Y,
       published, // 공개가 확정된 회차의 시장별 티커 순서 (다음 실행이 이어받아 순서를 지킨다)
       batchSize: 10, // (구버전 앱 호환용 · 현재 앱은 사용하지 않음)
-      note: "제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개 · 100점 점수표)으로 시총 상위 기업을 판정합니다. 통과는 숫자 기준 통과일 뿐 추천이 아니며, 원칙 1(이해할 수 있고 10년 후 더 강할 사업)과 실제 조커픽 선정은 운영진 검토를 따로 거칩니다.",
+      note: "제2 버크셔 투자원칙(트랙 분류 · 필수 게이트 5개)으로 시총 상위 기업을 통과·탈락 판정합니다. 원칙 1(이해할 수 있고 10년 후 더 강할 사업)은 운영진이 판단하고, 통과는 추천이 아닙니다.",
       kospi: verdicts.kospi, kosdaq: verdicts.kosdaq,
     }, null, 1));
     console.log(`[joker] 버핏 판정 시리즈: 코스피 ${verdicts.kospi.length}개 · 코스닥 ${verdicts.kosdaq.length}개 판정 저장`);

@@ -8,9 +8,10 @@
 //   movers           plus   매일 주요 종목 뉴스 최신 회차 원문
 //   movers-history   plus   지난 회차 원문 (최근 6회)
 //   movers-archive   admin  거래일별 보관본 (선정 점수·기사 제목 포함, 검수용)
-//   joker-picks      pro    조커픽 스크리닝 결과 (joker 브랜치에서 옮김)
+//   joker-picks      pro    (2026-12-18 주간 조커픽 폐지 · 더 이상 갱신하지 않음)
 //   joker-verdicts   pro    버핏 판정 시리즈
-//   joker-candidates admin  조커픽 정량 후보 전체
+//   joker-candidates admin  게이트 통과 종목 전체 (운영진 참고용)
+//   joker-biz        admin  판정 시리즈 사업 모델 설명 캐시 (회원에게는 joker-verdicts 의 각 행 biz 로 간다)
 //   joker-approved   pro    운영진 승인 목록 (invest/joker-approved.json)
 //   joker-notes      pro    운영진 노트 (invest/joker-notes.json)
 //   column:<id>      글마다 index.json 의 plan   칼럼의 '=== 회원 전용 ===' 아래
@@ -128,8 +129,8 @@ async function moversPublish(dir) {
   console.log(`[paid] movers 공개본으로 정리 (무료 ${latest.free?.length || 0}종목만 원문, 보관본 폴더 삭제)`);
 }
 
-// ── 조커픽 ──
-const JOKER = [["joker-picks.json", "joker-picks", "pro"], ["joker-verdicts.json", "joker-verdicts", "pro"], ["candidates.json", "joker-candidates", "admin"]];
+// ── 버핏 판정 시리즈 (joker 워크플로) ──
+const JOKER = [["joker-verdicts.json", "joker-verdicts", "pro"], ["candidates.json", "joker-candidates", "admin"], ["joker-biz.json", "joker-biz", "admin"]];
 async function jokerRestore(dir) {
   const got = await getRows(JOKER.map((x) => x[1]));
   for (const [file, key] of JOKER) {
@@ -151,6 +152,7 @@ async function jokerPublish(dir) {
   }
   await putRows(rows);
   for (const [file] of JOKER) await rm(path.join(dir, file), { force: true });
+  await rm(path.join(dir, "joker-picks.json"), { force: true }); // 폐지된 주간 조커픽 파일이 남아 있어도 공개 브랜치에 올리지 않는다
   console.log("[paid] joker 브랜치 스냅샷에서 원문 파일을 뺐습니다 (DART 캐시·meta.json 만 남김)");
 }
 

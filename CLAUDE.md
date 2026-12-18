@@ -23,7 +23,7 @@ mopick 의 GitHub Pages 가 mopickapp.com 으로 서비스합니다.
 | 루트 `index.html`, `manifest.webmanifest`, `icon-*.png` | **새근새근** (아기 수면 일기). 모픽과 무관. 기록이 브라우저에만 저장되므로 주소·구조를 바꾸지 않습니다 |
 | `invest/` | **모픽 앱** (단일 파일 `index.html` 바닐라 JS). 칼럼 글은 `invest/columns/` (쓰는 법은 그 폴더 README) |
 | `scripts/` | 데이터 수집·판정 스크립트 (GitHub Actions 에서 실행) |
-| `.github/workflows/` | 데이터 수집, 조커픽 스크리닝, 푸시 알림, 모픽 배포 |
+| `.github/workflows/` | 데이터 수집, 버핏 판정 시리즈, 푸시 알림, 모픽 배포 |
 | `docs/mopick-logic.md` | 모픽 판정 로직, 운영 캘린더, **결정 로그**. 로직이나 운영을 바꾸면 결정 로그에 한 줄 추가합니다 |
 | `supabase/` | 로그인 DB 스키마와 인증 메일 템플릿 |
 
@@ -36,13 +36,14 @@ mopick 의 GitHub Pages 가 mopickapp.com 으로 서비스합니다.
    `published` 에 고정되어 있고 `scripts/joker-series.mjs` 가 지킵니다. 표기 수정은 괜찮지만 종목과 판정 결과는 그대로 둡니다.
    (2026-12-15 데이빗 결정으로 기준을 제2 버크셔 투자원칙으로 바꾸며 시리즈를 2026-12-21 1회차부터 다시 시작했습니다.
    이런 예외는 데이빗이 명시적으로 결정할 때만 합니다. 판정 로직은 `scripts/buffett-rules.mjs` 한 곳에 있습니다.)
-2. **조커픽은 사람이 승인한 것만 공개합니다.** `invest/joker-approved.json` 에 `{week, ticker}` 로 등록된 픽만
-   라운지에 보입니다. 자동 스크리닝 결과만으로 등록하지 않습니다.
-   운영진이 원칙 1(이해할 수 있고 10년 후 더 강할 사업)에서 탈락시킨 종목은 같은 파일 `rejected` 에 `{ticker, name, date, reason}` 로 적습니다.
-   다음 스크리닝부터 조커픽 후보에서 빠지고 판정 시리즈에는 원칙 1 탈락과 사유가 보입니다 (예: SOOP).
-3. 판정 시리즈의 정성 맥락(블록딜, 지배구조 이슈 등)은 `invest/joker-notes.json` 운영진 노트에 티커별로 적습니다.
+2. **판정 시리즈의 원칙 1(사업 모델)은 사람이 정합니다.** 숫자 게이트를 모두 통과한 종목은 운영진(데이빗)이
+   `invest/joker-approved.json` 의 `approved` `{ticker, name, date, note}` 나 `rejected` `{ticker, name, date, reason}` 에 적어야
+   통과·탈락이 확정되고, 그 전에는 '운영진 검토 중'으로 보입니다. 자동 판정이나 AI 요약만 보고 대신 적지 않습니다 (예: SOOP, 이노션 탈락).
+   회원 화면은 통과/탈락만 보이고 100점 점수는 보이지 않습니다. 주간 조커픽(점수 1위)과 버핏 계산기는 2026-12-18 데이빗 결정으로 없앴습니다.
+3. 판정 시리즈의 정성 맥락(블록딜, 지배구조 이슈 등)은 `invest/joker-notes.json` 의 `notes` 에 티커별로 적습니다.
+   판정 맨 위의 사업 모델 3~4줄은 워크플로가 DART 사업보고서를 Claude 로 요약해 만들고(`scripts/joker-biz.mjs`), 고칠 때는 같은 파일 `biz` 에 티커별로 적습니다.
 4. 구독 등급별 기능 노출(무료, Plus, Pro, Max)은 `PLAN_RANK` / `planRank()` 로 판단합니다. 새 기능은 어느 등급부터인지 먼저 정합니다.
-5. **유료 원문은 공개 파일에 두지 않습니다.** 매일 주요 종목 뉴스 전체, 조커픽·판정 시리즈, 승인 목록·노트, 칼럼 회원 전용 부분은
+5. **유료 원문은 공개 파일에 두지 않습니다.** 매일 주요 종목 뉴스 전체, 판정 시리즈, 원칙 1 판단 목록·노트, 칼럼 회원 전용 부분은
    Supabase `paid_content` 표에 있고 `scripts/paid-content.mjs` 가 워크플로에서 올립니다. 앱은 `paidGet(key)` 로 읽습니다.
    새 유료 콘텐츠를 만들면 같은 방식으로 올리고, 공개 브랜치·사이트에는 무료 부분만 남깁니다.
 
