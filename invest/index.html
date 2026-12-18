@@ -2484,8 +2484,13 @@ function renderGuruPage(id) {
 }
 function guruPicksHtml(g, f) {
   const L = f.latest;
-  const streaks = L.holdings.filter((h) => h.streak >= 2).sort((a, b) => b.streak - a.streak || b.weight - a.weight);
-  const often = L.holdings.filter((h) => h.streak < 2 && h.buys8 >= 2 && !h.sold8).sort((a, b) => b.buys8 - a.buys8 || b.weight - a.weight);
+  // 작은 종목 제외 (2026-12-18): 레전드 픽 매수 가격 따라가기와 같은 기준. 비중 0.5% 미만이면서 평가액도 $150M 미만이면 뺀다
+  // (퍼스트 이글 637억 달러 포트폴리오의 $1M 짜리 DCI 가 '연속 매수 추천' 으로 보이던 문제)
+  const bigEnough = (h) => h.value >= FOLLOW_MIN_VALUE || h.weight >= FOLLOW_MIN_WEIGHT;
+  const streakAll = L.holdings.filter((h) => h.streak >= 2), oftenAll = L.holdings.filter((h) => h.streak < 2 && h.buys8 >= 2 && !h.sold8);
+  const streaks = streakAll.filter(bigEnough).sort((a, b) => b.streak - a.streak || b.weight - a.weight);
+  const often = oftenAll.filter(bigEnough).sort((a, b) => b.buys8 - a.buys8 || b.weight - a.weight);
+  const smallN = streakAll.length + oftenAll.length - streaks.length - often.length;
   const guTicker = (h) => {
     const inIdx = h.ticker && state.stockIndex?.items.some((x) => x.symbol === h.ticker);
     return `<span class="tk2 ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${h.ticker}"` : ""}>${h.ticker || "–"}</span><span class="nm2">${h.name}</span>`;
@@ -2506,8 +2511,9 @@ function guruPicksHtml(g, f) {
   return [
     g.note ? `<div class="notice" style="margin-bottom:0">${g.note}</div>` : "",
     `<p class="desc"><strong>${L.period}</strong> 분기 13F 공시(${L.filed}) 기준입니다. ${g.filer}가 최근 분기까지 <strong>2분기 이상 연속으로</strong> 주식수를 늘린 종목을 추천으로 보여드립니다. 티커를 누르면 종목 차트로 이동합니다.</p>
+    <p class="small faint" style="margin-top:-6px;margin-bottom:8px">포트폴리오 비중 0.5% 미만이면서 평가액도 $150M 미만인 작은 종목은 의미 있는 매수로 보기 어려워 뺐습니다${smallN ? ` (이번 분기 ${smallN}종목)` : ""}.</p>
     <p class="small faint" style="margin-top:-6px;margin-bottom:12px">지금 가격이 레전드의 실제 매수가보다 <strong>싼지 비싼지</strong>(★ 매수 적정 · 매수 고려 · 관망 판단)는 <span class="tag plan-pro">Pro 구독</span> 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p>`,
-    streaks.length ? streaks.map(pick).join("") : `<div class="empty">최근 분기까지 2분기 이상 연속 매수한 종목이 없습니다. 아래 꾸준히 사는 종목과 포트폴리오를 참고하세요.</div>`,
+    streaks.length ? streaks.map(pick).join("") : `<div class="empty">최근 분기까지 2분기 이상 연속 매수한 종목이 없습니다${streakAll.length ? ` (작은 종목 ${streakAll.length}개는 제외)` : ""}. 아래 꾸준히 사는 종목과 포트폴리오를 참고하세요.</div>`,
     often.length ? `<div class="card"><div class="card-head"><h3>참고 · 꾸준히 사는 종목</h3><span class="small faint">연속은 아니지만 최근 8분기 중 2번 이상 매수, 그 사이 매도 없음</span></div>
       <div class="tablewrap"><table><thead><tr><th>종목</th><th>8분기 매수</th><th>최근 8분기</th><th>마지막 매수</th><th>비중</th></tr></thead><tbody>${often.map((h) => `<tr><td class="txt">${tickerHtml(h)}</td><td>${h.buys8}회</td><td>${histHtml(h.hist)}</td><td class="txt">${h.lastBuy || "–"}</td><td>${fmt.n(h.weight * 100, 1)}%</td></tr>`).join("")}</tbody></table></div></div>` : "",
     `<div class="card"><div class="card-head"><h3>${g.filer} 포트폴리오 TOP 10</h3><span class="small faint">${L.period} 기준 · 총 ${L.count}종목 · ${fmtB(L.totalValue)}</span></div>
