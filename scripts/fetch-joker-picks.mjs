@@ -39,7 +39,7 @@ import { yahooChart, withRetry } from "./yahoo.mjs";
 import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries } from "./joker-series.mjs";
 import { R, RULES_VERSION, fundamentals, prePass, judge, hurdleOf, applyP1 } from "./buffett-rules.mjs";
 import { claudeReady } from "./claude-translate.mjs";
-import { bizSource, bizJudge, BIZ_VERSION } from "./joker-biz.mjs";
+import { bizSource, bizJudge, BIZ_VERSION, DOC_PARSER } from "./joker-biz.mjs";
 import { sendAdminPush } from "./admin-push.mjs";
 
 const OUT_DIR = process.argv[2] || "joker-out";
@@ -82,7 +82,8 @@ const EXCLUDE_NAME = /스팩|기업인수목적|리츠|위탁관리부동산|은
 //      재무 생존은 순차입금 대신 ROA(중앙값 1% 이상)로 보고, 보험사의 합산비율은 사업보고서 숫자로 계산할 수 없어 판정 불가
 //   3) 지주사(비금융): 연결재무제표 기준이면 일반 기업과 같은 산식이 맞으므로 전 기준 판정
 //   4) 리츠: 일반 기업 산식으로 계산하되 차입이 구조적이라는 점을 비고에 적는다
-// 이 종목들은 extra: true 로 표시되어 회차(매주 집중분석)를 소비하지 않고 원래 시총 자리에 '추가 판정'으로 붙는다.
+// 2)~4) 는 extra: true 로 표시되어 회차(매주 집중분석)를 소비하지 않고 원래 시총 자리에 '추가 판정'으로 붙는다.
+// 1) 상장 10년 미만 일반 기업은 2026-12-18 부터 정식 회차로 판정한다 (basis 로 N년 기준을 표기).
 // kr-topcap.json 의 k: "infra" 는 철도·전력·통신망 같은 규제·인프라 업종: 순차입금 ÷ EBITDA 3.5배, 이자보상배율 3배로 완화
 const SERIES_MIN_YEARS = 5;
 const FIN_NAME = /은행|증권|보험|카드|캐피탈|금융|생명|화재|해상|손해|저축|자산운용|투자자문|창업투자|벤처투자|인베스트/;
@@ -394,11 +395,16 @@ async function fetchBizSource(corp) {
     const head = raw.subarray(0, 200).toString("latin1");
     const xml = /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8");
     const src = bizSource(xml);
-    if (!src.overview) console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명)`);
+    if (!src.overview) {
+      // 다음에 고칠 수 있게 이 회사 보고서의 절 제목을 남긴다
+      const titles = [...xml.matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+      console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명) · 제목 ${titles.length}개: ${titles.slice(0, 40).join(" / ").slice(0, 900)}`);
+    }
     return { ...src, report: item.report_nm, noDoc: !src.overview };
   } catch (e) {
-    console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message})`);
-    return null;
+    // 압축이 깨졌거나 형식이 다르면 회사 이름만으로 쓰지 않고 다음 실행에서 다시 받는다
+    console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message}) — 다음 실행에서 다시`);
+    return undefined;
   }
 }
 // 사업보고서 본문 ZIP 은 큰 회사면 수십 MB 라 일반 조회의 30초 제한으로는 못 받는다
@@ -411,7 +417,13 @@ async function dartDocument(rcept, name) {
     try {
       const r = await fetch(`${DART_BASE}/api/document.xml?${new URLSearchParams({ crtfc_key: KEY, rcept_no: rcept })}`, { signal: AbortSignal.timeout(180000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return Buffer.from(await r.arrayBuffer());
+      const buf = Buffer.from(await r.arrayBuffer());
+      // 정상 응답은 ZIP(PK). 아니면 DART 가 HTTP 200 으로 돌려준 오류 본문이다 (2026-12-18 한화에어로스페이스)
+      if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) {
+        const head = buf.subarray(0, 300).toString("utf8").replace(/\s+/g, " ");
+        throw new Error(`ZIP 이 아닌 응답 ${buf.length}바이트: ${(head.match(/<message>([^<]*)/)?.[1] || head).slice(0, 120)}`);
+      }
+      return buf;
     } catch (e) { last = e; await sleep(5000 * (a + 1)); }
   }
   console.warn(`[joker] ${name} 사업보고서 본문을 받지 못했습니다 (${last?.message || last}) — 다음 실행에서 다시`);
@@ -602,7 +614,10 @@ async function main() {
           : `상장 이력이 짧아 연속된 사업보고서가 ${SERIES_MIN_YEARS}년치가 안 됩니다 (판정 불가 · 최소 ${SERIES_MIN_YEARS}년)`;
         return { ...base, verdict: "nodata", note };
       }
-      const extra = kind !== "normal" || f.n < YEARS.length;
+      // 2026-12-18 데이빗 결정: 사업보고서가 연속 5년 이상인 일반 기업은 10년이 안 돼도 정식 회차로 판정한다
+      // (레인보우로보틱스 6년). 추가 판정(회차 밖)은 금융·지주·리츠만
+      const extra = kind !== "normal";
+      const short = f.n < YEARS.length;
       const notes = [];
       if (f.n < YEARS.length) notes.push(`최근 ${f.n}년(${f.span}) 사업보고서 기준으로 계산했습니다. 10년 기준은 ${f.n}년으로 바꿔 적용합니다`);
       if (kind === "fin") notes.push(`금융주 트랙: FCF 전환율·매출 정체·이익률 추세는 판정 불가로 두고, 재무 생존은 ${f.insurer ? "보험 합산비율(계산 불가라 판정 불가)" : "ROA"}로 봅니다`);
@@ -619,7 +634,9 @@ async function main() {
         mcapEok: j.nums.mcapEok,
         ...j,
         // 추가 판정: 회차를 소비하지 않고 원래 시총 자리에 붙는다 (basis 는 화면의 기준 표기용)
-        ...(extra ? { extra: true, basis: { years: f.n, span: f.span, kind }, note: notes.join(". ") + "." } : notes.length ? { note: notes.join(". ") + "." } : {}),
+        ...(extra ? { extra: true } : {}),
+        ...(extra || short ? { basis: { years: f.n, span: f.span, kind } } : {}),
+        ...(notes.length ? { note: notes.join(". ") + "." } : {}),
         shares: m.shares ?? null,
       };
     };
@@ -655,7 +672,8 @@ async function main() {
     const order = [];
     for (let i = 0; i < Math.max(verdicts.kospi.length, verdicts.kosdaq.length); i++) for (const k of ["kospi", "kosdaq"]) if (verdicts[k][i]) order.push(verdicts[k][i]);
     // 사업보고서 본문을 근거로 만든 것만 확정. 본문에서 '사업의 개요'를 못 찾은 회사(noDoc)만 이름 기준 설명을 그대로 둔다
-    const fresh = (b) => b && b.v === BIZ_VERSION && b.year === LAST_YEAR && (b.src === "dart" || b.noDoc);
+    // noDoc 은 본문 찾기 규칙(DOC_PARSER)이 바뀌면 다시 시도한다 (2026-12-18 현대자동차·HLB·한화에어로스페이스)
+    const fresh = (b) => b && b.v === BIZ_VERSION && b.year === LAST_YEAR && (b.src === "dart" || (b.noDoc && b.parser === DOC_PARSER));
     if (!claudeReady()) console.log("[joker] ANTHROPIC_API_KEY · CLAUDE_CODE_OAUTH_TOKEN 이 없어 사업 모델 설명과 원칙 1 판단을 건너뜁니다");
     else {
       let made = 0, failRun = 0;
@@ -673,7 +691,7 @@ async function main() {
         ].filter(Boolean).join(" · ");
         try {
           const out = await bizJudge({ name: r.name, ticker: r.ticker, market: r.market, overview: src?.overview, products: src?.products, facts });
-          biz.items[r.ticker] = { v: BIZ_VERSION, text: out.text, p1: out.p1, src: src?.overview ? "dart" : "name", noDoc: !!(src?.noDoc || src === null), report: src?.report || null, year: LAST_YEAR, date: now.toISOString().slice(0, 10) };
+          biz.items[r.ticker] = { v: BIZ_VERSION, text: out.text, p1: out.p1, src: src?.overview ? "dart" : "name", noDoc: !!(src?.noDoc || src === null), parser: DOC_PARSER, report: src?.report || null, year: LAST_YEAR, date: now.toISOString().slice(0, 10) };
           made++; failRun = 0;
           console.log(`[joker] ${r.name} 원칙 1: ${Object.entries(out.p1).map(([k, v]) => `${k} ${v.pass ? "통과" : "탈락"}`).join(" · ")}`);
         } catch (e) { failRun++; console.warn(`[joker] ${r.name} 사업 모델·원칙 1 판단 실패: ${e.message}`); }
