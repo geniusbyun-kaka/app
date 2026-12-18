@@ -1,16 +1,20 @@
 name: Joker picks (Buffett-style KR screen)
 
-# 매주 토요일 오전(한국시간 7시 17분 = 금요일 22:17 UTC) DART 사업보고서 재무제표로 한국 상장사를 버핏식 기준으로
+# 매주 토요일 오전(한국시간 7시 17분 = 금요일 22:17 UTC) DART 사업보고서 재무제표로 한국 시총 상위 기업을
 # (정각 cron 은 GitHub 혼잡으로 5~6시간씩 밀려 토요일 오후 검토와 겹쳤다 — 2026-11-14 결정으로 비정각 시각으로 이동)
-# 스크리닝해 조커픽 후보를 저장합니다. 픽·판정 시리즈·후보 원문은 Supabase paid_content 표에 올리고
-# (2026-12-15 서버 잠금, 앱의 Max 라운지가 로그인 회원에게 읽어 줍니다) `joker` 브랜치에는 DART 캐시와 meta.json 만 남깁니다.
-# 후보는 바로 공개되지 않고, 주말 동안 사업 지배구조·경제적 해자 검토를 거쳐
-# invest/joker-approved.json 에 등록된 픽만 월요일부터 구독자 화면에 나옵니다.
+# 제2 버크셔 투자원칙으로 판정해 버핏 판정 시리즈를 만듭니다 (매주 월요일 코스피·코스닥 1종목씩 공개).
+# 2026-12-18 부터 점수 1위를 뽑던 주간 조커픽은 없앴고, 회원 화면에는 통과/탈락만 보입니다.
+# 판정 시리즈·후보·사업 모델 설명 원문은 Supabase paid_content 표에 올리고 (2026-12-15 서버 잠금)
+# `joker` 브랜치에는 DART 캐시와 meta.json 만 남깁니다.
+# 숫자 게이트를 모두 통과한 종목은 주말 동안 운영진이 원칙 1(사업 모델)을 보고
+# invest/joker-approved.json 의 approved 또는 rejected 에 적어야 최종 통과·탈락으로 보입니다.
+# 실행 로그의 "원칙 1 검토 필요" 줄에 검토할 종목이 나옵니다.
 #
 # 필요한 시크릿: DART_API_KEY — opendart.fss.or.kr 에서 무료 발급 (하루 20,000건 한도).
+# 사업 모델 3~4줄 설명은 Claude 로 만듭니다 (ANTHROPIC_API_KEY 또는 CLAUDE_CODE_OAUTH_TOKEN, 간밤 주요 종목과 같은 시크릿).
+# 둘 다 없으면 설명만 건너뜁니다.
 # 첫 실행은 회사별 10년치 재무를 처음 받느라 캐시가 다 안 찹니다. Actions 탭에서
-# workflow_dispatch 로 며칠에 걸쳐 몇 번 더 돌리면 캐시가 채워지고, 수집률 70%를
-# 넘긴 실행부터 주간 픽이 뽑히기 시작합니다. 이후에는 새 사업보고서 분만 받아 빠릅니다.
+# workflow_dispatch 로 며칠에 걸쳐 몇 번 더 돌리면 캐시가 채워집니다. 이후에는 새 사업보고서 분만 받아 빠릅니다.
 on:
   schedule:
     - cron: "17 22 * * 5"
@@ -34,7 +38,13 @@ jobs:
         with:
           node-version: "22"
 
-      # 조커픽·판정 시리즈·후보 원문은 joker 브랜치가 아니라 Supabase 에 있다 (scripts/paid-content.mjs)
+      - name: Install Anthropic SDK and Claude Code CLI (business model summaries)
+        run: |
+          npm install --no-save --no-audit --no-fund @anthropic-ai/sdk
+          npm install -g --no-audit --no-fund @anthropic-ai/claude-code
+          claude --version
+
+      # 판정 시리즈·후보·사업 모델 설명 원문은 joker 브랜치가 아니라 Supabase 에 있다 (scripts/paid-content.mjs)
       - name: Restore previous cache (past-year financials are reused)
         env:
           SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
@@ -50,11 +60,13 @@ jobs:
       - name: Screen KR market via DART (hourly checkpoint publish)
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
         run: |
-          # 스냅샷의 원문(픽·판정·후보)은 Supabase 에 올리고 브랜치에서는 뺀다. 올리기에 실패하면 그 회차 발행을 건너뛴다
+          # 스냅샷의 원문(판정·후보·사업 설명)은 Supabase 에 올리고 브랜치에서는 뺀다. 올리기에 실패하면 그 회차 발행을 건너뛴다
           publish() {
             rm -rf snap
             cp -r out snap

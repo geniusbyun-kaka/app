@@ -1,4 +1,4 @@
-// 제2 버크셔 투자원칙 (2026-12-15 데이빗 결정으로 조커픽·버핏 판정 시리즈에 전면 적용).
+// 제2 버크셔 투자원칙 (2026-12-15 데이빗 결정으로 버핏 판정 시리즈에 전면 적용).
 // 원문: Claude Doc "제2 버크셔 투자원칙" 4장 최종 체크리스트를 DART 사업보고서 데이터로 옮긴 것.
 //
 // 판정 순서
@@ -9,7 +9,7 @@
 //     원칙 3 영구 훼손 레드플래그 0개 .................... 매출 정체 · 영업이익률 하락 추세 · 감사의견
 //     원칙 4 최악에도 살아남는 재무 ...................... 순차입금 ÷ EBITDA · 이자보상배율 (금융은 ROA)
 //     원칙 5 가격 게이트 ................................ 정상 이익수익률 + 성장률 ≥ max(10%, 국고채 + 6%p) · 트랙별 PER 상한
-//   100점 점수표 (게이트 통과 종목): 70점 이상 매수 후보, 60~69점 관찰, 60점 미만 제외
+//   100점 점수표 (게이트 통과 종목): 운영진 참고용 (candidates.json). 2026-12-18 부터 회원 화면에는 통과/탈락만 보인다
 //
 // 한국 데이터로 옮기며 정한 것
 //   정상 이익 = 정상 ROE(연도별 ROE 의 중앙값) × 최근 지배주주지분. 그래서 정상 이익수익률 = 정상 ROE ÷ PBR
@@ -186,8 +186,9 @@ export function prePass(f, audit = null) {
 export const hurdleOf = (ktb) => Math.max(R.hurdleFloor, ktb + R.hurdleSpread);
 
 // 2단계: 시세까지 넣어 트랙·게이트·점수·판정을 모두 계산
-// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb, opsReject }
+// mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb, opsReject, opsApprove }
 // opsReject: 운영진이 원칙 1 에서 탈락시킨 사유 (invest/joker-approved.json 의 rejected). 있으면 원칙 1 탈락으로 판정한다
+// opsApprove: 운영진이 원칙 1 을 통과시킨 메모 (같은 파일의 approved). 있으면 원칙 1 통과. 둘 다 없으면 운영진 검토 대기(pass: null)
 export function judge(f, mkt = {}) {
   const ktb = mkt.ktb ?? 4.3;
   const hurdle = hurdleOf(ktb);
@@ -228,7 +229,9 @@ export function judge(f, mkt = {}) {
   const roeMin = track === "T3" ? R.roeNormT3 : R.roeNorm;
   const g1 = [mkt.opsReject
     ? { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "탈락 (운영진 판단)", pass: false, review: true, note: String(mkt.opsReject) }
-    : { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "운영진 검토", pass: null, review: true }];
+    : mkt.opsApprove
+      ? { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "통과 (운영진 판단)", pass: true, review: true, ...(mkt.opsApprove !== "운영진 판단" ? { note: String(mkt.opsApprove) } : {}) }
+      : { k: "biz", label: "이해할 수 있고 10년 후 더 강할 사업", rule: "운영진 검토", value: "운영진 검토", pass: null, review: true }];
   const g2 = gate2(f, roeMin), g3 = gate3(f, mkt.audit ?? null), g4 = gate4(f);
   const perCap = track === "T1" ? R.perT1 : track === "T2" ? (t1q ? R.perT1 : R.perT2) : track === "T3" ? R.perT3 : null;
   const hurdleState = epg == null ? null : epg >= hurdle ? true : epg >= hurdle - R.grey ? "grey" : false;
