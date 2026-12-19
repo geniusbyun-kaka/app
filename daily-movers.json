@@ -1,0 +1,217 @@
+{
+ "free": [
+  "TSLA",
+  "AAPL",
+  "MU"
+ ],
+ "items": [
+  {
+   "group": "quantum",
+   "ticker": "RGTI",
+   "name": "리게티 컴퓨팅",
+   "chg": 17.42,
+   "locked": true
+  },
+  {
+   "group": "nuclear",
+   "ticker": "SMR",
+   "name": "뉴스케일 파워",
+   "chg": 15.67,
+   "locked": true
+  },
+  {
+   "chg": 4.6,
+   "name": "테슬라",
+   "group": "analyst",
+   "lines": [
+    "시포트가 목표주가를 483달러로 올리고 사업 잠재력을 높게 평가했습니다.",
+    "텍사스 로보택시 사고로 차질이 커질 수 있다는 우려 기사도 함께 나왔습니다."
+   ],
+   "price": 393.33,
+   "badges": [
+    "투자의견 변경",
+    "시총 상위",
+    "한국인 보유 상위"
+   ],
+   "ticker": "TSLA",
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/tesla-rises-3-seaport-lifts-200808203.html"
+    },
+    {
+     "t": "Simply Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/does-tesla-tsla-face-bigger-191341995.html"
+    }
+   ],
+   "verified": true
+  },
+  {
+   "group": "analyst",
+   "ticker": "PLTR",
+   "name": "팔란티어",
+   "chg": 4.86,
+   "locked": true
+  },
+  {
+   "chg": 2.75,
+   "name": "애플",
+   "group": "bigtech",
+   "lines": [
+    "국채 금리 상승과 달러 강세에도 대형 기술주 중심의 '산타 랠리'가 이어졌습니다.",
+    "비전 프로 개발을 줄인다는 보도가 있었지만 주가는 지수보다 더 올랐습니다."
+   ],
+   "price": 337.76,
+   "badges": [
+    "시총 상위",
+    "한국인 보유 상위",
+    "버크셔 보유"
+   ],
+   "ticker": "AAPL",
+   "sources": [
+    {
+     "t": "MT Newswires",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/us-equity-indexes-rise-week-211621976.html"
+    },
+    {
+     "t": "Simply Wall St.",
+     "u": "https://finance.yahoo.com/technology/articles/apple-aapl-scaling-back-vision-191135981.html"
+    }
+   ],
+   "verified": true
+  },
+  {
+   "group": "bigtech",
+   "ticker": "CSCO",
+   "name": "시스코",
+   "chg": 4.59,
+   "locked": true
+  },
+  {
+   "group": "bigtech",
+   "ticker": "TMUS",
+   "name": "T모바일",
+   "chg": 5.42,
+   "locked": true
+  },
+  {
+   "group": "bigtech",
+   "ticker": "BRK-B",
+   "name": "버크셔 해서웨이",
+   "chg": 1.69,
+   "locked": true
+  },
+  {
+   "chg": -6.22,
+   "name": "마이크론",
+   "group": "negative",
+   "lines": [
+    "이번 주 발표한 실적이 실망스러웠다는 평가 속에 시장 강세와 반대로 내렸습니다."
+   ],
+   "price": 806.37,
+   "badges": [
+    "실적 발표",
+    "시총 상위"
+   ],
+   "ticker": "MU",
+   "sources": [
+    {
+     "t": "Investing.com",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/weekly-earnings-results-jabil-surges-211945263.html"
+    }
+   ],
+   "verified": true
+  },
+  {
+   "group": "negative",
+   "ticker": "PWP",
+   "name": "페렐라 와인버그",
+   "chg": -16.84,
+   "locked": true
+  },
+  {
+   "group": "individual",
+   "ticker": "LUNR",
+   "name": "인튜이티브 머신스",
+   "chg": 15.47,
+   "locked": true
+  },
+  {
+   "group": "individual",
+   "ticker": "TRVG",
+   "name": "트리바고",
+   "chg": 34.75,
+   "locked": true
+  },
+  {
+   "group": "individual",
+   "ticker": "CVRX",
+   "name": "CVRx",
+   "chg": 32.24,
+   "locked": true
+  },
+  {
+   "group": "individual",
+   "ticker": "PGEN",
+   "name": "프리시젠",
+   "chg": -6.26,
+   "locked": true
+  },
+  {
+   "group": "individual",
+   "ticker": "DCH",
+   "name": "다우치",
+   "chg": 5.35,
+   "locked": true
+  }
+ ],
+ "model": "claude-opus-5-5",
+ "groups": [
+  {
+   "key": "quantum",
+   "title": "양자컴퓨터 급등"
+  },
+  {
+   "key": "nuclear",
+   "title": "원전주 급등"
+  },
+  {
+   "key": "analyst",
+   "title": "목표가 상향 호재"
+  },
+  {
+   "key": "bigtech",
+   "title": "대형주 동반 상승"
+  },
+  {
+   "key": "negative",
+   "title": "실적·인력 악재"
+  },
+  {
+   "key": "individual",
+   "title": "개별 종목"
+  }
+ ],
+ "market": {
+  "indices": [
+   {
+    "chg": 1.46,
+    "name": "S&P 500",
+    "close": "7,301.33"
+   },
+   {
+    "chg": 1.57,
+    "name": "나스닥 100 (QQQ)"
+   },
+   {
+    "chg": 1.28,
+    "name": "다우 (DIA)"
+   }
+  ],
+  "summary": "S&P 500은 1.46% 오른 7,301.33에 마감했고, 나스닥 100(QQQ)은 1.57%, 다우(DIA)는 1.28% 올랐습니다. 대형 기술주가 연말 랠리를 이끈 가운데 양자컴퓨터주와 원전주가 급등했고, 마이크론은 실적 실망으로 시장과 반대로 내렸습니다."
+ },
+ "sample": false,
+ "publishAt": "2026-12-18T21:44:29.506Z",
+ "tradeDate": "2026-12-18",
+ "locked": true
+}
