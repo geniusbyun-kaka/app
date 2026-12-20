@@ -2,13 +2,15 @@
 // 원문: Claude Doc "제2 버크셔 투자원칙" 4장 최종 체크리스트를 DART 사업보고서 데이터로 옮긴 것.
 //
 // 판정 순서
-//   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류 (어디에도 안 들면 탈락)
-//   필수 게이트 (하나라도 실패하면 탈락)
+//   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류
+//     트랙은 내부 계산용이다 (2026-12-20 데이빗 결정: 회원 화면에 T1·T2·T3 를 보이지 않는다). 트랙이 정하는 것은
+//     정상 ROE 커트라인(T3 8%)과 가격 조건(정상 PER 상한 · T3 PBR 1배)뿐이고, 어느 트랙에도 안 들면 원칙 5 가격 조건 탈락으로 보인다
+//   필수 게이트 (하나라도 실패하면 탈락) · 원칙 1 은 AI 판단, 원칙 2~5 는 재무 기준 10줄 (2026-12-20)
 //     원칙 1 이해할 수 있고 10년 후 더 강할 사업 ........ AI 판단 (applyP1 · scripts/joker-biz.mjs · 판정 시리즈만)
-//     원칙 2 정상 이익력 ................................ 흑자 연도 · 정상 ROE(중앙값) · FCF 전환율
-//     원칙 3 영구 훼손 레드플래그 0개 .................... 매출 정체 · 영업이익률 하락 추세 · 감사의견
-//     원칙 4 최악에도 살아남는 재무 ...................... 순차입금 ÷ EBITDA · 이자보상배율 (금융은 ROA)
-//     원칙 5 가격 게이트 ................................ 정상 이익수익률 + 성장률 ≥ max(10%, 국고채 + 6%p) · 트랙별 PER 상한
+//     원칙 2 정상 이익력 ................................ ① 흑자 연도 ② 정상 ROE(중앙값) ③ FCF 전환율 ④ FCF 플러스 연도 ⑤ 영업이익률 안정성(변동계수)
+//     원칙 3 영구 훼손 레드플래그 0개 .................... ⑥ 매출 정체 ⑦ 영업이익률 하락 추세 (감사의견은 한정·부적정·의견거절일 때만 탈락 줄로 보임)
+//     원칙 4 최악에도 살아남는 재무 ...................... ⑧ 부채 상환 능력(순차입금 ÷ EBITDA · 이자보상배율) ⑨ 설비투자 부담 (금융은 ROA)
+//     원칙 5 가격 게이트 ................................ ⑩ 정상 이익수익률 + 성장률 ≥ max(10%, 국고채 + 6%p) · 트랙별 PER 상한 (한 줄)
 //   100점 점수표 (게이트 통과 종목): 운영진 참고용 (candidates.json). 2026-12-18 부터 회원 화면에는 통과/탈락만 보인다
 //
 // 한국 데이터로 옮기며 정한 것
@@ -24,6 +26,9 @@ export const R = {
   profitShare: 0.8, // 흑자 연도 비율 (10년 중 8년)
   roeNorm: 12, roeNormT3: 8, roeT1: 18, revT1: 5, roeT1Fin: 12,
   fcfConv: 60, // 누적 FCF ÷ 누적 순이익 (%)
+  fcfPlusShare: 0.8, // FCF 가 플러스인 해의 비율 (10년 중 8년)
+  opCvMax: 0.6, // 영업이익률 변동계수 (표준편차 ÷ 평균) 상한
+  capexMax: 50, // 설비투자 부담: 누적 CAPEX ÷ 누적 영업현금흐름 (%) 상한
   inflation: 2, // 한국은행 물가안정목표 (%)
   ndEbitda: 2.5, ndEbitdaInfra: 3.5, intCov: 5, intCovInfra: 3, roaFin: 1.0,
   hurdleFloor: 10, hurdleSpread: 6, grey: 1,
@@ -77,6 +82,8 @@ export function fundamentals(years, yearList, opts = {}) {
   const niSum = ys.reduce((s, v) => s + v.ni, 0);
   const fcfSum = fin ? null : ys.reduce((s, v) => s + (v.cfo - v.capex), 0);
   const fcfConv = fin ? null : niSum > 0 ? (fcfSum / niSum) * 100 : null;
+  const fcfPlusYears = fin ? null : ys.filter((v) => v.cfo - v.capex > 0).length;
+  const fcfPlusNeed = Math.ceil(n * R.fcfPlusShare);
   // 매출 (금융업은 매출 항목이 맞지 않아 비운다)
   const hasRev = !fin && ys.every((v) => v.rev > 0);
   const avg3 = (arr, f) => mean(arr.map(f));
@@ -128,7 +135,7 @@ export function fundamentals(years, yearList, opts = {}) {
   const cfoSum = fin ? 0 : ys.reduce((s, v) => s + v.cfo, 0);
   return {
     kind, fin, insurer, infra: !!opts.infra, n, span: `${ys[0].year}~${last.year}`, lastYear: last.year,
-    roes, roeMed, roe3, profitYears, profitNeed, fcfConv, revCagr, revCagr5, revDowns3, revUps, revYoY, hasRev,
+    roes, roeMed, roe3, profitYears, profitNeed, fcfConv, fcfPlusYears, fcfPlusNeed, revCagr, revCagr5, revDowns3, revUps, revYoY, hasRev,
     margins, mLast, m5, k5, marginDown5, marginShrink, opCv, revWarn, rfRev, rfMargin,
     niGrowth, niTrend, niBroken, roeDown, impaired, dips, recovered, lastNi: last.ni, eq: last.eq,
     normNi, netDebt, netCash, ebitda, ndEbitda, intCov, roaMed, oeNorm,
@@ -143,10 +150,20 @@ export function fundamentals(years, yearList, opts = {}) {
 function gate2(f, roeMin) {
   const items = [
     { k: "profitYears", label: `흑자 연도 (최근 ${f.n}년)`, rule: `${f.profitNeed}년 이상`, value: `${f.profitYears}년`, pass: f.profitYears >= f.profitNeed },
-    { k: "roeMed", label: `정상 ROE (${f.n}년 중앙값)`, rule: `${roeMin}% 이상${roeMin === R.roeNormT3 ? " (T3 기준)" : ""}`, value: `${n1(f.roeMed)}%`, pass: f.roeMed >= roeMin },
+    { k: "roeMed", label: `정상 ROE (${f.n}년 중앙값)`, rule: `${roeMin}% 이상`, note: roeMin === R.roeNormT3 ? "PER 10배 · PBR 1배 이하로 이익에 비해 아주 싼 회사는 8% 기준" : null, value: `${n1(f.roeMed)}%`, pass: f.roeMed >= roeMin },
   ];
-  if (f.fin) items.push({ k: "fcfConv", label: "FCF 전환율", rule: `${R.fcfConv}% 이상`, value: "–", pass: null, na: "금융업은 대출·투자가 영업현금흐름에 섞여 판정 불가" });
-  else items.push({ k: "fcfConv", label: `FCF 전환율 (${f.n}년 누적 FCF ÷ 누적 순이익)`, rule: `${R.fcfConv}% 이상`, value: f.fcfConv == null ? "계산 불가 (누적 순이익 적자)" : `${n0(f.fcfConv)}%`, pass: f.fcfConv != null && f.fcfConv >= R.fcfConv });
+  if (f.fin) {
+    const na = "금융업은 대출·투자가 영업현금흐름에 섞여 판정 불가";
+    items.push({ k: "fcfConv", label: "FCF 전환율", rule: `${R.fcfConv}% 이상`, value: "–", pass: null, na });
+    items.push({ k: "fcfPlus", label: "FCF 플러스 연도", rule: "", value: "–", pass: null, na });
+    items.push({ k: "opCv", label: "영업이익률 안정성", rule: "", value: "–", pass: null, na: "금융업은 매출 구조가 달라 판정 불가" });
+    return items;
+  }
+  items.push({ k: "fcfConv", label: `FCF 전환율 (${f.n}년 누적 FCF ÷ 누적 순이익)`, rule: `${R.fcfConv}% 이상`, value: f.fcfConv == null ? "계산 불가 (누적 순이익 적자)" : `${n0(f.fcfConv)}%`, pass: f.fcfConv != null && f.fcfConv >= R.fcfConv });
+  items.push({ k: "fcfPlus", label: `FCF 플러스 연도 (최근 ${f.n}년)`, rule: `${f.fcfPlusNeed}년 이상`, note: "영업현금흐름에서 설비투자를 빼고도 현금이 남은 해", value: `${f.fcfPlusYears}년`, pass: f.fcfPlusYears >= f.fcfPlusNeed });
+  const cvOk = f.opCv != null && f.opCv <= R.opCvMax;
+  items.push({ k: "opCv", label: `영업이익률 안정성 (${f.n}년 변동계수)`, rule: `${R.opCvMax.toFixed(1)} 이하`, note: "영업이익률의 표준편차 ÷ 평균. 작을수록 해마다 이익률이 덜 출렁입니다",
+    value: f.opCv == null ? "계산 불가 (평균 영업이익률 적자)" : `${f.opCv.toFixed(2)} (평균 이익률 ${n1(mean(f.margins))}%)`, pass: cvOk });
   return items;
 }
 function gate3(f, audit) {
@@ -159,22 +176,29 @@ function gate3(f, audit) {
   } else {
     items.push({ k: "rfRev", label: "매출 정체", rule: "", value: "–", pass: null, na: "금융업은 매출 구조가 달라 판정 불가" });
   }
-  items.push({ k: "rfAudit", label: "감사의견 (최근 3년)", rule: "적정의견", value: audit == null ? "확인 못 함" : audit.ok ? "적정" : audit.text, pass: audit == null ? null : audit.ok });
+  // 감사의견은 거의 모든 회사가 적정이라 기준 줄로 보이지 않고, 한정·부적정·의견거절일 때만 탈락 줄로 나타난다 (2026-12-20)
+  if (audit && audit.ok === false) items.push({ k: "rfAudit", label: "감사의견 (최근 3년)", rule: "적정의견", value: audit.text, pass: false });
   return items;
 }
 function gate4(f) {
   if (f.fin) {
-    if (f.insurer) return [{ k: "roa", label: "보험 합산비율", rule: "5년 중 4년 100% 미만", value: "–", pass: null, na: "사업보고서 재무제표만으로는 합산비율을 계산할 수 없어 판정 불가" }];
-    return [{ k: "roa", label: `ROA (${f.n}년 중앙값 · 순이익 ÷ 총자산)`, rule: `${n1(R.roaFin)}% 이상`, value: f.roaMed == null ? "–" : `${n1(f.roaMed * 1)}%`, pass: f.roaMed == null ? null : f.roaMed >= R.roaFin }];
+    const capexNa = { k: "capex", label: "설비투자 부담", rule: "", value: "–", pass: null, na: "금융업은 대출·투자가 영업현금흐름에 섞여 판정 불가" };
+    if (f.insurer) return [{ k: "roa", label: "보험 합산비율", rule: "5년 중 4년 100% 미만", value: "–", pass: null, na: "사업보고서 재무제표만으로는 합산비율을 계산할 수 없어 판정 불가" }, capexNa];
+    return [{ k: "roa", label: `ROA (${f.n}년 중앙값 · 순이익 ÷ 총자산)`, rule: `${n1(R.roaFin)}% 이상`, value: f.roaMed == null ? "–" : `${n1(f.roaMed * 1)}%`, pass: f.roaMed == null ? null : f.roaMed >= R.roaFin }, capexNa];
   }
+  // ⑧ 부채 상환 능력: 순차입금 ÷ EBITDA 와 이자보상배율을 한 줄로 (둘 다 맞아야 통과)
   const ndCap = f.infra ? R.ndEbitdaInfra : R.ndEbitda, icMin = f.infra ? R.intCovInfra : R.intCov;
-  const nd = { k: "ndEbitda", label: "순차입금 ÷ EBITDA", rule: `${n1(ndCap)}배 이하 또는 순현금${f.infra ? " (인프라)" : ""}`,
-    value: f.netCash ? `순현금 ${n0(-f.netDebt / 1e8)}억원` : f.ndEbitda === Infinity ? "EBITDA 적자" : `${n1(f.ndEbitda)}배`,
-    pass: f.netCash || f.ndEbitda <= ndCap };
-  const ic = { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: `${icMin}배 이상${f.infra ? " (인프라)" : ""}`,
-    value: f.intCov != null ? `${n1(f.intCov)}배` : f.netCash ? "순현금" : "이자비용 미공시", note: f.intCov == null && !f.netCash ? "이자비용을 따로 적지 않아 위 순차입금 기준으로 판정" : null,
-    pass: f.intCov != null ? f.intCov >= icMin : f.netCash ? true : null };
-  return [nd, ic];
+  const ndPass = f.netCash || f.ndEbitda <= ndCap;
+  const icPass = f.intCov != null ? f.intCov >= icMin : f.netCash ? true : null;
+  const ndVal = f.netCash ? `순현금 ${n0(-f.netDebt / 1e8)}억원` : f.ndEbitda === Infinity ? "EBITDA 적자" : `${n1(f.ndEbitda)}배`;
+  const debt = { k: "debt", label: "부채 상환 능력 (순차입금 ÷ EBITDA · 이자보상배율)", rule: `${n1(ndCap)}배 이하(또는 순현금) · 이자보상 ${icMin}배 이상${f.infra ? " (인프라)" : ""}`,
+    note: f.intCov == null && !f.netCash ? "이자비용을 따로 적지 않아 순차입금 기준으로만 판정" : "이자보상배율 = 영업이익 ÷ 이자비용",
+    value: f.netCash ? ndVal : `${ndVal} · 이자보상 ${f.intCov != null ? `${n1(f.intCov)}배` : "미공시"}`,
+    pass: ndPass && icPass !== false, sub: [!ndPass && "ndEbitda", icPass === false && "intCov"].filter(Boolean) };
+  // ⑨ 설비투자 부담: 번 영업현금 중 설비투자로 다시 나간 비율 (오너 어닝스가 남는 사업인가)
+  const capex = { k: "capex", label: `설비투자 부담 (${f.n}년 누적 CAPEX ÷ 누적 영업현금흐름)`, rule: `${R.capexMax}% 이하`, note: "번 현금 중 설비투자로 다시 나간 비율. 낮을수록 주주에게 남는 현금이 많습니다",
+    value: f.capexCfo == null ? "계산 불가 (누적 영업현금흐름 적자)" : `${n0(f.capexCfo)}%`, pass: f.capexCfo != null && f.capexCfo <= R.capexMax };
+  return [debt, capex];
 }
 
 // 시세 없이 미리 거를 수 있는지 (조커픽 스크리닝용 · T3 의 ROE 8% 하한까지 열어 둔다)
@@ -212,6 +236,7 @@ export function applyP1(row, p1) {
 }
 
 export const hurdleOf = (ktb) => Math.max(R.hurdleFloor, ktb + R.hurdleSpread);
+const missingPriceOf = (price, shares) => !price || !shares;
 
 // 2단계: 시세까지 넣어 트랙·게이트·점수·판정을 모두 계산
 // mkt: { price, shares, hi52, lo52, avgValueEok, majorHolder, divTotEok, divCut, audit, ktb }
@@ -258,12 +283,18 @@ export function judge(f, mkt = {}) {
   const g2 = gate2(f, roeMin), g3 = gate3(f, mkt.audit ?? null), g4 = gate4(f);
   const perCap = track === "T1" ? R.perT1 : track === "T2" ? (t1q ? R.perT1 : R.perT2) : track === "T3" ? R.perT3 : null;
   const hurdleState = epg == null ? null : epg >= hurdle ? true : epg >= hurdle - R.grey ? "grey" : false;
-  const g5 = [{ k: "hurdle", label: "기대수익률 (정상 이익수익률 + 성장률)", rule: `${n1(hurdle)}% 이상`, note: `허들 = max(10%, 국고채 10년물 ${n1(ktb)}% + 6%p). 정상 이익수익률은 정상 ROE ÷ PBR`,
-    value: epg == null ? "시세 없음" : `${n1(ep)}% + ${n1(g)}% = ${n1(epg)}%`,
+  // ⑩ 가격: 기대수익률 허들과 트랙별 정상 PER 상한(T3 는 PBR 1배도)을 한 줄로. 트랙 이름은 보이지 않고,
+  // 어느 트랙에도 안 들면 '버크셔형 매수 유형 아님' 으로 이 줄이 탈락한다 (2026-12-20)
+  const perOk = perCap == null ? null : perNorm == null ? null : perNorm <= perCap;
+  const pbrOk = track === "T3" ? pbr <= R.pbrT3 : true;
+  const sub = [hurdleState === false || hurdleState === "grey" ? "hurdle" : null, !track && !missingPriceOf(price, shares) ? "track" : null, perOk === false ? "perCap" : null, pbrOk === false ? "pbrCap" : null].filter(Boolean);
+  const priceRule = `기대수익률 ${n1(hurdle)}% 이상${perCap ? ` · 정상 PER ${perCap}배 이하` : " · 버크셔형 매수 유형"}${track === "T3" ? ` · PBR ${n1(R.pbrT3)}배 이하` : ""}`;
+  const g5 = [{ k: "hurdle", label: "가격 (기대수익률 = 정상 이익수익률 + 성장률 · 정상 PER)", rule: priceRule,
+    note: `허들 = max(10%, 국고채 10년물 ${n1(ktb)}% + 6%p). 정상 이익수익률은 정상 ROE ÷ PBR. 정상 PER 상한은 정상 ROE 18% 이상에 매출이 연 5% 이상 크는 회사 18배, 정상 이익력은 있는데 이익이 일시적으로 꺾여 주가가 52주 고점보다 30% 넘게 빠진 회사 12배(품질이 높으면 18배)이고, 그 밖의 회사는 정상 PER 10배 · PBR 1배 이하(정상 ROE 8% 이상)로 아주 쌀 때만 통과합니다`,
+    value: epg == null ? "시세 없음" : `${n1(ep)}% + ${n1(g)}% = ${n1(epg)}% · 정상 PER ${perNorm == null ? "–" : `${n1(perNorm)}배`}${track === "T3" ? ` · PBR ${n1(pbr)}배` : ""}${!track ? " · 버크셔형 매수 유형 아님" : ""}`,
     // 허들에 1%p 안쪽으로 못 미친 회색지대도 탈락이다 (2026-12-18: 운영진 검토 없이 통과/탈락만). grey 는 화면 표기용
-    pass: hurdleState === "grey" ? false : hurdleState, grey: hurdleState === "grey" }];
-  if (perCap) g5.push({ k: "perCap", label: `정상 PER (${track} 상한)`, rule: `${perCap}배 이하`, value: perNorm == null ? "–" : `${n1(perNorm)}배`, pass: perNorm == null ? null : perNorm <= perCap });
-  if (track === "T3") g5.push({ k: "pbrCap", label: "PBR (T3 상한)", rule: `${n1(R.pbrT3)}배 이하`, value: `${n1(pbr)}배`, pass: pbr <= R.pbrT3 });
+    pass: epg == null ? null : sub.length ? false : perCap != null && perOk == null ? null : true,
+    grey: hurdleState === "grey" && sub.length === 1, sub }];
   const gates = [
     { k: "g1", title: "원칙 1. 이해할 수 있고 10년 후 더 강할 사업", items: g1 },
     { k: "g2", title: "원칙 2. 정상 이익력", items: g2 },
@@ -310,9 +341,9 @@ export function judge(f, mkt = {}) {
   const total = Math.round(parts.reduce((s, p) => s + p.pts, 0));
   const grade = total >= R.scoreBuy ? "buy" : total >= R.scoreWatch ? "watch" : "drop";
   // 판정
+  // 탈락 사유: 한 줄에 기준이 둘 이상 묶인 줄(⑧ 부채 상환 · ⑩ 가격)은 실제로 걸린 기준(sub)을 적는다
   const failKeys = [];
-  if (!track) failKeys.push("track");
-  for (const gt of gates) for (const i of gt.items) if (i.pass === false) failKeys.push(i.k);
+  for (const gt of gates) for (const i of gt.items) if (i.pass === false) failKeys.push(...(i.sub?.length ? i.sub : [i.k]));
   const missingPrice = !price || !shares;
   const verdict = failKeys.length ? "fail" : missingPrice ? "nodata" : "pass";
   const liq = mkt.avgValueEok != null ? { value: r1(mkt.avgValueEok), days: R.liqDays, min: R.liqEok, pass: mkt.avgValueEok >= R.liqEok } : null;
@@ -333,6 +364,7 @@ export function judge(f, mkt = {}) {
 
 // 화면 표기용 짧은 이름
 export const FAIL_LABEL = {
-  biz: "원칙 1 (사업·해자)", track: "트랙 미해당", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", rfRev: "매출 정체", rfMargin: "이익률 하락 추세",
-  rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
+  biz: "원칙 1 (사업·해자)", track: "버크셔형 매수 유형 아님", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율", fcfPlus: "FCF 플러스 연도", opCv: "이익률 안정성",
+  rfRev: "매출 정체", rfMargin: "이익률 하락 추세", rfAudit: "감사의견", debt: "부채 상환 능력", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율", capex: "설비투자 부담",
+  roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
 };
