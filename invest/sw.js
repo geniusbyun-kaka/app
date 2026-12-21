@@ -17,11 +17,18 @@ self.addEventListener("push", (e) => {
   }));
 });
 
+// 누른 알림의 목적지를 잠깐 적어 둔다 (2026-12-22). 앱을 앞으로 꺼내는 순간 앱도 '한 시간 넘게 백그라운드' 새로고침을 하는데,
+// 그 새로고침이 아래 navigate 를 취소하면 알림 화면 대신 마지막에 보던 탭(예: 뉴스)이 떴다. 앱이 이 메모를 읽어 이어서 간다 (takePushRoute).
+async function savePushRoute(go, id) {
+  try { await (await caches.open("mopick-push")).put("pending", new Response(JSON.stringify({ go, id, at: Date.now() }))); } catch {}
+}
+
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = new URL(e.notification.data?.url || "./", self.registration.scope);
   const go = url.searchParams.get("go"); // prices · alerts (앱이 라운지의 그 화면을 연다)
   e.waitUntil((async () => {
+    if (go) await savePushRoute(go, url.searchParams.get("id")); // 앱을 앞으로 꺼내기 전에 먼저 적는다
     const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const open = list.find((c) => c.url.startsWith(self.registration.scope));
     if (!open) return self.clients.openWindow(url.href);
