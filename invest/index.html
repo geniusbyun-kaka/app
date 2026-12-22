@@ -4396,7 +4396,7 @@ function alertsCardHtml(ctx = "max") {
     </div>`;
 }
 function refreshAlertsCard() {
-  const c = $("#max-alerts-card"); if (c) c.outerHTML = alertsCardHtml();
+  const c = $("#max-alerts-card"); if (c) { c.outerHTML = alertsCardHtml(); maxFocusScroll(); } // 목록이 늦게 와서 카드가 길어져도 알림으로 들어온 자리를 지킨다
   const m = $("#my-price-card"); if (m) m.outerHTML = alertsCardHtml("my");
   const t = $("#my-tile-price"); if (t && (adminOn || planRank() >= PLAN_RANK.pro)) t.textContent = maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기";
 }
