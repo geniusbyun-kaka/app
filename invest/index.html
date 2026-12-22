@@ -377,6 +377,7 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 td .tk{font-weight:600;cursor:pointer;color:var(--accent)}
 td .tk.plain{color:var(--ink);cursor:default}
 td .nm{font-family:var(--font);color:var(--ink-3);font-size:12px;margin-left:6px}
+td .who{display:block;font-family:var(--font);color:var(--ink-2);font-size:12px;line-height:1.35}
 
 /* 투자 대가 구독 모달 */
 .btn.primary.compact{padding:6px 14px;font-size:13px}
@@ -2912,6 +2913,10 @@ async function renderMaxPrices() {
 }
 // ── 공통 매수·보유 종목: 대가 6인의 최신 13F 를 티커로 묶어 2명 이상 겹치는 종목만 ──
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" }; // 같은 회사의 클래스 주식은 한 종목으로
+// 보유 목록에서 이 종목을 찾는 공용 함수 (2026-12-22): 같은 클래스를 먼저 찾고, 없을 때만 같은 회사의 다른 클래스를 돌려준다.
+// 별칭으로만 찾으면 두 클래스를 다 가진 레전드는 늘 금액이 큰 쪽이 나와, GOOG 자리에 GOOGL 의 비중·매수가가 보인다.
+// 돌려받은 h.ticker 가 찾은 종목과 다르면 화면에 반드시 실제 클래스(h.ticker)를 적는다 (LEN-B 보유가 LEN 으로 보이던 문제)
+const findHolding = (holdings, sym) => (holdings || []).find((x) => x.ticker === sym) || (holdings || []).find((x) => x.ticker && myAlias(x.ticker) === myAlias(sym)) || null;
 // 미국 시가총액 상위 50 언저리 종목 (수동 관리 · 새 13F 분기가 나올 때 한 번씩 갱신)
 const TOP50_US = new Set(["NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRK-B", "LLY", "WMT", "JPM", "V", "ORCL", "MA", "XOM", "NFLX", "COST", "JNJ", "PG", "HD", "ABBV", "BAC", "PLTR", "KO", "UNH", "CRM", "PM", "GE", "CSCO", "WFC", "IBM", "ABT", "CVX", "LIN", "MCD", "INTU", "AMD", "MS", "GS", "AXP", "T", "ISRG", "PEP", "NOW", "RTX", "VZ", "QCOM", "AMGN", "BKNG"]);
 const RECO_MIN_BUY = 10e6; // 추천 종목은 대가 한 명당 이번 분기 매수액 $10M 이상만 센다
@@ -2946,21 +2951,23 @@ const issuerShort = (s) => String(s || "").replace(/[,.]?\s*(INC|INCORPORATED|CO
 const issuerKey = (s) => issuerShort(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 function guruEventCompany(e) {
   const idx = state.stockIndex?.items || [];
-  let sym = e.ticker ? String(e.ticker) : null;
+  // 한 공시에 두 클래스를 함께 신고하면 티커가 "LEN, LEN.B" 로 온다. 종목 링크는 첫 클래스로, 표시는 두 클래스를 모두 적는다
+  const syms = String(e.ticker || "").split(/[,\s]+/).filter(Boolean).map((t) => t.replace(/\./g, "-"));
+  let sym = syms[0] || null;
   let item = sym ? idx.find((x) => x.symbol === sym) : null;
   if (!item && e.issuer) {
     const k = issuerKey(e.issuer);
     item = k ? idx.find((x) => issuerKey(x.name) === k) : null;
     if (item) sym = item.symbol;
   }
-  return { sym, inIdx: !!item, name: item?.name || issuerShort(e.issuer) || sym || "" };
+  return { sym, label: syms.length > 1 ? syms.join("·") : sym, inIdx: !!item, name: item?.name || issuerShort(e.issuer) || sym || "" };
 }
 // 공시 한 줄: 어느 회사 지분을 몇 % 들고 있는지, 또는 몇 주를 얼마에 사고팔았는지 (레전드 이름은 부르는 쪽에서 붙인다).
 // 라운지 '레전드 최근 공시 소식'과 My Page(관심 레전드 공시 · 새 소식 카드)가 같은 문장을 쓴다.
 function guruEventDescHtml(e) {
   const c = guruEventCompany(e);
   const co = c.inIdx
-    ? `<span class="tk" data-stock="${escHtml(c.sym)}">${escHtml(c.sym)}</span> <strong>${escHtml(c.name)}</strong>`
+    ? `<span class="tk" data-stock="${escHtml(c.sym)}">${escHtml(c.label)}</span> <strong>${escHtml(c.name)}</strong>`
     : c.name ? `<strong>${escHtml(c.name)}</strong>` : "";
   const form = String(e.form || "").replace(/^SCHEDULE\s+/i, "");
   const formTag = `<span class="faint">(${form === "4" ? "Form 4" : escHtml(form)})</span>`;
@@ -3022,8 +3029,8 @@ async function renderMaxCommon() {
       const e = byKey.get(key) || { key, tickers: new Set(), name: h.name, holders: [] };
       if (t) e.tickers.add(t);
       const ex = e.holders.find((x) => x.g.id === g.id); // 클래스 주식을 둘 다 들고 있으면 한 명으로 합산
-      if (ex) { ex.buy = ex.buy || isBuy(h.change); ex.dec = ex.dec || h.change === "dec"; ex.weight += h.weight; ex.buyVal += buyValOf(h); }
-      else e.holders.push({ g, buy: isBuy(h.change), dec: h.change === "dec", weight: h.weight, buyVal: buyValOf(h) });
+      if (ex) { ex.buy = ex.buy || isBuy(h.change); ex.dec = ex.dec || h.change === "dec"; ex.weight += h.weight; ex.buyVal += buyValOf(h); if (t) ex.tickers.push(t); }
+      else e.holders.push({ g, tickers: t ? [t] : [], buy: isBuy(h.change), dec: h.change === "dec", weight: h.weight, buyVal: buyValOf(h) });
       byKey.set(key, e);
     }
   }
@@ -3032,8 +3039,9 @@ async function renderMaxCommon() {
   const rows = all.filter((e) => e.holders.length >= 2);
   rows.sort((a, b) => b.buyers - a.buyers || b.holders.length - a.holders.length);
   const idx = state.stockIndex?.items || [];
-  const priceOf = (e) => { for (const t of e.tickers) { const p = idx.find((x) => x.symbol === t)?.price; if (p != null) return p; } return null; };
-  all.forEach((e, i) => { e.id = i; e.price = priceOf(e); });
+  // 클래스가 둘 이상 묶인 줄(LEN·LEN-B)은 대표 클래스(LEN) 시세를 쓰고, 어느 클래스 가격인지 옆에 적는다
+  const priceOf = (e) => { for (const t of [e.key, ...e.tickers]) { const p = e.tickers.has(t) ? idx.find((x) => x.symbol === t)?.price : null; if (p != null) return { p, t }; } return null; };
+  all.forEach((e, i) => { const x = priceOf(e); e.id = i; e.price = x?.p ?? null; e.priceNote = x && e.tickers.size > 1 ? ` <span class="faint small">${x.t}</span>` : ""; });
   state.commonRows = all; // 상세 창(숫자 클릭)에서 사용
   const tickerCell = (e) => {
     const first = [...e.tickers].find((t) => idx.some((x) => x.symbol === t));
@@ -3065,7 +3073,7 @@ async function renderMaxCommon() {
       <td class="txt">${tickerCell(e)}</td>
       <td class="txt">${e.qualified.map((x) => `${GURU_SHORT[x.g.id] || x.g.name} (${fmtB(x.buyVal)})`).join(", ")}</td>
       <td class="txt">${e.reasons.length ? e.reasons.join(" · ") : "–"}</td>
-      <td>${e.price != null ? "$" + fmt.n(e.price) : "–"}</td>
+      <td>${e.price != null ? "$" + fmt.n(e.price) + e.priceNote : "–"}</td>
     </tr>`).join("")}</tbody></table></div>` : '<div class="empty">이번 분기에 $10M 이상 매수한 종목이 없습니다</div>'}</div>`;
   // 표는 이름만 간단히. 비중·보유/축소 상태는 인원수를 눌러 상세 창에서 본다.
   const buyerNames = (e) => e.holders.filter((x) => x.buy).map((x) => GURU_SHORT[x.g.id] || x.g.name).join(", ") || "–";
@@ -3074,7 +3082,7 @@ async function renderMaxCommon() {
       <td class="txt">${buyerNames(e)}</td>
       <td class="${e.buyers >= 2 ? "pos" : ""}"><button class="chip" type="button" data-cm-i="${e.id}">${e.buyers ? `${e.buyers}명` : "–"}</button></td>
       <td><button class="chip" type="button" data-cm-i="${e.id}">${e.holders.length}명</button></td>
-      <td>${e.price != null ? "$" + fmt.n(e.price) : "–"}</td>
+      <td>${e.price != null ? "$" + fmt.n(e.price) + e.priceNote : "–"}</td>
     </tr>`).join("")}</tbody></table></div>`;
   const commonBuys = rows.filter((e) => e.buyers >= 2);
   const commonHolds = rows.filter((e) => e.buyers < 2);
@@ -3127,10 +3135,10 @@ function openCommonDetail(i) {
   const chartable = first && state.stockIndex?.items.some((x) => x.symbol === first);
   $("#cm-title").textContent = `${label ? label + " · " : ""}${e.name}`;
   $("#cm-body").innerHTML = [
-    `<p class="desc">현재가 <strong>${e.price != null ? "$" + fmt.n(e.price) : "–"}</strong> · 보유 <strong>${e.holders.length}명</strong> · 이번 분기 매수 <strong>${e.buyers}명</strong></p>`,
+    `<p class="desc">현재가 <strong>${e.price != null ? "$" + fmt.n(e.price) : "–"}</strong>${e.priceNote} · 보유 <strong>${e.holders.length}명</strong> · 이번 분기 매수 <strong>${e.buyers}명</strong></p>`,
     `<div class="tablewrap"><table><thead><tr><th>레전드</th><th>이번 분기</th><th>포트폴리오 비중</th></tr></thead><tbody>${[...e.holders]
       .sort((a, b) => (b.buy - a.buy) || (b.weight - a.weight))
-      .map((x) => `<tr><td class="txt">${GURU_SHORT[x.g.id] || x.g.name}</td><td class="txt">${x.buy ? '<span class="tag inc">매수</span>' : x.dec ? '<span class="tag dec">축소</span>' : '<span class="tag">보유</span>'}</td><td>${fmt.n(x.weight * 100, 1)}%</td></tr>`).join("")}</tbody></table></div>`,
+      .map((x) => `<tr><td class="txt">${GURU_SHORT[x.g.id] || x.g.name}${e.tickers.size > 1 ? ` <span class="faint small">${x.tickers.join("·")}</span>` : ""}</td><td class="txt">${x.buy ? '<span class="tag inc">매수</span>' : x.dec ? '<span class="tag dec">축소</span>' : '<span class="tag">보유</span>'}</td><td>${fmt.n(x.weight * 100, 1)}%</td></tr>`).join("")}</tbody></table></div>`,
     chartable ? `<div class="form-actions"><button class="btn" type="button" data-stock="${first}">종목 차트 보기 →</button></div>` : "",
   ].join("");
   $("#cm-modal").hidden = false;
@@ -3543,7 +3551,7 @@ async function runBhCompare() {
   const brkCash = Object.values(BRK_CASH).at(-1), brkStocks = f.latest.totalValue || 0;
   const brkCashPct = brkStocks ? brkCash / (brkCash + brkStocks) : null;
   // 종목별 버크셔 신호
-  const findBh = (sym) => f.latest.holdings.find((x) => x.ticker && myAlias(x.ticker) === myAlias(sym));
+  const findBh = (sym) => findHolding(f.latest.holdings, sym);
   const inExits = (sym) => (f.latest.exits || []).some((x) => x.ticker && myAlias(x.ticker) === myAlias(sym));
   const signal = (sym) => {
     const bh = findBh(sym);
@@ -3580,7 +3588,7 @@ async function runBhCompare() {
     ${stockTotal > 0 ? sectorCompareHtml(mySec, brkSec, f.latest.holdings, priced) : ""}
     <div class="eyebrow" style="margin-top:18px">내 보유 종목에 대한 버크셔의 최근 움직임</div>
     <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>종목</th><th>평가액</th><th>내 비중</th><th>버크셔 비중</th><th>신호</th><th>근거 (최근 13F)</th></tr></thead><tbody>
-      ${priced.sort((a, b) => b.valueKrw - a.valueKrw).map((r) => { const s = signal(r.sym); return `<tr><td class="txt"><strong>${escHtml(r.sym)}</strong><span class="nm">${escHtml(r.name)}</span></td><td>${bhWon(r.valueKrw)}</td><td>${fmt.n((r.valueKrw / total) * 100, 1)}%</td><td>${s.bh ? fmt.n(s.bh.weight * 100, 1) + "%" : "–"}</td><td class="txt">${s.tag}</td><td class="txt" style="white-space:normal">${s.why}</td></tr>`; }).join("")}
+      ${priced.sort((a, b) => b.valueKrw - a.valueKrw).map((r) => { const s = signal(r.sym); return `<tr><td class="txt"><strong>${escHtml(r.sym)}</strong><span class="nm">${escHtml(r.name)}</span></td><td>${bhWon(r.valueKrw)}</td><td>${fmt.n((r.valueKrw / total) * 100, 1)}%</td><td>${s.bh ? fmt.n(s.bh.weight * 100, 1) + "%" + (s.bh.ticker !== r.sym ? ` <span class="faint small">${escHtml(s.bh.ticker)}</span>` : "") : "–"}</td><td class="txt">${s.tag}</td><td class="txt" style="white-space:normal">${s.why}</td></tr>`; }).join("")}
       ${missing.map((r) => `<tr><td class="txt"><strong>${escHtml(r.sym)}</strong></td><td colspan="5" class="txt faint">종목 스냅샷에 시세가 없어 비중 계산에서 뺐습니다</td></tr>`).join("")}
     </tbody></table></div>
     ${candidates.length ? `<div class="eyebrow" style="margin-top:18px">버크셔가 지금 사 모으는 종목 중 내 포트폴리오에 없는 것</div>
@@ -3981,7 +3989,7 @@ function diviPersist(list, qty) {
   diviCloudTimer = setTimeout(saveCloudFavs, 1200);
 }
 // 미국 종목의 한글 이름 (검색용). 한국 종목은 원래 이름이 한글이라 따로 필요 없다
-const KO_NAME = {"AAPL":"애플","MSFT":"마이크로소프트","GOOGL":"알파벳 구글","GOOG":"알파벳 구글 C","AMZN":"아마존","META":"메타 페이스북","NVDA":"엔비디아","TSLA":"테슬라","AVGO":"브로드컴","BRK-B":"버크셔 해서웨이","LLY":"일라이릴리","WMT":"월마트","JPM":"JP모건","V":"비자","MA":"마스터카드","ORCL":"오라클","XOM":"엑슨모빌","NFLX":"넷플릭스","COST":"코스트코","JNJ":"존슨앤드존슨","PG":"프록터앤드갬블 P&G","HD":"홈디포","ABBV":"애브비","BAC":"뱅크오브아메리카","KO":"코카콜라","PEP":"펩시코","CVX":"쉐브론","MRK":"머크","PFE":"화이자","UNH":"유나이티드헬스","CSCO":"시스코","IBM":"IBM 아이비엠","ABT":"애보트","MCD":"맥도날드","T":"AT&T 에이티앤티","VZ":"버라이즌","INTC":"인텔","AMD":"AMD","QCOM":"퀄컴","TXN":"텍사스인스트루먼트","MO":"알트리아","PM":"필립모리스","O":"리얼티인컴","MAIN":"메인스트리트캐피털","SCHD":"슈왑 미국배당 SCHD","JEPI":"JP모건 커버드콜 JEPI","JEPQ":"JP모건 나스닥 커버드콜 JEPQ","VOO":"뱅가드 S&P500","SPY":"SPDR S&P500","QQQ":"인베스코 나스닥100","VYM":"뱅가드 고배당","VIG":"뱅가드 배당성장","DGRO":"아이셰어즈 배당성장","DIA":"다우존스 ETF","VTI":"뱅가드 미국전체","QYLD":"나스닥 커버드콜 QYLD","TLT":"미국 장기국채 ETF","SPHD":"고배당 저변동 ETF","HDV":"아이셰어즈 고배당","NKE":"나이키","SBUX":"스타벅스","DIS":"디즈니","KHC":"크래프트하인즈","KR":"크로거","OXY":"옥시덴탈","CB":"처브","AXP":"아메리칸익스프레스 아멕스","MCO":"무디스","GS":"골드만삭스","MS":"모건스탠리","WFC":"웰스파고","C":"씨티그룹","SCHW":"찰스슈왑","BLK":"블랙록","UPS":"UPS 유피에스","CAT":"캐터필러","DE":"디어","MMM":"3M 쓰리엠","LMT":"록히드마틴","RTX":"RTX 레이시온","GE":"GE 제너럴일렉트릭","BA":"보잉","HON":"하니웰","LOW":"로우스","TGT":"타겟","CL":"콜게이트","KMB":"킴벌리클라크","GIS":"제너럴밀스","HSY":"허쉬","MDLZ":"몬델리즈","ADP":"ADP","TMO":"써모피셔","AMGN":"암젠","GILD":"길리어드","BMY":"브리스톨마이어스","CVS":"CVS","SO":"서던컴퍼니","DUK":"듀크에너지","NEE":"넥스트에라에너지","D":"도미니언에너지","EPD":"엔터프라이즈프로덕츠","ET":"에너지트랜스퍼","WPC":"WP케어리","PLD":"프로로지스","AMT":"아메리칸타워","SPG":"사이먼프로퍼티","ADBE":"어도비","CRM":"세일즈포스","PLTR":"팔란티어","TSM":"TSMC 대만반도체","MU":"마이크론","UBER":"우버","ABNB":"에어비앤비","PYPL":"페이팔","SOFI":"소파이","COIN":"코인베이스","SIRI":"시리우스XM","DAL":"델타항공","LEN":"레나","BSP":"벤딩스푼스","VRSN":"베리사인","COF":"캐피털원","NUE":"뉴코어","NYT":"뉴욕타임스","AON":"에이온","DPZ":"도미노피자","OKE":"원오크","VICI":"비씨아이 프로퍼티","DVN":"데본에너지","CMCSA":"컴캐스트","TROW":"티로우프라이스","ITW":"일리노이툴웍스","SWK":"스탠리블랙앤데커","ED":"콘솔리데이티드에디슨","XLK":"기술 섹터 ETF","SOXX":"반도체 ETF SOXX","SMH":"반도체 ETF SMH","TQQQ":"나스닥 3배 레버리지","GLD":"금 ETF","SLV":"은 ETF","BND":"뱅가드 채권","SPYD":"S&P500 고배당","NOBL":"배당귀족 ETF"};
+const KO_NAME = {"AAPL":"애플","MSFT":"마이크로소프트","GOOGL":"알파벳 구글","GOOG":"알파벳 구글 C","AMZN":"아마존","META":"메타 페이스북","NVDA":"엔비디아","TSLA":"테슬라","AVGO":"브로드컴","BRK-B":"버크셔 해서웨이","LLY":"일라이릴리","WMT":"월마트","JPM":"JP모건","V":"비자","MA":"마스터카드","ORCL":"오라클","XOM":"엑슨모빌","NFLX":"넷플릭스","COST":"코스트코","JNJ":"존슨앤드존슨","PG":"프록터앤드갬블 P&G","HD":"홈디포","ABBV":"애브비","BAC":"뱅크오브아메리카","KO":"코카콜라","PEP":"펩시코","CVX":"쉐브론","MRK":"머크","PFE":"화이자","UNH":"유나이티드헬스","CSCO":"시스코","IBM":"IBM 아이비엠","ABT":"애보트","MCD":"맥도날드","T":"AT&T 에이티앤티","VZ":"버라이즌","INTC":"인텔","AMD":"AMD","QCOM":"퀄컴","TXN":"텍사스인스트루먼트","MO":"알트리아","PM":"필립모리스","O":"리얼티인컴","MAIN":"메인스트리트캐피털","SCHD":"슈왑 미국배당 SCHD","JEPI":"JP모건 커버드콜 JEPI","JEPQ":"JP모건 나스닥 커버드콜 JEPQ","VOO":"뱅가드 S&P500","SPY":"SPDR S&P500","QQQ":"인베스코 나스닥100","VYM":"뱅가드 고배당","VIG":"뱅가드 배당성장","DGRO":"아이셰어즈 배당성장","DIA":"다우존스 ETF","VTI":"뱅가드 미국전체","QYLD":"나스닥 커버드콜 QYLD","TLT":"미국 장기국채 ETF","SPHD":"고배당 저변동 ETF","HDV":"아이셰어즈 고배당","NKE":"나이키","SBUX":"스타벅스","DIS":"디즈니","KHC":"크래프트하인즈","KR":"크로거","OXY":"옥시덴탈","CB":"처브","AXP":"아메리칸익스프레스 아멕스","MCO":"무디스","GS":"골드만삭스","MS":"모건스탠리","WFC":"웰스파고","C":"씨티그룹","SCHW":"찰스슈왑","BLK":"블랙록","UPS":"UPS 유피에스","CAT":"캐터필러","DE":"디어","MMM":"3M 쓰리엠","LMT":"록히드마틴","RTX":"RTX 레이시온","GE":"GE 제너럴일렉트릭","BA":"보잉","HON":"하니웰","LOW":"로우스","TGT":"타겟","CL":"콜게이트","KMB":"킴벌리클라크","GIS":"제너럴밀스","HSY":"허쉬","MDLZ":"몬델리즈","ADP":"ADP","TMO":"써모피셔","AMGN":"암젠","GILD":"길리어드","BMY":"브리스톨마이어스","CVS":"CVS","SO":"서던컴퍼니","DUK":"듀크에너지","NEE":"넥스트에라에너지","D":"도미니언에너지","EPD":"엔터프라이즈프로덕츠","ET":"에너지트랜스퍼","WPC":"WP케어리","PLD":"프로로지스","AMT":"아메리칸타워","SPG":"사이먼프로퍼티","ADBE":"어도비","CRM":"세일즈포스","PLTR":"팔란티어","TSM":"TSMC 대만반도체","MU":"마이크론","UBER":"우버","ABNB":"에어비앤비","PYPL":"페이팔","SOFI":"소파이","COIN":"코인베이스","SIRI":"시리우스XM","DAL":"델타항공","LEN":"레나","LEN-B":"레나 B","BSP":"벤딩스푼스","VRSN":"베리사인","COF":"캐피털원","NUE":"뉴코어","NYT":"뉴욕타임스","AON":"에이온","DPZ":"도미노피자","OKE":"원오크","VICI":"비씨아이 프로퍼티","DVN":"데본에너지","CMCSA":"컴캐스트","TROW":"티로우프라이스","ITW":"일리노이툴웍스","SWK":"스탠리블랙앤데커","ED":"콘솔리데이티드에디슨","XLK":"기술 섹터 ETF","SOXX":"반도체 ETF SOXX","SMH":"반도체 ETF SMH","TQQQ":"나스닥 3배 레버리지","GLD":"금 ETF","SLV":"은 ETF","BND":"뱅가드 채권","SPYD":"S&P500 고배당","NOBL":"배당귀족 ETF"};
 // 간단 검색: 띄어쓰기·대소문자 무시, 티커·영문 이름·한글 이름 어디로 찾아도 된다 (코인은 제외)
 function searchStocks(q, limit = 8) {
   const norm = (t) => String(t || "").toLowerCase().replace(/[\s.\-&,()]/g, "");
@@ -4900,11 +4908,10 @@ function ensureAllGuruFilings() {
   return allGuruFilingsPromise;
 }
 function legendHoldersOf(sym) {
-  const key = SHARE_CLASS_ALIAS[sym] || sym;
   const out = [];
   for (const g of GURUS.filter((x) => x.ready)) {
     const f = g.file ? guruFilings[g.id] : state.filings;
-    const h = f?.latest.holdings.find((x) => x.ticker && (SHARE_CLASS_ALIAS[x.ticker] || x.ticker) === key);
+    const h = findHolding(f?.latest.holdings, sym);
     if (h) out.push({ g, h });
   }
   return out.sort((a, b) => b.h.weight - a.h.weight);
@@ -4925,7 +4932,7 @@ function toggleStockLegends() {
   panel.innerHTML = `<div style="margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px">
     <div class="tablewrap"><table><thead><tr><th>레전드</th><th>비중</th><th>이번 분기</th><th>포트폴리오</th></tr></thead><tbody>${list.map(({ g, h }) => `<tr>
       <td class="txt">${g.name}<span class="nm">${g.org}</span></td>
-      <td>${fmt.n(h.weight * 100, 1)}%</td>
+      <td>${fmt.n(h.weight * 100, 1)}%${h.ticker !== state.stockSel ? ` <span class="faint small">${h.ticker}</span>` : ""}</td>
       <td class="txt">${changeHtml(h)}</td>
       <td class="txt"><button class="chip" type="button" data-port-open="${g.id}">보기 →</button></td>
     </tr>`).join("")}</tbody></table></div>
@@ -5352,12 +5359,15 @@ async function myStockRows(stocks, cmpGurus) {
   for (const sym of stocks) {
     const item = idx.find((x) => x.symbol === sym) || null;
     const matches = [];
+    let otherRow = null; // 같은 회사의 다른 클래스도 관심 종목이라 그 줄에서 이미 보여주는 경우, 그 종목 코드
     for (const g of cmpGurus) {
       let f; try { f = await ensureGuruFilings(g); } catch { continue; }
-      const h = f.latest.holdings.find((x) => x.ticker && myAlias(x.ticker) === myAlias(sym));
+      const h = findHolding(f.latest.holdings, sym);
+      // LEN 과 LEN-B 를 둘 다 등록했는데 레전드는 LEN-B 만 들고 있으면 LEN-B 줄에만 보인다 (똑같은 줄이 두 번 나오지 않게)
+      if (h && h.ticker !== sym && stocks.includes(h.ticker)) { otherRow = h.ticker; continue; }
       // 실제 단가가 있는 매수 공시·뉴스 — Max 라운지와 동일한 공용 로직 (pricedBuyEvents)
       // 13F 에 아직 안 잡힌 신규 지분도 있을 수 있어 보유 여부와 무관하게 찾는다.
-      const f4 = pricedBuyEvents(evs, g, sym);
+      const f4 = pricedBuyEvents(evs, g, h?.ticker || sym);
       if (!h && !f4.length) continue;
       let rec = null, avg = null, cur = null, rel = null, grade = -1;
       const holdSym = h && idx.some((x) => x.symbol === h.ticker) ? h.ticker : (item ? sym : null);
@@ -5382,47 +5392,49 @@ async function myStockRows(stocks, cmpGurus) {
         grade = rel == null ? -1 : rel <= 0 ? 2 : rel <= 0.1 ? 1 : 0;
       }
       // 대가가 다른 클래스(예: LEN 관심인데 LEN-B 보유)를 들고 있으면 대비 계산은 그 클래스 가격으로 하므로,
-      // 현재가·전일비 칸도 같은 클래스 시세로 보여준다 (대비 % 와 현재가가 서로 다른 종목을 가리키지 않도록)
+      // 종목 칸·현재가·전일비 칸도 같은 클래스 시세로 보여준다 (대비 % 와 현재가가 서로 다른 종목을 가리키지 않도록)
       const quoteItem = holdSym && holdSym !== sym ? idx.find((x) => x.symbol === holdSym) || null : null;
       matches.push({ g, h, rec, avg, cur, rel, grade, quoteItem });
     }
     // 관심 레전드 중 보유자가 없으면 나머지 추적 레전드의 보유 여부를 찾아 보여준다.
     // '보유 없음'이라고만 쓰면 다른 레전드(예: 매클레모어의 UNH)가 보유 중인 사실을 가리게 된다.
     const others = [];
-    if (!matches.length) {
+    if (!matches.length && !otherRow) {
       for (const g of GURUS) {
         if (!g.ready || cmpGurus.some((c) => c.id === g.id)) continue;
         let f; try { f = await ensureGuruFilings(g); } catch { continue; }
-        const h = f.latest.holdings.find((x) => x.ticker && myAlias(x.ticker) === myAlias(sym));
+        const h = findHolding(f.latest.holdings, sym);
         if (h) others.push({ g, h });
       }
       others.sort((a, b) => b.h.value - a.h.value);
     }
-    out.push({ sym, item, matches, others });
+    out.push({ sym, item, matches, others, otherRow });
   }
   return out;
 }
 function myStockTableHtml(rows) {
   const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
-  const stockCell = (r) => `<span class="tk${r.item ? "" : " plain"}" ${r.item ? `data-stock="${r.sym}"` : ""}>${r.sym}</span><span class="nm">${r.item?.name || ""}</span>`;
+  // 종목 칸에는 그 줄이 실제로 계산한 클래스(LEN 이 아니라 LEN-B)와 레전드 이름을 적는다. 관심 종목 하나에 레전드마다 한 줄씩 나와서,
+  // 레전드 이름이 옆으로 밀어야 보이는 칸에만 있으면 같은 종목이 두 번 나온 것처럼 보인다 (2026-12-22 데이빗 제보)
+  const stockCell = (r, item = r.item, who = "") => `<span class="tk${item ? "" : " plain"}" ${item ? `data-stock="${item.symbol}"` : ""}>${item?.symbol || r.sym}</span><span class="nm">${item?.name || ""}</span>${who ? `<span class="who">${who}</span>` : ""}`;
   // 판단·최근 매수가(추정)·추정 평균단가·대비는 라운지 "매수 가격 따라가기"와 같은 Pro 기능이라 Pro 미만에는 잠근다
   const proOk = planRank() >= PLAN_RANK.pro;
   const trs = rows.flatMap((r) => {
     const quote = `<td>${r.item ? fmt.n(r.item.price) : "–"}</td><td class="${cls(r.item?.changePercent)}">${r.item?.changePercent == null ? "–" : fmt.signed(r.item.changePercent) + "%"}</td>`;
     const tail = `<td class="txt">${favStarHtml("stock", r.sym, true, true)}</td>`;
     if (!r.matches.length) {
-      const msg = r.others?.length
-        ? `${r.others.slice(0, 3).map((o) => `${GURU_SHORT[o.g.id] || o.g.name} <span class="faint small">비중 ${fmt.n(o.h.weight * 100, 1)}%</span>`).join(" · ")} 보유 중 <span class="faint small">(관심 레전드에 추가하면 최근 매수가와 비교)</span>`
+      const msg = r.otherRow ? `레전드는 ${r.otherRow} 로 보유 중 <span class="faint small">(${r.otherRow} 줄에서 비교)</span>` : r.others?.length
+        ? `${r.others.slice(0, 3).map((o) => `${GURU_SHORT[o.g.id] || o.g.name} <span class="faint small">${o.h.ticker !== r.sym ? o.h.ticker + " " : ""}비중 ${fmt.n(o.h.weight * 100, 1)}%</span>`).join(" · ")} 보유 중 <span class="faint small">(관심 레전드에 추가하면 최근 매수가와 비교)</span>`
         : "추적 중인 레전드 보유 없음";
       return [`<tr><td class="txt">${stockCell(r)}</td><td class="txt faint" colspan="6">${msg}</td>${quote}${tail}</tr>`];
     }
     return r.matches.map((m) => {
       const qi = m.quoteItem;
       const mQuote = qi
-        ? `<td>${fmt.n(qi.price)} <span class="faint small">${qi.symbol}</span></td><td class="${cls(qi.changePercent)}">${qi.changePercent == null ? "–" : fmt.signed(qi.changePercent) + "%"}</td>`
+        ? `<td>${fmt.n(qi.price)}</td><td class="${cls(qi.changePercent)}">${qi.changePercent == null ? "–" : fmt.signed(qi.changePercent) + "%"}</td>`
         : quote;
       const gname = GURU_SHORT[m.g.id] || m.g.name;
-      const holdNote = m.h?.ticker && m.h.ticker !== r.sym ? ` <span class="faint small">(${m.h.ticker} 보유)</span>` : "";
+      const holdNote = m.h?.ticker && m.h.ticker !== r.sym ? ` <span class="faint small">(관심 종목 ${r.sym} 의 다른 클래스 ${m.h.ticker} 보유)</span>` : "";
       const weightNote = m.h ? `<span class="faint small">비중 ${fmt.n(m.h.weight * 100, 1)}%</span>` : `<span class="faint small">13F 반영 전 신규 지분</span>`;
       const proCells = proOk
         ? `<td class="txt">${m.grade >= 0 ? followTagHtml(m.grade) : m.rec ? '<span class="faint">현재가 없음</span>' : '<span class="faint">최근 매수 이력 없음</span>'}</td>
@@ -5430,7 +5442,7 @@ function myStockTableHtml(rows) {
         <td>${m.avg != null ? "$" + fmt.n(m.avg) : '<span class="faint" title="2021년 이전 보유분이나 합병·분할로 받은 주식이 섞여 13F 로 계산할 수 없음">–</span>'}</td>
         <td class="${m.rel == null ? "" : m.rel <= 0 ? "pos" : "neg"}">${m.rel == null ? "–" : fmt.pct(m.rel)}</td>`
         : `<td class="txt faint" colspan="4">Pro 구독부터 🔒</td>`;
-      return `<tr><td class="txt">${stockCell(r)}</td>${proCells}
+      return `<tr><td class="txt">${stockCell(r, qi || r.item, gname)}</td>${proCells}
         <td class="txt">${gname}${holdNote} ${weightNote}</td>
         <td class="txt">${m.rec ? m.rec.period + (m.rec.form4 ? ` <span class="tag new">${m.rec.evLabel || "Form 4"}</span>` : "") : "–"}</td>${mQuote}${tail}</tr>`;
     });

@@ -271,6 +271,8 @@ const SELL_13F_DAYS = 14;
 const SELL_13F_MIN_CUT = 0.05; // 5% 미만 소폭 축소는 알리지 않는다
 const daysAgoDay = (n) => kstDay(Date.now() - n * 86400e3);
 const firstTicker = (t) => { const x = String(t || "").split(/[,\s]+/).find(Boolean); return x ? alias(x.replace(/\./g, "-").toUpperCase()) : null; };
+// 알림에 적는 종목 코드: 묶음 키(alias)가 아니라 실제로 사고판 클래스 (LEN-B 매매가 'LEN' 으로 나가던 문제 · 2026-12-22)
+const showTicker = (t) => String(t || "").split(/[,\s]+/).filter(Boolean).map((x) => x.replace(/\./g, "-").toUpperCase()).join("·");
 const monthEnd = (period) => `${Number(String(period).slice(5, 7))}월 말`;
 const mmdd = (d) => { const s = String(d || ""); return s.length >= 10 ? `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}` : s; };
 const fmtSh = (n) => Number(n || 0).toLocaleString("en-US");
@@ -299,14 +301,14 @@ async function legendTradeEvents() {
       for (const p of prev.holdings) {
         if (!p.ticker) continue;
         const c = q.map.get(p.cusip);
-        if (!c) out.push({ key: `13f|${g.id}|${q.period}|${alias(p.ticker)}`, side: "sell", ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 전량 매도` });
-        else if (c.change === "dec" && c.shares / p.shares - 1 <= -SELL_13F_MIN_CUT) out.push({ key: `13f|${g.id}|${q.period}|${alias(p.ticker)}`, side: "sell", ticker: alias(p.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${((1 - c.shares / p.shares) * 100).toFixed(0)}% 줄임` });
+        if (!c) out.push({ key: `13f|${g.id}|${q.period}|${alias(p.ticker)}`, side: "sell", ticker: alias(p.ticker), show: p.ticker, date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 전량 매도` });
+        else if (c.change === "dec" && c.shares / p.shares - 1 <= -SELL_13F_MIN_CUT) out.push({ key: `13f|${g.id}|${q.period}|${alias(p.ticker)}`, side: "sell", ticker: alias(p.ticker), show: p.ticker, date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${((1 - c.shares / p.shares) * 100).toFixed(0)}% 줄임` });
       }
       for (const h of q.holdings) {
         if (!h.ticker) continue;
-        const key = `13fb|${g.id}|${q.period}|${alias(h.ticker)}`; // 클래스 주식(LEN·LEN-B)은 한 줄로
-        if (h.change === "new") out.push({ key, side: "buy", ticker: alias(h.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 신규 매수` });
-        else if (h.change === "inc" && h.pct >= SELL_13F_MIN_CUT) out.push({ key, side: "buy", ticker: alias(h.ticker), date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${(h.pct * 100).toFixed(0)}% 늘림` });
+        const key = `13fb|${g.id}|${q.period}|${alias(h.ticker)}`; // 클래스 주식(LEN·LEN-B)은 한 줄로 (금액이 큰 클래스 것을 그 클래스 이름으로)
+        if (h.change === "new") out.push({ key, side: "buy", ticker: alias(h.ticker), show: h.ticker, date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 신규 매수` });
+        else if (h.change === "inc" && h.pct >= SELL_13F_MIN_CUT) out.push({ key, side: "buy", ticker: alias(h.ticker), show: h.ticker, date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${(h.pct * 100).toFixed(0)}% 늘림` });
       }
     }
     // Form 4 매도
@@ -317,7 +319,7 @@ async function legendTradeEvents() {
       const sec = isCommonEv(e) ? "" : e.security === "preferred" ? "우선주 " : "보통주 외 증권 ";
       const buy = e.side === "buy";
       // 매도 키는 2026-12-12 형식 그대로 (이미 보낸 소식을 다시 보내지 않도록), 매수는 f4b
-      out.push({ key: `${buy ? "f4b" : "f4"}|${e.url || e.filed}|${t}${isCommonEv(e) ? "" : `|${e.security}`}`, side: e.side, ticker: t, date: e.filed, line: `${g.short} ${sec}${fmtSh(e.shares)}주 ${buy ? "매수" : "매도"}${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
+      out.push({ key: `${buy ? "f4b" : "f4"}|${e.url || e.filed}|${t}${isCommonEv(e) ? "" : `|${e.security}`}`, side: e.side, ticker: t, show: showTicker(e.ticker), date: e.filed, line: `${g.short} ${sec}${fmtSh(e.shares)}주 ${buy ? "매수" : "매도"}${price} (Form 4, ${mmdd(e.to || e.from || e.filed)} 거래)` });
     }
     // 13D/G 지분율 변화: 낮아지면 매도, 높아지거나 처음 낸 13G·13D(5% 신규 취득)면 매수
     const stakes = evs.auto.filter((e) => e.guru === g.file && e.side === "stake" && e.percent != null);
@@ -335,7 +337,7 @@ async function legendTradeEvents() {
       else if (beforePct == null && !amend) { side = "buy"; line = `${g.short} 지분 ${e.percent}% 신규 취득 (${form} 공시)`; }
       if (!line) continue;
       const t = firstTicker(e.ticker) || issuerTicker(e.issuer, qs); if (!t) continue;
-      out.push({ key: `${side === "buy" ? "13dgb" : "13dg"}|${e.url || `${e.filed}|${n}`}`, side, ticker: t, date: e.filed, line });
+      out.push({ key: `${side === "buy" ? "13dgb" : "13dg"}|${e.url || `${e.filed}|${n}`}`, side, ticker: t, show: showTicker(e.ticker) || t, date: e.filed, line });
     }
     // 수기 등록 매도 뉴스
     for (const e of evs.manual) {
@@ -343,7 +345,7 @@ async function legendTradeEvents() {
       if (!(String(e.guru || "").includes(g.short) || String(e.guru || "").includes(g.name))) continue;
       const t = firstTicker(e.ticker); if (!t) continue;
       const buy = e.side === "buy";
-      out.push({ key: `${buy ? "newsb" : "news"}|${e.date}|${g.id}|${t}`, side: e.side, ticker: t, date: e.date, line: `${g.short} ${buy ? "매수" : "매도"} 소식: ${String(e.title || "").slice(0, 80)} (${mmdd(e.date)})` });
+      out.push({ key: `${buy ? "newsb" : "news"}|${e.date}|${g.id}|${t}`, side: e.side, ticker: t, show: showTicker(e.ticker), date: e.date, line: `${g.short} ${buy ? "매수" : "매도"} 소식: ${String(e.title || "").slice(0, 80)} (${mmdd(e.date)})` });
     }
   }
   const seen = new Set();
@@ -387,11 +389,11 @@ async function sendSellAlerts(subs, send, logRows, day) {
     const shown = mine.slice(0, 5);
     const hasBuy = mine.some((e) => e.side === "buy"), hasSell = mine.some((e) => e.side !== "buy");
     const title = `모픽 관심 종목 · 레전드 ${hasBuy && hasSell ? "매수·매도" : hasBuy ? "매수" : "매도"} 소식 ${mine.length}건`;
-    const body = shown.map((e) => `${e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
+    const body = shown.map((e) => `${e.show || e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
     const msg = { title, body, tag: "mopick-legend-trade", url: hasBuy ? "./?go=alerts" : "./?go=my" }; // 매수 소식은 원하는 매입 가격 알림 카드로, 매도만 있으면 My Page (2026-12-22)
     let ok = false;
     for (const s of subs.filter((x) => x.user_id === p.id)) ok = (await send(s, msg)) || ok;
-    if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
+    if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.show || e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
   }
   console.log(`[sell] ${users}명에게 레전드 매수·매도 알림 발송 (${day})`);
 }
