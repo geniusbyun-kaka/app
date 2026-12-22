@@ -388,7 +388,7 @@ async function sendSellAlerts(subs, send, logRows, day) {
     const hasBuy = mine.some((e) => e.side === "buy"), hasSell = mine.some((e) => e.side !== "buy");
     const title = `모픽 관심 종목 · 레전드 ${hasBuy && hasSell ? "매수·매도" : hasBuy ? "매수" : "매도"} 소식 ${mine.length}건`;
     const body = shown.map((e) => `${e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
-    const msg = { title, body, tag: "mopick-legend-trade", url: hasBuy ? "./?go=prices" : "./?go=my" }; // 매수 소식은 매수 가격 화면으로, 매도만 있으면 My Page (2026-12-22)
+    const msg = { title, body, tag: "mopick-legend-trade", url: hasBuy ? "./?go=alerts" : "./?go=my" }; // 매수 소식은 원하는 매입 가격 알림 카드로, 매도만 있으면 My Page (2026-12-22)
     let ok = false;
     for (const s of subs.filter((x) => x.user_id === p.id)) ok = (await send(s, msg)) || ok;
     if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
@@ -417,7 +417,7 @@ async function main() {
     const anyStrong = picks.some((p) => p.strong);
     const title = `모픽 ${anyStrong ? "★ 매수 적정" : "매수 고려"} · ${day} 뉴욕 종가 기준`;
     const body = picks.map((p) => `[${p.strong ? "★ 매수 적정" : "매수 고려"}] ${p.ticker} 종가 ${fmt$(p.cur)} · ${p.guru} 최근 매수가 ${fmt$(p.mid)} 대비 ${p.rel > 0 ? "+" : ""}${(p.rel * 100).toFixed(1)}%`).join("\n");
-    strongMsg = { title, body, tag: "mopick-strong-buy", url: "./?go=prices" };
+    strongMsg = { title, body, tag: "mopick-strong-buy", url: "./?go=alerts" };
     console.log(`[push] ${title}\n${body}`);
   } else if (!TEST && !dup) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
 
@@ -453,7 +453,7 @@ async function main() {
 
   // 테스트: Actions 에서 수동 실행할 때 test 를 켜면 모든 구독 기기로 시험 알림 한 통만 보낸다
   if (TEST) {
-    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "이 알림이 보이면 이 기기에서 모픽 알림을 받을 수 있습니다.", tag: "mopick-test", url: "./" });
+    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "누르면 실제 매수 알림처럼 '원하는 매입 가격 알림' 카드로 갑니다.", tag: "mopick-test", url: "./?go=alerts" });
     console.log(`[push] 테스트 발송 ${sent}건, 만료 정리 ${dead}건, 실패 ${failed}건`);
     return;
   }
