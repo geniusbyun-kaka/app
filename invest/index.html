@@ -2537,12 +2537,26 @@ function maxShow(k, fromPop) {
 function openMaxPage(fromPop) { if (isGuest()) return askLogin(); $("#max-page").hidden = false; document.body.style.overflow = "hidden"; renderMaxHome(); $("#max-page").scrollTop = 0; if (!fromPop) maxPush("home"); }
 function closeMaxPage() { restoreGuruPanel(); $("#max-page").hidden = true; document.body.style.overflow = ""; }
 // 휴대폰 알림을 눌러 들어오면 (sw.js 가 ?go=prices 또는 ?go=alerts 로 앱을 연다) 라운지의 그 화면으로 바로 간다 (2026-12-10).
-// prices: 레전드 픽 매수 가격 따라가기 맨 위 · alerts: 같은 화면의 원하는 매입 가격 알림 카드.
+// prices: 레전드 픽 매수 가격 따라가기의 레전드별 매수 표 (맨 위 '레전드 새 소식' 카드는 건너뛴다 · 2026-12-22) · alerts: 같은 화면의 원하는 매입 가격 알림 카드.
 // 위쪽 카드가 늦게 채워지며 길어져도 알림 카드가 화면에 남도록, 사용자가 직접 스크롤하기 전까지 다시 맞춘다.
 let maxFocusId = null;
 function maxFocusScroll() { const el = maxFocusId && document.getElementById(maxFocusId); if (el) el.scrollIntoView({ block: "start" }); }
 ["wheel", "touchstart", "pointerdown", "keydown"].forEach((ev) => $("#max-page").addEventListener(ev, () => { maxFocusId = null; }, { passive: true }));
-function openPushRoute(go, id) {
+// sw.js 가 알림을 누른 순간 적어 둔 목적지를 꺼낸다 (한 번 꺼내면 지움 · 2분 지난 것은 버림)
+async function takePushRoute() {
+  try {
+    const c = await caches.open("mopick-push"), r = await c.match("pending");
+    if (!r) return null;
+    await c.delete("pending");
+    const x = await r.json();
+    return x.go && Date.now() - x.at < 120e3 ? x : null;
+  } catch { return null; }
+}
+// 알림으로 앱을 막 연 직후에는 계정 등급(profiles.plan)을 아직 못 읽어 무료처럼 보인다. 읽힐 때까지 잠깐 기다린다
+async function waitForProfile(ms = 8000) {
+  for (let t = 0; t < ms && sb && !auth.profile && !auth.profileError; t += 200) await new Promise((r) => setTimeout(r, 200));
+}
+function openPushRoute(go, id, waited) {
   if (go === "news") { // 관리자 속보 알림 → My Page 위에 그 속보의 상세 창 (2026-12-18)
     if (!$("#max-page").hidden) closeMaxPage();
     selectTab("my");
@@ -2556,8 +2570,11 @@ function openPushRoute(go, id) {
   }
   const k = go === "joker" ? "joker" : "prices"; // joker: 관리자 확인 요청 (원칙 5개 모두 통과 종목 · 2026-12-18)
   if ($("#max-page").hidden) openMaxPage();
-  if (planRank() < PLAN_RANK[featPlan(k)]) return; // 요금제가 바뀌었으면 라운지 홈까지만
-  maxFocusId = go === "alerts" ? "max-alerts-card" : null;
+  if (planRank() < PLAN_RANK[featPlan(k)]) { // 등급을 읽은 뒤에도 모자라면 라운지 홈까지만
+    if (!waited) waitForProfile().then(() => { if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") openPushRoute(go, id, true); });
+    return;
+  }
+  maxFocusId = go === "alerts" ? "max-alerts-card" : k === "prices" ? `mx-follow-${GURUS.find((g) => g.ready)?.id}` : null;
   maxShow(k);
   $("#max-page").scrollTop = 0;
   maxFocusScroll();
@@ -2872,6 +2889,7 @@ async function renderMaxPrices() {
     const box = $("#mx-fresh");
     if (!box || $("#max-body").dataset.screen !== "prices") return;
     box.innerHTML = legendFreshCardHtml(freshGuruEvents(evs, gurus.map((g) => g.id)), gurus.length);
+    maxFocusScroll(); // 알림으로 들어온 경우 이 카드가 위에 끼어들어도 매수 표에 머문다
   }).catch(() => {});
   try { await ensureStockIndex(); } catch {}
   // 알림 카드는 종목 가격 목록보다 먼저 그려지므로 받은 뒤 현재가·상태를 채운다 (2026-12-10 전에는 계속 – 로 보였음)
@@ -4769,7 +4787,11 @@ function busyForReload() {
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
   if (document.visibilityState !== "visible") return;
-  if (hiddenAt && Date.now() - hiddenAt >= STALE_RELOAD_MS && !busyForReload()) return location.reload();
+  if (hiddenAt && Date.now() - hiddenAt >= STALE_RELOAD_MS && !busyForReload()) {
+    const r = await takePushRoute(); // 알림을 눌러 돌아왔으면 그냥 새로고침하지 말고 알림 화면으로 새로 연다 (2026-12-22)
+    if (r) return location.replace(`${location.pathname}?go=${encodeURIComponent(r.go)}${r.id ? `&id=${encodeURIComponent(r.id)}` : ""}`);
+    return location.reload();
+  }
   if (!pageTag) return;
   const t = await fetchPageTag();
   if (t && t !== pageTag) location.reload();
@@ -6208,9 +6230,11 @@ if (hashTab.startsWith("column/")) { // 공유된 칼럼 링크 (#column/<id>)
 if (!TABS.includes(savedTab)) savedTab = "intro";
 selectTab(savedTab);
 if (pushGo) openPushRoute(pushGo, pushId);
+// 주소에 ?go 가 없어도 방금 누른 알림이 있으면 그 화면으로 간다 (새로고침이 sw.js 의 이동을 취소한 경우). 있으면 메모만 지운다
+takePushRoute().then((r) => { if (r && !pushGo) openPushRoute(r.go, r.id); });
 // 앱이 이미 열려 있는데 sw.js 가 페이지를 옮기지 못한 경우 메시지로 받는다
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {
-  if (e.data?.type === "mopick-go") openPushRoute(e.data.go, e.data.id);
+  if (e.data?.type === "mopick-go") { takePushRoute(); openPushRoute(e.data.go, e.data.id); }
 });
 // 접속 직후에는 더보기 줄을 항상 접어 간단하게 보여준다 (마지막에 보던 탭은 그대로 열린 채,
 // 더보기를 누르거나 그 줄의 탭을 고르면 다시 펼쳐진다 · 2026-10-09 운영자 결정)

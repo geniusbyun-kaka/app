@@ -388,7 +388,7 @@ async function sendSellAlerts(subs, send, logRows, day) {
     const hasBuy = mine.some((e) => e.side === "buy"), hasSell = mine.some((e) => e.side !== "buy");
     const title = `모픽 관심 종목 · 레전드 ${hasBuy && hasSell ? "매수·매도" : hasBuy ? "매수" : "매도"} 소식 ${mine.length}건`;
     const body = shown.map((e) => `${e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
-    const msg = { title, body, tag: "mopick-legend-trade", url: "./?go=my" };
+    const msg = { title, body, tag: "mopick-legend-trade", url: hasBuy ? "./?go=prices" : "./?go=my" }; // 매수 소식은 매수 가격 화면으로, 매도만 있으면 My Page (2026-12-22)
     let ok = false;
     for (const s of subs.filter((x) => x.user_id === p.id)) ok = (await send(s, msg)) || ok;
     if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
