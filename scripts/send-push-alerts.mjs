@@ -453,7 +453,7 @@ async function main() {
 
   // 테스트: Actions 에서 수동 실행할 때 test 를 켜면 모든 구독 기기로 시험 알림 한 통만 보낸다
   if (TEST) {
-    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "이 알림이 보이면 이 기기에서 모픽 알림을 받을 수 있습니다.", tag: "mopick-test", url: "./" });
+    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "누르면 실제 매수 알림처럼 '레전드 픽 매수 가격 따라가기' 화면으로 갑니다.", tag: "mopick-test", url: "./?go=prices" });
     console.log(`[push] 테스트 발송 ${sent}건, 만료 정리 ${dead}건, 실패 ${failed}건`);
     return;
   }
