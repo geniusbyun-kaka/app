@@ -5451,20 +5451,32 @@ function myStockTableHtml(rows) {
   const upsell = proOk ? "" : `<p class="small faint" style="margin:0 0 8px">레전드 <strong>판단·최근 매수가(추정)·추정 평균단가 비교</strong>는 <strong>Pro 구독부터</strong> 제공됩니다. <button class="chip" type="button" id="my-pro-upsell">구독 안내 →</button></p>`;
   return `${upsell}<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>최근 매수가 (추정)</th><th>추정 평균단가</th><th>최근 매수가 대비</th><th>관심 레전드</th><th>마지막 매수</th><th>현재가</th><th>전일비</th><th>관리</th></tr></thead><tbody>${trs.join("")}</tbody></table></div>`;
 }
+// 관심 레전드 카드는 분기·공시일·종목 수·평가액까지만 보이고, '상세 보기'를 누르면 그 자리에서 이번 분기 매수·매도가 펼쳐진다 (2026-12-22 데이빗 요청).
+// 펼친 카드는 기억해 두어 별표를 눌러 My Page 를 다시 그려도 그대로 열려 있다
+const myGuruOpen = new Set();
+const myGuruBtnText = (open) => (open ? "접기 ▴" : "상세 보기 ▾");
+function toggleMyGuru(btn) {
+  const id = btn.dataset.myGuruToggle, open = !myGuruOpen.has(id);
+  if (open) myGuruOpen.add(id); else myGuruOpen.delete(id);
+  btn.textContent = myGuruBtnText(open); btn.setAttribute("aria-expanded", String(open));
+  const body = $(`#my-guru-body-${id}`); if (body) body.hidden = !open;
+}
 async function myGuruCardHtml(g) {
-  const headBtn = `<button class="btn" type="button" data-port-open="${g.id}" style="margin-left:auto">상세 보기 →</button>`;
-  const head = `<div class="card-head"><h3>${guruTitle(g)} ${favStarHtml("guru", g.id, true, true)}</h3>${headBtn}</div>`;
-  let f; try { f = await ensureGuruFilings(g); } catch { return `<div class="card" id="my-guru-${g.id}">${head}<div class="empty">13F 데이터를 불러오지 못했습니다</div></div>`; }
+  const open = myGuruOpen.has(g.id);
+  const portBtn = `<button class="btn" type="button" data-port-open="${g.id}">전체 포트폴리오 보기 →</button>`;
+  const headOf = (btn) => `<div class="card-head"><h3>${guruTitle(g)} ${favStarHtml("guru", g.id, true, true)}</h3>${btn}</div>`;
+  const head = headOf(`<button class="btn" type="button" data-my-guru-toggle="${g.id}" aria-expanded="${open}" aria-controls="my-guru-body-${g.id}" style="margin-left:auto">${myGuruBtnText(open)}</button>`);
+  let f; try { f = await ensureGuruFilings(g); } catch { return `<div class="card" id="my-guru-${g.id}">${headOf("")}<div class="empty">13F 데이터를 불러오지 못했습니다</div></div>`; }
   const L = f.latest;
   const buys = L.holdings.filter((h) => h.change === "inc" || h.change === "new").sort((a, b) => b.value - a.value).slice(0, 5);
   const sells = L.holdings.filter((h) => h.change === "dec").sort((a, b) => b.value - a.value).slice(0, 5);
   const li = (h) => `<li>${h.ticker || h.name} ${changeHtml(h)} <span class="faint small">비중 ${fmt.n(h.weight * 100, 1)}%</span></li>`;
   return `<div class="card" id="my-guru-${g.id}">${head}
     <p class="desc"><strong>${L.period}</strong> 분기 13F (${L.filed} 공시) 기준 · ${L.count}종목 · ${fmtB(L.totalValue)}</p>
-    <div class="two" style="margin-top:10px">
+    <div id="my-guru-body-${g.id}"${open ? "" : " hidden"}><div class="two" style="margin-top:10px">
       <div><div class="eyebrow">이번 분기 매수 · 신규</div><ul style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--ink-2)">${buys.length ? buys.map(li).join("") : "<li>없음</li>"}</ul></div>
       <div><div class="eyebrow">이번 분기 매도 · 청산</div><ul style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.9;color:var(--ink-2)">${sells.length ? sells.map(li).join("") : "<li>없음</li>"}${L.exits.length ? `<li>청산: ${L.exits.map((h) => h.ticker || h.name).join(", ")}</li>` : ""}</ul></div>
-    </div></div>`;
+    </div><div class="form-actions" style="margin-top:12px">${portBtn}</div></div></div>`;
 }
 // 뉴스 및 공시: 관심 종목별 최신 기사 1~2개 + 관심 대가의 매수·매도 공시
 async function myNewsHtml(stocks, guruObjs) {
@@ -5618,7 +5630,7 @@ function mySellCardHtml(guruObjs = []) {
     : `<span class="faint">아직 없습니다.</span>`;
   return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 레전드 · 매매 알림</h3><button class="btn" type="button" data-mytab="buffett" style="margin-left:auto">레전드 추가 →</button></div>
     <p class="small" style="margin:0 0 6px"><strong>관심 레전드</strong> ${chips}</p>
-    <p class="small faint" style="margin:0 0 14px">레전드 포트폴리오 탭에서 레전드 이름 옆 <strong>☆ 관심 등록</strong>을 누르면 여기에 추가되고, 아래에 그 레전드의 최근 매수·매도가 나옵니다.</p>
+    <p class="small faint" style="margin:0 0 14px">레전드 포트폴리오 탭에서 레전드 이름 옆 <strong>☆ 관심 등록</strong>을 누르면 여기에 추가되고, 아래 그 레전드 카드에서 <strong>상세 보기</strong>를 누르면 최근 매수·매도가 펼쳐집니다.</p>
     <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> <span class="tag plan-pro">Pro</span> <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다.</p>
     ${locked
       ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
@@ -6034,7 +6046,8 @@ $("#panel-my").addEventListener("click", (e) => {
   const nOpen = e.target.closest("[data-news-open]"); if (nOpen) return openNewsDetail(nOpen.dataset.newsOpen);
   if (e.target.closest("#my-bc-test")) return bcSend("test");
   if (e.target.closest("#my-bc-send")) return bcSend("send");
-  const po = e.target.closest("[data-port-open]"); if (po) return openGuruPortfolio(po.dataset.portOpen); // 관심 레전드 카드의 상세 보기
+  const po = e.target.closest("[data-port-open]"); if (po) return openGuruPortfolio(po.dataset.portOpen); // 관심 레전드 카드의 전체 포트폴리오 보기
+  const gt = e.target.closest("[data-my-guru-toggle]"); if (gt) return toggleMyGuru(gt);
   const t = e.target.closest("[data-stock]"); if (t) { gotoStock(t.dataset.stock); }
 });
 
