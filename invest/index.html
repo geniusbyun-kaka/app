@@ -3407,6 +3407,20 @@ function bhWonRead(v) {
   const eok = Math.floor(v / 1e8), man = Math.floor((v % 1e8) / 1e4), won = v % 1e4;
   return [eok ? `${fmt.n(eok, 0)}억` : "", man ? `${fmt.n(man, 0)}만` : "", won ? fmt.n(won, 0) : ""].filter(Boolean).join(" ") + "원";
 }
+// 비교하기 옆 '기록·수정' (2026-12-23): My Page 로 가지 않고 이 자리에서 나의 포트폴리오를 고친다. My Page 카드와 같은 폼 · 같은 기록(md:myPf)이다
+const bhEditLabel = () => (myPfHas() ? "내 기록 수정·추가" : "내 포트폴리오 기록하기");
+const bhPfSum = () => (myPfHas() ? `내 기록: ${myPfSum()} · My Page 의 '나의 포트폴리오'와 같은 기록입니다` : "아직 기록이 없습니다. 여기서 적으면 My Page 의 '나의 포트폴리오'에도 함께 저장됩니다");
+function bhEditOpen(open, focus = true) {
+  const box = $("#bh-edit-box"), btn = $("#bh-edit"); if (!box || !btn) return;
+  box.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "닫기" : bhEditLabel();
+  box.innerHTML = open ? `<div class="notice" style="margin:0"><strong>나의 포트폴리오 기록</strong> <span class="small faint">${myPfWhere()}</span>${myPfFormHtml("bh", "저장하고 비교하기")}</div>` : "";
+  if (!open) return;
+  initCommaInputs(box);
+  ensureStockIndex().catch(() => {}); // 티커 자동완성 목록
+  if (focus) $("[data-mypf-sym]", box)?.focus({ preventScroll: true });
+}
 // 자산 구성: 투자자산(현금성 + 13F 주식)을 1억원으로 축소
 function bhAssetsHtml(f) {
   const latest = f.latest;
@@ -3437,7 +3451,9 @@ function bhAssetsHtml(f) {
       <span class="amt">${bhWon((r.v / stocks) * stockW)} · ${fmt.n((r.v / stocks) * 100, 0)}%</span>
       <span class="names">${r.names}</span>
     </div>`).join("")}
-    <div class="form-actions" style="margin-top:16px"><button class="btn primary" type="button" id="bh-compare">나의 포트폴리오와 비교하기</button><span class="small faint">My Page 맨 아래에 기록한 포트폴리오 기준</span></div>
+    <div class="form-actions" style="margin-top:16px"><button class="btn primary" type="button" id="bh-compare">나의 포트폴리오와 비교하기</button><button class="btn" type="button" id="bh-edit" aria-expanded="false">${bhEditLabel()}</button></div>
+    <p class="small faint" id="bh-pf-sum" style="margin:8px 0 0">${bhPfSum()}</p>
+    <div id="bh-edit-box" hidden style="margin-top:12px"></div>
     <div id="bh-cmp" hidden style="margin-top:12px"></div>`;
 }
 // ── 나의 포트폴리오 vs 버크셔: 현금 비중과 종목별 매매 신호를 비교한다 ──
@@ -3522,9 +3538,10 @@ async function runBhCompare() {
   const out = $("#bh-cmp"); if (!out) return;
   out.hidden = false;
   const pf = myPf();
-  if (!pf.holdings.length && !(pf.cash > 0)) {
-    out.innerHTML = `<div class="notice" style="margin:0">아직 기록된 포트폴리오가 없습니다. My Page 맨 아래 <strong>나의 포트폴리오 기록하기</strong>에 보유 종목·주식 수·현금성 자산을 적어 두면, 이 자리에서 버크셔와 비교해 드립니다.
-      <div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" id="bh-goto-my">My Page 로 가기</button></div></div>`;
+  if (!myPfHas()) {
+    // 기록이 없으면 My Page 로 보내지 않고 바로 이 자리에 입력 칸을 연다
+    out.hidden = true;
+    bhEditOpen(true);
     return;
   }
   out.innerHTML = `<div class="empty">버크셔 13F 와 현재가로 비교 계산 중…</div>`;
@@ -4456,8 +4473,10 @@ $("#max-page").addEventListener("click", (e) => {
   if (e.target.closest("#max-lev-bt")) return runLevBacktest();
   if (e.target.closest("#pf-run")) return runPortfolioCalc();
   if (e.target.closest("#bh-run")) return runBhFlow();
-  if (e.target.closest("#bh-compare")) return runBhCompare();
-  if (e.target.closest("#bh-goto-my")) { closeMaxPage(); return selectTab("my"); }
+  // 입력 칸이 열려 있으면 고치던 값을 먼저 저장하고 비교한다 (예전 기록으로 비교되지 않게)
+  if (e.target.closest("#bh-compare")) return $("#bh-edit-box [data-mypf-form]") ? saveMyPf($("#bh-edit-box [data-mypf-form]")) : runBhCompare();
+  if (e.target.closest("#bh-edit")) return bhEditOpen($("#bh-edit-box").hidden);
+  if (onMyPfClick(e)) return;
   const dadd = e.target.closest("[data-divi-add]");
   if (dadd && !dadd.disabled) return diviAdd(dadd.dataset.diviAdd);
   const ddel = e.target.closest("[data-divi-del]");
@@ -5342,6 +5361,7 @@ function applyCloudFavs() {
   // 나의 포트폴리오 기록(보유 종목·주식 수·현금성 자산)도 같은 방식: 계정에 있으면 내려받고, 없는데 이 기기에 있으면 올린다
   if (cf?.myPf && Array.isArray(cf.myPf.holdings)) cacheSet("md:myPf", { cash: Number(cf.myPf.cash) || 0, holdings: cf.myPf.holdings });
   else if (cacheGet("md:myPf")) saveCloudFavs();
+  if ($("#bh-edit")) { $("#bh-pf-sum").textContent = bhPfSum(); bhEditOpen(!$("#bh-edit-box").hidden, false); } // 라운지 비교 화면이 열려 있으면 내려받은 기록으로 맞춘다
   if (!$("#max-page").hidden && $("#max-body").dataset.screen === "divi") renderDiviScreen(cacheGet("md:diviMode") || "my");
   updateFavButtons();
   if (!$("#panel-my").hidden) renderMyPage();
@@ -5600,36 +5620,63 @@ function freshGuruCardHtml(fresh) {
 // ── 나의 포트폴리오 기록: 실제 보유 종목·주식 수·현금성 자산 ──
 // 이 기기(md:myPf)에 저장하고, 로그인 계정이 있으면 profiles.favorites.myPf 에도 저장해 다른 기기에서 로그인해도 그대로 보인다 (2026-12-11)
 // Max 라운지 "버핏식 매월 월급 관리 방식"의 버크셔 비교하기가 이 기록을 읽는다.
+// 2026-12-23 부터 그 화면에서도 같은 폼(myPfFormHtml)으로 바로 고칠 수 있다. 두 폼이 함께 떠 있을 수 있어 입력 칸은 id 대신 [data-mypf-form] 안에서 찾는다.
 const myPf = () => cacheGet("md:myPf") || { cash: 0, holdings: [] };
+const myPfHas = () => { const pf = myPf(); return pf.holdings.length > 0 || pf.cash > 0; };
+const myPfSum = () => { const pf = myPf(); return `${pf.holdings.length}종목${pf.cash ? ` + 현금 ${bhWon(pf.cash)}` : ""}`; };
+const myPfWhere = () => (sb && auth.user && auth.profile && "favorites" in auth.profile ? "계정에 저장 · PC·모바일 동기화" : "이 브라우저에 저장");
+const myPfTileText = () => { const n = myPf().holdings.length; return n ? `${n}종목 기록` : "기록하기"; };
 const myPfRowHtml = (h = { sym: "", sh: "" }) => `<div class="cmp-row mypf-row" style="margin-top:8px">
   <div class="field"><label>티커</label><input data-mypf-sym list="sym-list" value="${escHtml(h.sym || "")}" placeholder="예: AAPL / 005930.KS" style="font-family:var(--mono);text-transform:uppercase;min-width:150px"></div>
   <div class="field"><label>주식 수</label><input data-mypf-sh type="number" min="0" step="any" value="${h.sh || ""}" placeholder="0" style="min-width:90px"></div>
   <button class="chip" type="button" data-mypf-del style="align-self:flex-end;margin-bottom:4px">삭제</button>
 </div>`;
-function myPfCardHtml() {
+function myPfFormHtml(ctx, saveLabel = "저장") {
   const pf = myPf();
-  return `<div class="card" id="mypf-card">
-    <div class="card-head"><h3>나의 포트폴리오 기록하기</h3><span class="small faint">${sb && auth.user && auth.profile && "favorites" in auth.profile ? "계정에 저장 · PC·모바일 동기화" : "이 브라우저에 저장"}</span></div>
-    <p class="desc">지금 실제로 들고 있는 <strong>종목과 주식 수</strong>, 그리고 <strong>현금성 자산</strong>(증권 예수금 · 예금 · 단기 자금)을 적어 두세요. 평가액은 종목 스냅샷의 현재가로 자동 계산되니 <strong>주식 수만 관리하면 됩니다</strong>. Max 라운지의 <strong>버핏식 매월 월급 관리 방식</strong> 화면에서 "나의 포트폴리오와 버크셔 비교하기"가 이 기록을 사용합니다.</p>
-    <div id="mypf-rows">${(pf.holdings.length ? pf.holdings : [{ sym: "", sh: "" }]).map(myPfRowHtml).join("")}</div>
-    <div class="form-actions"><button class="btn" type="button" id="mypf-add">+ 종목 추가</button></div>
+  return `<div data-mypf-form="${ctx}">
+    <div data-mypf-rows>${(pf.holdings.length ? pf.holdings : [{ sym: "", sh: "" }]).map(myPfRowHtml).join("")}</div>
+    <div class="form-actions"><button class="btn" type="button" data-mypf-add>+ 종목 추가</button></div>
     <div class="cmp-row" style="margin-top:12px">
-      <div class="field"><label for="mypf-cash">현금성 자산 (원)</label><input id="mypf-cash" class="num-comma" value="${pf.cash ? Number(pf.cash).toLocaleString("en-US") : ""}" placeholder="예: 10,000,000" style="min-width:170px"></div>
-      <button class="btn primary" type="button" id="mypf-save">저장</button>
-      <span class="small faint" id="mypf-status" style="align-self:center">${pf.holdings.length || pf.cash ? `저장됨 · ${pf.holdings.length}종목${pf.cash ? ` + 현금 ${bhWon(pf.cash)}` : ""}` : ""}</span>
+      <div class="field"><label for="${ctx}-mypf-cash">현금성 자산 (원)</label><input id="${ctx}-mypf-cash" data-mypf-cash class="num-comma" value="${pf.cash ? Number(pf.cash).toLocaleString("en-US") : ""}" placeholder="예: 10,000,000" style="min-width:170px"></div>
+      <button class="btn primary" type="button" data-mypf-save>${saveLabel}</button>
+      <span class="small faint" data-mypf-status role="status" style="align-self:center">${myPfHas() ? `저장됨 · ${myPfSum()}` : ""}</span>
     </div>
   </div>`;
 }
-function saveMyPf() {
-  const holdings = $$("#mypf-rows .mypf-row").map((r) => ({
-    sym: normSym($("[data-mypf-sym]", r)?.value || ""),
-    sh: Number($("[data-mypf-sh]", r)?.value) || 0,
-  })).filter((h) => h.sym && h.sh > 0);
-  const cash = numVal("#mypf-cash");
-  cacheSet("md:myPf", { cash, holdings });
+function myPfCardHtml() {
+  return `<div class="card" id="mypf-card">
+    <div class="card-head"><h3>나의 포트폴리오 기록하기</h3><span class="small faint">${myPfWhere()}</span></div>
+    <p class="desc">지금 실제로 들고 있는 <strong>종목과 주식 수</strong>, 그리고 <strong>현금성 자산</strong>(증권 예수금 · 예금 · 단기 자금)을 적어 두세요. 평가액은 종목 스냅샷의 현재가로 자동 계산되니 <strong>주식 수만 관리하면 됩니다</strong>. Max 라운지의 <strong>버핏식 매월 월급 관리 방식</strong> 화면에서 "나의 포트폴리오와 비교하기"가 이 기록을 사용하고, 그 화면에서도 바로 고칠 수 있습니다.</p>
+    ${myPfFormHtml("my")}
+  </div>`;
+}
+// My Page 와 라운지 비교 화면이 함께 쓰는 클릭 처리. 처리했으면 true
+function onMyPfClick(e) {
+  const form = e.target.closest("[data-mypf-form]"); if (!form) return false;
+  if (e.target.closest("[data-mypf-add]")) { $("[data-mypf-rows]", form).insertAdjacentHTML("beforeend", myPfRowHtml()); $("[data-mypf-rows] .mypf-row:last-child [data-mypf-sym]", form)?.focus(); return true; }
+  const del = e.target.closest("[data-mypf-del]"); if (del) { del.closest(".mypf-row").remove(); return true; }
+  if (e.target.closest("[data-mypf-save]")) { saveMyPf(form); return true; }
+  return false;
+}
+function saveMyPf(form) {
+  const st = $("[data-mypf-status]", form);
+  const rows = $$(".mypf-row", form).map((r) => ({ sym: normSym($("[data-mypf-sym]", r).value), sh: Number($("[data-mypf-sh]", r).value) || 0, el: r }));
+  // 티커와 주식 수 중 하나만 적은 줄은 조용히 버리지 않고 알려 준다
+  const bad = rows.find((r) => (r.sym ? !(r.sh > 0) : r.sh > 0));
+  if (bad) { st.textContent = bad.sym ? `${bad.sym} 의 주식 수를 적거나 그 줄을 삭제해 주세요` : "티커를 적거나 그 줄을 삭제해 주세요"; $(bad.sym ? "[data-mypf-sh]" : "[data-mypf-sym]", bad.el).focus(); return; }
+  const holdings = rows.filter((r) => r.sym).map(({ sym, sh }) => ({ sym, sh }));
+  cacheSet("md:myPf", { cash: numVal($("[data-mypf-cash]", form)), holdings });
   saveCloudFavs();
-  const st = $("#mypf-status");
-  if (st) st.textContent = `저장됨 · ${holdings.length}종목${cash ? ` + 현금 ${bhWon(cash)}` : ""}`;
+  st.textContent = myPfHas() ? `저장됨 · ${myPfSum()}` : "저장됨 · 비어 있음";
+  const tile = $("#my-tile-pf"); if (tile) tile.textContent = myPfTileText();
+  if (form.dataset.mypfForm !== "bh") return;
+  // 라운지에서 저장: 뒤에 떠 있는 My Page 카드도 새 기록으로 바꾸고(예전 값으로 다시 저장되지 않게), 바로 비교 결과를 보여준다
+  const card = $("#mypf-card"); if (card) { card.outerHTML = myPfCardHtml(); initCommaInputs($("#mypf-card")); }
+  bhEditOpen(false);
+  const sum = $("#bh-pf-sum"); if (sum) sum.textContent = bhPfSum();
+  if (!myPfHas()) { $("#bh-cmp").hidden = true; return; }
+  runBhCompare();
+  $("#bh-cmp").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 // ── My Page: 받은 알림 기록 · 데이터 업데이트 시각 (2026-12-11) ──
 // 받은 알림: push-alerts 워크플로가 실제로 보낸 매수 추천·매입 가격 알림을 Supabase push_log 에 남긴 것 (본인 것만, 최근 30건).
@@ -5656,13 +5703,12 @@ function mySellCardHtml(guruObjs = []) {
 // My Page 바로가기 타일 (2026-12-14): 카드가 많아 스크롤이 길어서, 맨 위 타일을 누르면 그 카드로 바로 내려간다.
 // 화면에 있는 카드만 타일로 만든다. 관리자 타일(연구실 · 데이터 시각)은 관리자에게만 보인다.
 function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
-  const pfN = myPf().holdings.length;
   const sellLocked = !adminOn && planRank() < PLAN_RANK.pro;
   const tiles = [
     stocks ? { go: "my-stocks", i: "⭐", t: "관심 종목", n: `${stocks}종목` } : null,
     { go: "my-sell-card", i: "👤", t: "관심 레전드", n: `${gurus.length ? `${gurus.length}명` : "등록하기"} · ${sellLocked ? "알림 Pro" : "매매 알림"}`, id: "my-tile-push" },
     stocks || gurus.length ? { go: "my-news", i: "📰", t: "뉴스·공시", n: "최신 소식" } : null,
-    { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: pfN ? `${pfN}종목 기록` : "기록하기" },
+    { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: myPfTileText(), id: "my-tile-pf" },
     { go: "my-price-card", i: "🎯", t: "매입가 알림", n: sellLocked ? "Pro" : maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기", id: "my-tile-price" },
     { go: "my-alerts", i: "📬", t: "받은 알림", n: "확인 중", id: "my-tile-alerts" },
     { go: "my-bc", i: "📣", t: "알림 보내기", n: "관리자", admin: true },
@@ -6054,9 +6100,7 @@ $("#panel-my").addEventListener("click", (e) => {
   const alPick = e.target.closest("[data-al-pick]");
   if (alPick) { $("#my-al-sym").value = alPick.dataset.alPick; $("#my-al-price").focus(); return; }
   const alDel = e.target.closest("[data-al-del]"); if (alDel) return delPriceAlert(+alDel.dataset.alDel);
-  if (e.target.closest("#mypf-add")) return $("#mypf-rows").insertAdjacentHTML("beforeend", myPfRowHtml());
-  const pd = e.target.closest("[data-mypf-del]"); if (pd) return pd.closest(".mypf-row").remove();
-  if (e.target.closest("#mypf-save")) return saveMyPf();
+  if (onMyPfClick(e)) return;
   if (e.target.closest("#my-views-run")) return runPaidViews();
   if (e.target.closest("#my-bec-run")) return runBuyEstCompare();
   if (e.target.closest("#my-bc-preview")) return bcPreview();
