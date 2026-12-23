@@ -21,6 +21,7 @@
 import { readFile } from "node:fs/promises";
 import { yahooChart } from "./yahoo.mjs";
 import { guessSplit } from "./split-check.mjs";
+import { alertTickers, tradeAlertMessage } from "./trade-alert.mjs";
 // web-push 는 실제 발송 때만 동적 로드 (DRY_RUN·시크릿 미설정이면 설치 없이도 계산까지 돌아가게)
 
 const REPO = process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app";
@@ -254,8 +255,8 @@ async function priceAlertHits(alerts) {
   return { hits, resets };
 }
 
-// ── 관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수 추가) ──
-// 회원이 My Page 에 관심 종목(☆)으로 등록한 종목을, 추적 중인 레전드가 사거나 팔았다는 소식이 나오면 그 회원의 기기로 알린다.
+// ── 보유·관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수, 2026-12-23 보유 종목 추가) ──
+// 회원이 My Page 에 관심 종목(☆)으로 등록했거나 나의 포트폴리오에 보유 종목으로 적은 종목을, 추적 중인 레전드가 사거나 팔았다는 소식이 나오면 그 회원의 기기로 알린다.
 // 소식 네 가지:
 //   13F      새 분기 보고서(제출 14일 이내)에서 직전 분기보다 보유 주식이 5% 이상 줄었거나 전량 매도 / 신규 편입 또는 5% 이상 늘림
 //   Form 4   매도·매수 공시 (공시일 7일 이내)
@@ -382,18 +383,15 @@ async function sendSellAlerts(subs, send, logRows, day) {
   for (const p of profiles) {
     if (!subUsers.has(p.id)) continue; // 알림 켠 기기가 없는 회원
     if (!SELL_PLANS.has(p.plan) && !p.is_admin) continue; // Pro 미만 회원
-    const favs = new Set((Array.isArray(p.favorites?.stocks) ? p.favorites.stocks : []).map((t) => alias(String(t).replace(/\./g, "-").toUpperCase())));
-    if (!favs.size) continue;
-    const mine = events.filter((e) => favs.has(e.ticker) && !sent.get(p.id)?.has(e.key));
+    const { watch, held } = alertTickers(p.favorites, alias);
+    if (!watch.size) continue;
+    const mine = events.filter((e) => watch.has(e.ticker) && !sent.get(p.id)?.has(e.key));
     if (!mine.length) continue;
-    const shown = mine.slice(0, 5);
-    const hasBuy = mine.some((e) => e.side === "buy"), hasSell = mine.some((e) => e.side !== "buy");
-    const title = `모픽 관심 종목 · 레전드 ${hasBuy && hasSell ? "매수·매도" : hasBuy ? "매수" : "매도"} 소식 ${mine.length}건`;
-    const body = shown.map((e) => `${e.show || e.ticker} · ${e.line}`).join("\n") + (mine.length > shown.length ? `\n외 ${mine.length - shown.length}건은 My Page 받은 알림에서` : "");
+    const { title, body, full, hasBuy } = tradeAlertMessage(mine, held);
     const msg = { title, body, tag: "mopick-legend-trade", url: hasBuy ? "./?go=alerts" : "./?go=my" }; // 매수 소식은 원하는 매입 가격 알림 카드로, 매도만 있으면 My Page (2026-12-22)
     let ok = false;
     for (const s of subs.filter((x) => x.user_id === p.id)) ok = (await send(s, msg)) || ok;
-    if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: mine.map((e) => `${e.show || e.ticker} · ${e.line}`).join("\n"), url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
+    if (ok) { users++; logRows.push({ user_id: p.id, kind: "sell", title, body: full, url: msg.url, trade_date: tradeDate, refs: mine.map((e) => e.key) }); }
   }
   console.log(`[sell] ${users}명에게 레전드 매수·매도 알림 발송 (${day})`);
 }
@@ -409,6 +407,7 @@ async function main() {
   const td = tradeDate ? new Date(tradeDate + "T12:00:00Z") : new Date(Date.now() - 15 * 3600e3);
   const day = `${td.getUTCMonth() + 1}/${td.getUTCDate()}`;
   const fmt$ = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtPx = (t, v) => (/\.(KS|KQ)$/.test(t) ? `${Math.round(Number(v)).toLocaleString("en-US")}원` : fmt$(v)); // 한국 종목은 원
 
   // 1) 매수 추천 (모든 구독 기기)
   const dup = !TEST && (await alreadySentToday());
@@ -482,7 +481,7 @@ async function main() {
     for (const h of hits) { if (!byUser.has(h.user_id)) byUser.set(h.user_id, []); byUser.get(h.user_id).push(h); }
     for (const [uid, list] of byUser) {
       const title = `모픽 매입 가격 도달 · ${day} 뉴욕 종가 기준`;
-      const body = list.map((h) => `${h.ticker} 종가 ${fmt$(h.cur)} · 목표가 ${fmt$(h.target)} 이하`).join("\n");
+      const body = list.map((h) => `${h.ticker} 종가 ${fmtPx(h.ticker, h.cur)} · 목표가 ${fmtPx(h.ticker, h.target)} 이하`).join("\n");
       const msg = { title, body, tag: "mopick-price-alert", url: "./?go=alerts" };
       let ok = false;
       for (const s of subs.filter((x) => x.user_id === uid)) ok = (await send(s, msg)) || ok;
@@ -496,7 +495,7 @@ async function main() {
       try { await supabase(`price_alerts?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: false }) }); } catch {}
     }
   }
-  // 3) 관심 종목 레전드 매수·매도 알림 (회원별, 그 회원의 기기로만)
+  // 3) 보유·관심 종목 레전드 매수·매도 알림 (회원별, 그 회원의 기기로만)
   try { await sendSellAlerts(subs, send, logRows, day); }
   catch (err) { console.warn(`[sell] 레전드 매수·매도 알림 건너뜀: ${err.message}`); }
 

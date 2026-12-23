@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// S&P 500 전 종목 + 주요 ETF + 투자 대가(13F) 보유 종목의 일봉 전체와 최근 5일 5분봉을 받아
+// S&P 500 전 종목 + 주요 ETF + 국내 주요 종목(kr-stocks.json) + 투자 대가(13F) 보유 종목의 일봉 전체와 최근 5일 5분봉을 받아
 // 종목별 JSON 으로 저장한다. GitHub Actions 에서 하루 한 번(미국 장 마감 후) 실행되어 `stocks` 브랜치에 올라간다.
 //
 // 결과물 (출력 폴더 기준):
@@ -68,6 +68,22 @@ const KR_CC = [
   ["441680.KS", "TIGER 미국나스닥100커버드콜(합성)"], ["289480.KS", "TIGER 200커버드콜"],
   ["161510.KS", "PLUS 고배당주"], ["279530.KS", "KODEX 고배당"],
 ];
+
+// 국내 주요 종목 (2026-12-23): kr-stocks.json 목록 + 판정 시리즈 대상(kr-topcap.json) 중 빠진 종목. 위 배당주·리츠·ETF 와 겹치면 그쪽을 쓴다.
+// grp 는 앱의 버크셔 비교 화면이 쓰는 섹터 묶음. 목록 파일을 못 읽어도 나머지 스냅샷은 그대로 받는다
+export async function krMajorItems(have) {
+  const read = async (f) => { try { return JSON.parse(await readFile(new URL(f, import.meta.url), "utf8")); } catch (err) { console.warn(`[stocks] ${f} 읽기 실패 (${err.message}) → 건너뜀`); return {}; } };
+  const list = (await read("./kr-stocks.json")).items || [], top = await read("./kr-topcap.json");
+  const all = [...list.map((x) => ({ symbol: x.s, name: x.n, grp: x.g })),
+    ...(top.kospi || []).map((x) => ({ symbol: `${x.t}.KS`, name: x.n })), ...(top.kosdaq || []).map((x) => ({ symbol: `${x.t}.KQ`, name: x.n }))];
+  const seen = new Set(have), out = [];
+  for (const x of all) {
+    if (!/^\d{6}\.(KS|KQ)$/.test(x.symbol) || seen.has(x.symbol)) continue;
+    seen.add(x.symbol);
+    out.push({ ...x, sector: "국내 주식", kind: "stock" });
+  }
+  return out;
+}
 
 const decode = (s) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
@@ -301,8 +317,10 @@ async function main() {
     ...KR_REIT.map(([symbol, name]) => ({ symbol, name, sector: "국내 리츠", kind: "stock" })),
     ...KR_CC.map(([symbol, name]) => ({ symbol, name, sector: "국내 커버드콜", kind: "etf" })),
   ];
+  const krMajor = await krMajorItems(krItems.map((x) => x.symbol));
+  console.log(`[stocks] 국내 종목 ${krItems.length + krMajor.length}개 (배당주·리츠·ETF ${krItems.length} + 주요 종목 ${krMajor.length})`);
   const coinItems = COINS.map(([symbol, name]) => ({ symbol, name, sector: "코인", kind: "coin" }));
-  const baseItems = [...(LIMIT ? stocks.slice(0, LIMIT) : stocks), ...extraEtfs, ...krItems, ...coinItems];
+  const baseItems = [...(LIMIT ? stocks.slice(0, LIMIT) : stocks), ...extraEtfs, ...krItems, ...krMajor, ...coinItems];
   // 투자 대가 보유 종목 중 아직 목록에 없는 티커 추가 (이름은 야후 메타로 교체)
   const known = new Set([...stocks.map((s) => s.symbol), ...baseItems.map((x) => x.symbol)]);
   const guruTickers = await fetchGuruTickers();
@@ -338,7 +356,7 @@ async function main() {
         await writeFile(path.join(OUT_DIR, "stocks", `${item.symbol}.json`), JSON.stringify(data));
         const end = isEnded(data.daily.to);
         if (end) ended.push(item.symbol);
-        results.push({ symbol: item.symbol, name: data.name, sector: item.sector, kind: item.kind, currency: data.currency, price: data.quote.price, changePercent: end ? null : data.quote.changePercent, from: data.daily.from, to: data.daily.to, updated: data.updated, div: data.div, ...(end ? { ended: true } : {}) });
+        results.push({ symbol: item.symbol, name: data.name, sector: item.sector, kind: item.kind, currency: data.currency, price: data.quote.price, changePercent: end ? null : data.quote.changePercent, from: data.daily.from, to: data.daily.to, updated: data.updated, div: data.div, ...(item.grp ? { grp: item.grp } : {}), ...(end ? { ended: true } : {}) });
       } catch (err) {
         const prev = prevItems.get(item.symbol);
         if (prev && isEnded(prev.to)) { ended.push(item.symbol); results.push({ ...prev, changePercent: null, stale: true, ended: true }); }
