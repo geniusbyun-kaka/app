@@ -1,5 +1,5 @@
 // 관리자(profiles.is_admin)의 기기로만 웹 푸시를 보낸다.
-// 버핏 판정 시리즈에서 원칙 5개를 모두 통과한 종목(회원에게 추천처럼 보일 수 있는 종목)이 나오면
+// 버핏 판정 시리즈에서 재무 원칙을 모두 통과한 종목(회원에게 추천처럼 보일 수 있는 종목)이 나오면
 // 데이빗에게 먼저 확인을 부탁하는 용도 (2026-12-18 데이빗 결정).
 // 필요 환경변수: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, SUPABASE_URL, SUPABASE_SERVICE_ROLE
 // 하나라도 없거나 web-push 가 설치되지 않았으면 보내지 않고 false 를 돌려준다 (판정 작업은 계속된다).

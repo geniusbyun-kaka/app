@@ -59,7 +59,7 @@ jobs:
           cp -R invest/. site/
           echo "mopickapp.com" > site/CNAME   # GitHub Pages 맞춤 도메인
           touch site/.nojekyll                # .well-known 같은 점(.) 폴더도 그대로 서비스
-          # 유료 콘텐츠 서버 잠금 (2026-12-15): 판정 시리즈 원칙 1 판단 목록·운영진 노트·칼럼 회원 전용 부분은
+          # 유료 콘텐츠 서버 잠금 (2026-12-15): 운영진 노트·칼럼 회원 전용 부분은
           # Supabase 에 올리고 사이트 복사본에서는 뺀다. 올리기에 실패하면 배포를 멈춘다
           node scripts/paid-content.mjs site-publish site
           cd site
