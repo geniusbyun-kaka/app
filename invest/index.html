@@ -1053,7 +1053,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 종목 -->
   <section class="panel" id="panel-stocks" role="tabpanel">
     <div class="card">
-      <div class="card-head"><h3>S&amp;P 500 전 종목 · 주요 ETF</h3><span class="small faint" id="stocks-status">목록 불러오는 중</span></div>
+      <div class="card-head"><h3>S&amp;P 500 전 종목 · 주요 ETF · 국내 주요 종목</h3><span class="small faint" id="stocks-status">목록 불러오는 중</span></div>
       <div class="stock-tools">
         <input id="stock-search" type="search" placeholder="종목 검색 (예: 코카콜라, 애플, 삼성전자, AAPL)" autocomplete="off">
       </div>
@@ -2369,7 +2369,7 @@ function runStarterCalc() {
 // 핵심 셀링 포인트(Plus 종목추천, Pro 매입 가격 알림, Max 레버리지)는 <b> 로 강조. 기능 이름은 Max 라운지 카드와 맞춘다.
 const PLANS = [
   { id: "plus", name: "Plus 구독형", month: 29000, feats: ["투자 레전드들의 공통 매수 종목 따라하기 <b>(종목추천)</b>", "투자 레전드 연속 매수 종목 추천"] },
-  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 매일 알림</b>", "관심 종목 레전드 매수·매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
+  { id: "pro", name: "Pro 구독형", month: 49000, hot: true, feats: ["<b>추천종목 원하는 매입 가격 매일 알림</b>", "보유·관심 종목 레전드 매수·매도 알림", "버핏이 보는 한국주식 추천 (매주 1종목)", "버핏식 포트폴리오 비교 도구", "배당 대시보드", "Plus 구독형의 모든 기능 포함"] },
   { id: "max", name: "Max 구독형", month: 89000, feats: ["<b>나스닥 레버리지 추세 투자법</b>", "Plus · Pro 구독형의 모든 기능 포함"] },
 ];
 const YEAR_OFF = 0.15; // 연간 일괄 결제 할인율
@@ -3501,7 +3501,8 @@ const SECTOR_OF = {
   "068270.KS": "health", "207940.KS": "health", "051900.KS": "cons", "097950.KS": "cons", "090430.KS": "cons",
   "017670.KS": "media", "030200.KS": "media", "015760.KS": "ener", "096770.KS": "ener", "010950.KS": "ener",
 };
-const sectorOf = (sym) => { const t = String(sym || "").toUpperCase(); return SECTOR_OF[t] || SECTOR_OF[myAlias(t)] || "etc"; };
+// 국내 주요 종목의 묶음은 종목 스냅샷의 grp (scripts/kr-stocks.json 의 g)
+const sectorOf = (sym) => { const t = String(sym || "").toUpperCase(); return SECTOR_OF[t] || SECTOR_OF[myAlias(t)] || state.stockIndex?.items?.find((x) => x.symbol === t)?.grp || "etc"; };
 // 섹터별 비중(주식 부분만)을 표 + 미니 막대 + 대표 종목 + 판정 코멘트로. mine/brk 는 {섹터키: 비중 0~1}
 // myRows 는 내 보유 종목(평가액 포함), brkHoldings 는 버크셔 최신 13F 보유 목록: 각 칸 아래
 // 그 섹터의 대표 종목(평가액 큰 순 3개)을 작게 보여줘 숫자가 어느 종목에서 나왔는지 바로 보이게 한다.
@@ -3510,7 +3511,7 @@ function sectorCompareHtml(mine, brk, brkHoldings, myRows) {
   if (!keys.length) return "";
   keys.sort((a, b) => (a === "etc") - (b === "etc") || Math.max(mine[b] || 0, brk[b] || 0) - Math.max(mine[a] || 0, brk[a] || 0));
   const myTicks = {}, brkTicks = {};
-  for (const r of [...(myRows || [])].sort((a, b) => b.valueKrw - a.valueKrw)) { const k = sectorOf(r.sym); (myTicks[k] = myTicks[k] || []).push(r.sym); }
+  for (const r of [...(myRows || [])].sort((a, b) => b.valueKrw - a.valueKrw)) { const k = sectorOf(r.sym); (myTicks[k] = myTicks[k] || []).push(isKRSym(r.sym) ? stockNm(r.sym) || r.sym : r.sym); }
   for (const h of [...brkHoldings].sort((a, b) => b.value - a.value)) {
     if (!h.ticker) continue;
     const k = sectorOf(h.ticker), t = myAlias(h.ticker), l = (brkTicks[k] = brkTicks[k] || []);
@@ -4395,6 +4396,7 @@ async function delPriceAlert(i) {
 // 매수 가격 따라가기 화면 하단에 들어가는 매입 가격 알림 카드.
 // My Page 에도 같은 카드를 넣는다 (2026-12-15, ctx "my"). 목록·저장은 하나를 함께 쓰고 입력칸 id 만 ctx 로 나눈다.
 // My Page 에서는 Pro 미만이면 설명과 구독 버튼만 보이고, 관심 종목(☆)을 눌러 티커를 바로 채울 수 있다.
+const alPx = (sym, v) => (isKRSym(sym) ? fmt.krw(v) : `$${fmt.n(v)}`);
 function alertsCardHtml(ctx = "max") {
   const list = maxAlerts(), cloud = !!priceAlerts;
   const id = ctx === "my" ? "my-price-card" : "max-alerts-card";
@@ -4415,18 +4417,18 @@ function alertsCardHtml(ctx = "max") {
       ${favChips.length ? `<p class="small faint" style="margin:8px 0 0">관심 종목에서 고르기: ${favChips.map((sym) => `<button class="chip" type="button" data-al-pick="${escHtml(sym)}">${escHtml(sym)}</button>`).join(" ")}</p>` : ""}
       <div class="cmp-row" style="margin-top:10px">
         <div class="field"><label for="${ctx}-al-sym">티커</label><input id="${ctx}-al-sym" list="sym-list" placeholder="예: AAPL" style="font-family:var(--mono);text-transform:uppercase"></div>
-        <div class="field"><label for="${ctx}-al-price">목표 매입가 ($)</label><input id="${ctx}-al-price" type="number" min="0" step="0.01"></div>
+        <div class="field"><label for="${ctx}-al-price">목표 매입가 ($ · 한국 종목은 원)</label><input id="${ctx}-al-price" type="number" min="0" step="0.01"></div>
         <button class="btn primary" type="button" id="${ctx}-al-add">등록</button>
       </div>
       ${list.length ? `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>종목</th><th>목표가</th><th>현재가</th><th>상태</th><th></th></tr></thead><tbody>${list.map((a, i) => {
         const cur = state.stockIndex?.items.find((x) => x.symbol === a.sym)?.price ?? null;
         const hit = cur != null && cur <= a.price;
         const editing = i === alEditIdx;
-        const target = editing ? `<input data-al-edit-input type="number" min="0" step="0.01" value="${a.price}" aria-label="${escHtml(a.sym)} 새 목표 매입가" style="width:7em;text-align:right">` : `$${fmt.n(a.price)}`;
+        const target = editing ? `<input data-al-edit-input type="number" min="0" step="0.01" value="${a.price}" aria-label="${escHtml(a.sym)} 새 목표 매입가" style="width:7em;text-align:right">` : alPx(a.sym, a.price);
         const acts = editing
           ? `<button class="chip" type="button" data-al-save="${i}">저장</button> <button class="chip" type="button" data-al-cancel>취소</button>`
           : `<button class="chip" type="button" data-al-edit="${i}">수정</button> <button class="chip" type="button" data-al-del="${i}">삭제</button>`;
-        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>${target}</td><td>${cur != null ? "$" + fmt.n(cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td style="white-space:nowrap">${acts}</td></tr>`;
+        return `<tr><td class="txt"><strong>${escHtml(a.sym)}</strong></td><td>${target}</td><td>${cur != null ? alPx(a.sym, cur) : "–"}</td><td class="${hit ? "pos" : ""}">${cur == null ? "–" : hit ? "도달! 매수 검토" : "대기 중"}</td><td style="white-space:nowrap">${acts}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<div class="empty">등록된 알림이 없습니다</div>`}
     </div>`;
 }
@@ -4435,11 +4437,11 @@ function refreshAlertsCard() {
   const m = $("#my-price-card"); if (m) m.outerHTML = alertsCardHtml("my");
   const t = $("#my-tile-price"); if (t && (adminOn || planRank() >= PLAN_RANK.pro)) t.textContent = maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기";
 }
-// 등록 버튼 (라운지·My Page 공용): 종가를 확인할 수 있는 종목(S&P 500 · 주요 ETF)만 알림을 보낼 수 있다
+// 등록 버튼 (라운지·My Page 공용): 종가를 확인할 수 있는 종목(S&P 500 · 주요 ETF · 국내 주요 종목)만 알림을 보낼 수 있다
 function addPriceAlertFrom(ctx) {
   const sym = normSym($(`#${ctx}-al-sym`).value), p = Number($(`#${ctx}-al-price`).value);
   if (!sym || !(p > 0)) return alert("티커와 목표 매입가를 입력하세요.");
-  if (state.stockIndex && !state.stockIndex.items.some((x) => x.symbol === sym)) return alert(`${sym}: 모픽이 매일 종가를 받는 종목(S&P 500 · 주요 ETF) 목록에 없어 알림을 보낼 수 없습니다.`);
+  if (state.stockIndex && !state.stockIndex.items.some((x) => x.symbol === sym)) return alert(`${sym}: 모픽이 매일 종가를 받는 종목(S&P 500 · 주요 ETF · 국내 주요 종목) 목록에 없어 알림을 보낼 수 없습니다.`);
   return addPriceAlert(sym, p);
 }
 $("#max-close").addEventListener("click", exitMaxPage);
@@ -4896,7 +4898,9 @@ function renderStockList() {
   if (state.stockListKey === key && state.stockListIdx === idx) return;
   state.stockListKey = key; state.stockListIdx = idx;
   // 검색은 배당 대시보드와 같은 함수: 티커·영문 이름·한글 이름(코카콜라 등), 띄어쓰기·대소문자 무시
-  const items = q ? searchStocks(q, Infinity) : idx.items.filter((x) => x.kind !== "coin");
+  // 기본 목록은 200개까지만 보이므로 숫자 코드인 한국 종목이 앞을 차지하지 않게 미국 종목 뒤에 둔다
+  const base = idx.items.filter((x) => x.kind !== "coin");
+  const items = q ? searchStocks(q, Infinity) : [...base.filter((x) => !isKRSym(x.symbol)), ...base.filter((x) => isKRSym(x.symbol))];
   const shown = items.slice(0, 200);
   const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
   $("#stock-table tbody").innerHTML = shown.length ? shown.map((x) => `<tr data-sym="${x.symbol}" aria-selected="${x.symbol === state.stockSel}"><td class="sym">${x.symbol}</td><td class="name">${KO_NAME[x.symbol] ? `${escHtml(KO_NAME[x.symbol])} <span class="faint">${x.name}</span>` : x.name}</td><td class="txt small faint">${x.sector}</td><td>${fmt.n(x.price)}</td><td class="${x.ended ? "small faint" : cls(x.changePercent)}">${x.ended ? "거래 종료" : x.changePercent == null ? "–" : fmt.signed(x.changePercent) + "%"}</td></tr>`).join("") : `<tr><td class="txt faint" colspan="5">검색 결과가 없습니다</td></tr>`;
@@ -5734,7 +5738,7 @@ function myPfResultsHtml(form, q) {
   const bare = (sym, t) => row(sym, t, has.has(sym) ? "추가됨" : "시세 없음", has.has(sym));
   const krN = state.stockIndex.items.filter((x) => isKRSym(x.symbol)).length;
   if (/^\d{6}$/.test(raw)) return bare(`${raw}.KS`, "코스피 종목으로 기록만") + bare(`${raw}.KQ`, "코스닥 종목으로 기록만");
-  if (/[가-힣]/.test(q)) return `<div class="divi-res-empty">"${escHtml(q)}" 을(를) 찾지 못했습니다. 한국 종목은 아직 ${krN}개만 시세를 받습니다. 6자리 종목코드(예: 000660)로 찾으면 기록은 해 둘 수 있고, 시세가 없어 계산에서는 빠집니다.</div>`;
+  if (/[가-힣]/.test(q)) return `<div class="divi-res-empty">"${escHtml(q)}" 을(를) 찾지 못했습니다. 한국 종목은 아직 ${krN}개만 시세를 받습니다. 6자리 종목코드로 찾으면 기록은 해 둘 수 있고, 시세가 없어 계산에서는 빠집니다.</div>`;
   return /^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(raw) ? bare(raw, "목록에 없는 티커로 기록만")
     : `<div class="divi-res-empty">"${escHtml(q)}" 에 맞는 종목이 없습니다. 티커(예: KO)나 다른 이름으로 찾아보세요.</div>`;
 }
@@ -5789,6 +5793,7 @@ function saveMyPf(form) {
 const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${OWNER}/${REPO}/status/status.json`;
 // 관심 종목 레전드 매수·매도 알림 (2026-12-12 매도, 2026-12-14 매수 추가): 관심 종목을 레전드가 사거나 판 사실이
 // 공시(13F · Form 4 · 13D/G)나 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
+// 2026-12-23 부터 나의 포트폴리오에 적은 보유 종목도 대상이다 (scripts/trade-alert.mjs).
 // Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
 // 관심 레전드와 합침 (2026-12-15, 운영자 요청): 한 카드에 관심 레전드 목록(누르면 그 레전드 카드로)과 매매 알림 켜기를 같이 두고,
 // 관심 레전드 카드들이 바로 아래에 이어진다. 바로가기 타일도 '관심 레전드' 하나로 합쳤다.
@@ -5800,7 +5805,7 @@ function mySellCardHtml(guruObjs = []) {
   return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 레전드 · 매매 알림</h3><button class="btn" type="button" data-mytab="buffett" style="margin-left:auto">레전드 추가 →</button></div>
     <p class="small" style="margin:0 0 6px"><strong>관심 레전드</strong> ${chips}</p>
     <p class="small faint" style="margin:0 0 14px">레전드 포트폴리오 탭에서 레전드 이름 옆 <strong>☆ 관심 등록</strong>을 누르면 여기에 추가되고, 아래 그 레전드 카드에서 <strong>상세 보기</strong>를 누르면 최근 매수·매도가 펼쳐집니다.</p>
-    <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> <span class="tag plan-pro">Pro</span> <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다.</p>
+    <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> <span class="tag plan-pro">Pro</span> <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)이나 <strong>나의 포트폴리오에 적은 보유 종목</strong>을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다. 관심 레전드로 등록하지 않은 레전드의 매매도 알려 드립니다.</p>
     ${locked
       ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
       : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
@@ -5860,7 +5865,7 @@ async function myAlertsHtml() {
   if (!sb || !auth.user) return `<div class="empty">로그인하면 받은 알림 기록을 볼 수 있습니다.</div>`;
   const { data, error } = await sb.from("push_log").select("kind,title,body,url,refs,sent_at").order("sent_at", { ascending: false }).limit(30);
   if (error) return `<div class="empty">알림 기록을 아직 불러올 수 없습니다.</div>`;
-  if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 관심 종목의 레전드 매도 공시를 알려 드립니다.</div>`;
+  if (!data?.length) return `<div class="empty">아직 받은 알림이 없습니다. 알림을 켜 두면 평일 아침 뉴욕 종가 기준으로 매수 추천과 원하는 매입 가격 도달, 보유·관심 종목의 레전드 매수·매도 소식을 알려 드립니다.</div>`;
   // 알림마다 제목과 시각만 보이고, 누르면 상세 내용이 펼쳐진다 (2026-12-13)
   const icon = (k, title = "") => (k === "news" ? "📰" : k === "price" ? "🎯" : k === "sell" ? (/매수·매도/.test(title) ? "📊" : /매수/.test(title) ? "📈" : "📉") : "★");
   const row = (a) => {
@@ -6196,7 +6201,7 @@ $("#panel-my").addEventListener("click", (e) => {
   const go = e.target.closest("[data-mygo]");
   if (go) { const el = document.getElementById(go.dataset.mygo); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
-  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 매수·매도 알림" });
+  if (e.target.closest("#my-sell-upsell")) return openGuruModal({ need: "pro", feat: "보유·관심 종목 레전드 매수·매도 알림" });
   if (e.target.closest("#my-price-upsell")) return openGuruModal({ need: "pro", feat: "원하는 매입 가격 알림" });
   // 알림 켜기·끄기 (알림 설정 카드) — 예전에는 라운지 화면에만 연결돼 있어 My Page 버튼이 반응하지 않았다
   if (e.target.closest("#push-on")) return pushSubscribe();
