@@ -619,7 +619,15 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .bh-ledger tr.sub td:first-child{padding-left:24px}
 .bh-ledger tr.pile td{border-top:2px solid var(--line);background:color-mix(in srgb,var(--accent) 7%,transparent)}
 /* 나의 포트폴리오 기록: 모바일에서도 티커·주식 수·삭제가 한 줄에 놓이게 */
-.mypf-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.mypf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px 8px;align-items:end;padding:10px 0;border-top:1px solid var(--line-2)}
+.mypf-row .nm{grid-column:1/-1;font-size:14.5px;min-width:0}
+.mypf-row .nm strong{margin-right:8px}
+@media (min-width:640px){.mypf-row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto}.mypf-row .nm{grid-column:auto;align-self:center}}
+[data-mypf-rows]{margin-top:12px}
+[data-mypf-rows]:empty::before{content:"아직 추가한 종목이 없습니다. 위에서 이름으로 찾아 추가하세요.";font-size:13.5px;color:var(--ink-3)}
+.mypf-ask{margin:12px 0 0}
+.mypf-ask .q{margin-top:10px}
+.mypf-ask .chips{margin-top:6px}
 .mypf-row .field{min-width:0}
 .mypf-row input{width:100%;min-width:0!important}
 /* 배당 대시보드: 월별 배당 막대 (각 달에 금액을 글자로도 보여주는 미니 차트) */
@@ -1619,7 +1627,7 @@ function initAuth() {
       const pfInCloud = !!(auth.profile && "favorites" in auth.profile);
       const error = await authCall(() => sb.auth.signOut());
       if (error) { setAuthMsg(authErrText(error), true); renderAuth(); }
-      else if (pfInCloud) try { localStorage.removeItem("md:myPf"); } catch {}
+      else if (pfInCloud) try { ["md:myPf", "md:diviList", "md:diviQty"].forEach((k) => localStorage.removeItem(k)); } catch {} // 배당 기록은 나의 포트폴리오로 합치기 전 원본
     }
     if (auth.busy) return;
     if (e.target.closest("#acct-name-edit")) { auth.nameEdit = true; setAuthMsg(""); renderAuth(); const i = $("#acct-name"); i?.focus(); i?.select(); return; }
@@ -3418,8 +3426,8 @@ function bhEditOpen(open, focus = true) {
   box.innerHTML = open ? `<div class="notice" style="margin:0"><strong>나의 포트폴리오 기록</strong> <span class="small faint">${myPfWhere()}</span>${myPfFormHtml("bh", "저장하고 비교하기")}</div>` : "";
   if (!open) return;
   initCommaInputs(box);
-  ensureStockIndex().catch(() => {}); // 티커 자동완성 목록
-  if (focus) $("[data-mypf-sym]", box)?.focus({ preventScroll: true });
+  myPfFillNames(); // 종목 검색 목록도 이때 받는다
+  if (focus && !myPfHeld().length) $("[data-mypf-q]", box)?.focus({ preventScroll: true }); // 고치러 온 경우에는 키보드를 띄우지 않는다
 }
 // 자산 구성: 투자자산(현금성 + 13F 주식)을 1억원으로 축소
 function bhAssetsHtml(f) {
@@ -3554,7 +3562,7 @@ async function runBhCompare() {
   if (!f) { live.innerHTML = `<div class="empty">버크셔 13F 데이터를 불러오지 못해 비교할 수 없습니다.</div>`; return; }
   const idx = state.stockIndex?.items || [], fx = dvFx() || 1450;
   // 내 보유 종목 평가액 (원화 환산)
-  const rows = pf.holdings.map((h) => {
+  const rows = myPfHeld().map((h) => {
     const item = idx.find((x) => x.symbol === h.sym);
     const valueKrw = item?.price ? (isKRSym(h.sym) ? item.price * h.sh : item.price * h.sh * fx) : null;
     return { ...h, name: item?.name || "", valueKrw };
@@ -4001,25 +4009,8 @@ function diviPayMonths(d) {
   return out.sort((a, b) => a - b);
 }
 const diviQty = () => cacheGet("md:diviQty") || {}; // { SYM: { sh: 보유 수량, cost: 매입단가(종목 통화) } }
-// 배당 대시보드의 '내 보유 종목' 목록. 관심 종목(☆)과 따로 관리한다 (대시보드 안에서 검색해 추가·삭제).
-// 처음 한 번은 예전 방식 그대로 관심 종목 중 배당주 + 수량을 넣어 둔 종목으로 채워, 입력해 둔 값이 이어진다.
-function diviList() {
-  let l = cacheGet("md:diviList");
-  if (Array.isArray(l)) return l;
-  const idx = state.stockIndex?.items || [], qty = diviQty();
-  const hasDiv = (s) => idx.some((x) => x.symbol === s && divListed(x));
-  l = [...new Set([...favStocks().filter(hasDiv), ...Object.keys(qty).filter((s) => Number(qty[s]?.sh) > 0)])];
-  if (idx.length) cacheSet("md:diviList", l);
-  return l;
-}
-// 저장: 이 기기에는 바로, 로그인 계정(profiles.favorites.divi)에는 잠깐 모아서 한 번에 → PC·모바일이 같은 값을 본다
-let diviCloudTimer = 0;
-function diviPersist(list, qty) {
-  if (list) cacheSet("md:diviList", list);
-  if (qty) cacheSet("md:diviQty", qty);
-  clearTimeout(diviCloudTimer);
-  diviCloudTimer = setTimeout(saveCloudFavs, 1200);
-}
+// 2026-12-23 부터 배당 대시보드는 따로 기록하지 않고 나의 포트폴리오(md:myPf)의 배당주를 그대로 쓴다.
+// md:diviQty · md:diviList 는 합치기 전 배당 기록 원본이다. myPfMerge 가 한 번 읽어 합치고, 그 뒤로는 고치지 않는다.
 // 미국 종목의 한글 이름 (검색용). 한국 종목은 원래 이름이 한글이라 따로 필요 없다
 const KO_NAME = {"AAPL":"애플","MSFT":"마이크로소프트","GOOGL":"알파벳 구글","GOOG":"알파벳 구글 C","AMZN":"아마존","META":"메타 페이스북","NVDA":"엔비디아","TSLA":"테슬라","AVGO":"브로드컴","BRK-B":"버크셔 해서웨이","LLY":"일라이릴리","WMT":"월마트","JPM":"JP모건","V":"비자","MA":"마스터카드","ORCL":"오라클","XOM":"엑슨모빌","NFLX":"넷플릭스","COST":"코스트코","JNJ":"존슨앤드존슨","PG":"프록터앤드갬블 P&G","HD":"홈디포","ABBV":"애브비","BAC":"뱅크오브아메리카","KO":"코카콜라","PEP":"펩시코","CVX":"쉐브론","MRK":"머크","PFE":"화이자","UNH":"유나이티드헬스","CSCO":"시스코","IBM":"IBM 아이비엠","ABT":"애보트","MCD":"맥도날드","T":"AT&T 에이티앤티","VZ":"버라이즌","INTC":"인텔","AMD":"AMD","QCOM":"퀄컴","TXN":"텍사스인스트루먼트","MO":"알트리아","PM":"필립모리스","O":"리얼티인컴","MAIN":"메인스트리트캐피털","SCHD":"슈왑 미국배당 SCHD","JEPI":"JP모건 커버드콜 JEPI","JEPQ":"JP모건 나스닥 커버드콜 JEPQ","VOO":"뱅가드 S&P500","SPY":"SPDR S&P500","QQQ":"인베스코 나스닥100","VYM":"뱅가드 고배당","VIG":"뱅가드 배당성장","DGRO":"아이셰어즈 배당성장","DIA":"다우존스 ETF","VTI":"뱅가드 미국전체","QYLD":"나스닥 커버드콜 QYLD","TLT":"미국 장기국채 ETF","SPHD":"고배당 저변동 ETF","HDV":"아이셰어즈 고배당","NKE":"나이키","SBUX":"스타벅스","DIS":"디즈니","KHC":"크래프트하인즈","KR":"크로거","OXY":"옥시덴탈","CB":"처브","AXP":"아메리칸익스프레스 아멕스","MCO":"무디스","GS":"골드만삭스","MS":"모건스탠리","WFC":"웰스파고","C":"씨티그룹","SCHW":"찰스슈왑","BLK":"블랙록","UPS":"UPS 유피에스","CAT":"캐터필러","DE":"디어","MMM":"3M 쓰리엠","LMT":"록히드마틴","RTX":"RTX 레이시온","GE":"GE 제너럴일렉트릭","BA":"보잉","HON":"하니웰","LOW":"로우스","TGT":"타겟","CL":"콜게이트","KMB":"킴벌리클라크","GIS":"제너럴밀스","HSY":"허쉬","MDLZ":"몬델리즈","ADP":"ADP","TMO":"써모피셔","AMGN":"암젠","GILD":"길리어드","BMY":"브리스톨마이어스","CVS":"CVS","SO":"서던컴퍼니","DUK":"듀크에너지","NEE":"넥스트에라에너지","D":"도미니언에너지","EPD":"엔터프라이즈프로덕츠","ET":"에너지트랜스퍼","WPC":"WP케어리","PLD":"프로로지스","AMT":"아메리칸타워","SPG":"사이먼프로퍼티","ADBE":"어도비","CRM":"세일즈포스","PLTR":"팔란티어","TSM":"TSMC 대만반도체","MU":"마이크론","UBER":"우버","ABNB":"에어비앤비","PYPL":"페이팔","SOFI":"소파이","COIN":"코인베이스","SIRI":"시리우스XM","DAL":"델타항공","LEN":"레나","LEN-B":"레나 B","BSP":"벤딩스푼스","VRSN":"베리사인","COF":"캐피털원","NUE":"뉴코어","NYT":"뉴욕타임스","AON":"에이온","DPZ":"도미노피자","OKE":"원오크","VICI":"비씨아이 프로퍼티","DVN":"데본에너지","CMCSA":"컴캐스트","TROW":"티로우프라이스","ITW":"일리노이툴웍스","SWK":"스탠리블랙앤데커","ED":"콘솔리데이티드에디슨","XLK":"기술 섹터 ETF","SOXX":"반도체 ETF SOXX","SMH":"반도체 ETF SMH","TQQQ":"나스닥 3배 레버리지","GLD":"금 ETF","SLV":"은 ETF","BND":"뱅가드 채권","SPYD":"S&P500 고배당","NOBL":"배당귀족 ETF"};
 // 간단 검색: 띄어쓰기·대소문자 무시, 티커·영문 이름·한글 이름 어디로 찾아도 된다 (코인은 제외)
@@ -4049,26 +4040,26 @@ const divListed = (x) => !!(x && x.div && x.div.ttm > 0 && x.sector !== "국내 
 const divStale = (d) => (d.gapDays > 0 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 > d.gapDays * 1.5) || d.count12 < d.perYear / 2;
 const divAnnual = (d) => (divStale(d) ? d.ttm : d.regular * d.perYear);
 const divYield = (x) => (x.price > 0 ? divAnnual(x.div) / x.price : 0);
-// '내 보유 종목' 중 종목 스냅샷에 배당 이력이 있는 종목. 금액은 전부 달러로 환산한다.
+// 나의 포트폴리오 중 종목 스냅샷에 배당 이력이 있는 종목. 금액은 전부 달러로 환산한다.
 function diviMyStocks() {
-  const idx = state.stockIndex?.items || [], fx = dvFx(), qty = diviQty();
-  return diviList().map((s) => idx.find((x) => x.symbol === s))
+  const idx = state.stockIndex?.items || [], fx = dvFx(), pf = myPf().holdings;
+  return pf.map((h) => idx.find((x) => x.symbol === h.sym))
     .filter((x) => divListed(x) && x.price > 0 && (!isKRSym(x.symbol) || fx))
     .map((x) => {
       const kr = isKRSym(x.symbol), toUsd = (v) => (kr ? v / fx : v);
-      const q = qty[x.symbol] || {};
+      const q = pf.find((h) => h.sym === x.symbol) || {};
       const rawCost = Number(q.cost) || x.price;
       return { sym: x.symbol, name: x.name, shares: Number(q.sh) || 0, price: toUsd(x.price), cost: toUsd(rawCost), rawPrice: x.price, rawCost: Number(q.cost) || 0, kr, dps: toUsd(divAnnual(x.div)), payMonths: diviPayMonths(x.div) };
     });
 }
 function saveDiviInputs() {
-  const qty = diviQty();
+  const pf = myPf();
   $$("#divi-editor [data-divi-sh]").forEach((el) => {
-    const sym = el.dataset.diviSh;
-    const cost = $(`#divi-editor [data-divi-cost="${CSS.escape(sym)}"]`)?.value;
-    qty[sym] = { sh: Number(el.value) || 0, cost: Number(cost) || 0 };
+    const h = pf.holdings.find((x) => x.sym === el.dataset.diviSh); if (!h) return;
+    h.sh = Number(el.value) || 0;
+    h.cost = Number($(`#divi-editor [data-divi-cost="${CSS.escape(h.sym)}"]`)?.value) || 0;
   });
-  diviPersist(null, qty);
+  myPfStore(pf, "divi");
 }
 // 입력할 때마다 저장하고, 아래 대시보드만 다시 그린다 (편집 표는 그대로 둬서 입력 중 커서가 튀지 않게)
 let diviCalcTimer = 0;
@@ -4084,20 +4075,21 @@ function diviDashHtml() {
     : `<div class="card"><div class="empty">위 표에 보유 수량을 입력하면 이 자리에 내 배당 대시보드가 바로 채워집니다.</div></div>`;
 }
 function diviAdd(sym) {
-  const l = diviList();
-  if (!l.includes(sym)) { l.push(sym); diviPersist(l, null); }
+  const pf = myPf();
+  if (!pf.holdings.some((h) => h.sym === sym)) { pf.holdings.push({ sym, sh: 0, cost: 0 }); myPfStore(pf, "divi"); }
   renderDiviScreen("my");
   $(`#divi-editor [data-divi-sh="${CSS.escape(sym)}"]`)?.focus();
 }
 function diviRemove(sym) {
-  const l = diviList().filter((s) => s !== sym), q = diviQty();
-  delete q[sym];
-  diviPersist(l, q);
+  const pf = myPf(), h = pf.holdings.find((x) => x.sym === sym);
+  if (h?.sh > 0 && !confirm(`${stockNm(sym) || sym} ${h.sh}주를 나의 포트폴리오에서 지울까요?\nMy Page 와 버크셔 비교에서도 함께 빠집니다.`)) return;
+  pf.holdings = pf.holdings.filter((x) => x.sym !== sym);
+  myPfStore(pf, "divi");
   renderDiviScreen("my");
 }
 function diviResultsHtml(q) {
   if (!q.trim()) return "";
-  const list = diviList(), fx = dvFx();
+  const list = myPf().holdings.map((h) => h.sym), fx = dvFx();
   const rs = searchStocks(q);
   if (!rs.length) return `<div class="divi-res-empty">"${escHtml(q)}" 에 맞는 종목이 없습니다. 티커(예: KO)나 다른 이름으로 찾아보세요.</div>`;
   return rs.map((x) => {
@@ -4186,21 +4178,24 @@ function renderDiviScreen(mode) {
   const cloud = !!(sb && auth.user && auth.profile && "favorites" in auth.profile);
   let editor = "";
   if (mode === "my") {
+    const idx = state.stockIndex?.items || [], noDiv = myPfHeld().filter((h) => !divListed(idx.find((x) => x.symbol === h.sym))).length;
     editor = `<div class="card" id="divi-editor">
       <div class="card-head"><h3>내 보유 종목</h3><span class="small faint" id="divi-saved">${cloud ? "계정에 자동 저장 · PC·모바일 동기화" : "이 기기에 자동 저장"}</span></div>
-      <p class="desc">종목을 검색해 추가하고 <strong>보유 수량</strong>과 <strong>매입단가</strong>(비우면 현재가)를 넣으면 <strong>바로 저장</strong>되고 아래 대시보드가 다시 계산됩니다. 다음에 와도 그대로 남아 있으니, 사고팔 때 숫자만 고치면 됩니다.</p>
+      <p class="desc"><strong>나의 포트폴리오</strong> 기록 중 배당주만 자동으로 보여줍니다. 여기서 종목을 추가하거나 <strong>보유 수량</strong>과 <strong>매입단가</strong>(비우면 현재가)를 고치면 <strong>바로 저장</strong>되고, My Page 와 버크셔 비교에도 같은 값이 쓰입니다.${noDiv ? ` <span class="faint">배당이 없거나 배당 자료가 없는 ${noDiv}종목은 이 화면에서 뺐습니다.</span>` : ""}</p>
+      ${myPfAskHtml()}
       <div class="divi-search">
         <input id="divi-search" type="search" autocomplete="off" placeholder="종목 검색: 코카콜라, 애플, 삼성전자, KO…" aria-label="배당 종목 검색">
         <div class="divi-results" id="divi-results"></div>
       </div>
+      ${favPickHtml("data-divi-add", (x) => divListed(x) && (!isKRSym(x.symbol) || dvFx()))}
       ${my.length ? `<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>종목</th><th class="dv-price">현재가</th><th>연 배당/주</th><th>보유 수량</th><th>매입단가</th></tr></thead><tbody>
-      ${my.map((h) => `<tr><td class="txt"><button class="dv-del" type="button" data-divi-del="${h.sym}" aria-label="${h.sym} 빼기" title="목록에서 빼기">×</button><strong>${h.sym.replace(/\.(KS|KQ)$/, "")}</strong><span class="nm">${escHtml(KO_NAME[h.sym] || h.name)}</span></td><td class="dv-price">${h.kr ? fmt.krw(h.rawPrice) : "$" + fmt.n(h.rawPrice, 2)}</td><td>${h.kr ? fmt.krw(Math.round(h.dps * (dvFx() || 0))) : "$" + fmt.n(h.dps, 2)}</td>
+      ${my.map((h) => `<tr><td class="txt"><button class="dv-del" type="button" data-divi-del="${h.sym}" aria-label="${h.sym} 빼기" title="나의 포트폴리오에서 지우기">×</button><strong>${h.sym.replace(/\.(KS|KQ)$/, "")}</strong><span class="nm">${escHtml(KO_NAME[h.sym] || h.name)}</span></td><td class="dv-price">${h.kr ? fmt.krw(h.rawPrice) : "$" + fmt.n(h.rawPrice, 2)}</td><td>${h.kr ? fmt.krw(Math.round(h.dps * (dvFx() || 0))) : "$" + fmt.n(h.dps, 2)}</td>
         <td><input class="dv-sh" data-divi-sh="${h.sym}" type="number" inputmode="decimal" min="0" step="any" value="${h.shares || ""}" placeholder="0"></td>
         <td><input class="dv-cost" data-divi-cost="${h.sym}" type="number" inputmode="decimal" min="0" step="any" value="${h.rawCost || ""}" placeholder="${fmt.n(h.rawPrice, h.kr ? 0 : 2)}"></td></tr>`).join("")}
       </tbody></table></div>
-      <p class="small faint" style="margin-top:8px">매입단가는 종목 통화(미국 $, 한국 원)로 넣고, 비워 두면 흐리게 보이는 현재가로 계산합니다. × 를 누르면 목록에서 뺍니다. 한국 종목은 현재 환율로 달러 환산해 합산합니다.</p>`
+      <p class="small faint" style="margin-top:8px">매입단가는 종목 통화(미국 $, 한국 원)로 넣고, 비워 두면 흐리게 보이는 현재가로 계산합니다. × 를 누르면 나의 포트폴리오에서 지웁니다. 한국 종목은 현재 환율로 달러 환산해 합산합니다.</p>`
       : `<div class="empty" style="margin-top:10px">아직 추가한 종목이 없습니다. 위 검색창에 갖고 있는 배당주 이름을 입력해 보세요.</div>`}
-      ${!dvFx() && diviList().some((s) => isKRSym(s)) ? `<p class="small faint" style="margin-top:8px">환율 데이터를 아직 받지 못해 한국 종목은 잠시 빠져 있습니다. 새로고침하면 반영됩니다.</p>` : ""}
+      ${!dvFx() && myPf().holdings.some((h) => isKRSym(h.sym)) ? `<p class="small faint" style="margin-top:8px">환율 데이터를 아직 받지 못해 한국 종목은 잠시 빠져 있습니다. 새로고침하면 반영됩니다.</p>` : ""}
     </div>`;
   }
   body.innerHTML = [
@@ -4450,10 +4445,12 @@ function addPriceAlertFrom(ctx) {
 $("#max-close").addEventListener("click", exitMaxPage);
 // 배당 대시보드: 검색창 입력 → 결과 목록, 보유 수량·매입단가 입력 → 즉시 저장·재계산
 $("#max-page").addEventListener("input", (e) => {
+  if (onMyPfInput(e)) return;
   if (e.target.id === "divi-search") { $("#divi-results").innerHTML = diviResultsHtml(e.target.value); return; }
   if (e.target.matches("[data-divi-sh],[data-divi-cost]")) diviOnInput();
 });
 $("#max-page").addEventListener("keydown", (e) => {
+  if (onMyPfKey(e)) return;
   if (e.target.id !== "divi-search") return;
   if (e.key === "Enter") { e.preventDefault(); const first = $("#divi-results [data-divi-add]:not([disabled])"); if (first) diviAdd(first.dataset.diviAdd); }
   if (e.key === "Escape") { e.stopPropagation(); e.target.value = ""; $("#divi-results").innerHTML = ""; }
@@ -5355,12 +5352,13 @@ function applyCloudFavs() {
     favSynced = true;
     saveCloudFavs();
   } else favSynced = true;
-  // 배당 대시보드 보유 종목: 계정에 있으면 내려받고, 없는데 이 기기에 있으면 올린다
+  // 배당 대시보드의 옛 보유 종목 기록 (나의 포트폴리오로 합치기 전 원본): 계정에 있으면 내려받고, 없는데 이 기기에 있으면 올린다
   if (cf?.divi && Array.isArray(cf.divi.list)) { cacheSet("md:diviList", cf.divi.list); cacheSet("md:diviQty", cf.divi.qty || {}); }
   else if (Array.isArray(cacheGet("md:diviList"))) saveCloudFavs();
   // 나의 포트폴리오 기록(보유 종목·주식 수·현금성 자산)도 같은 방식: 계정에 있으면 내려받고, 없는데 이 기기에 있으면 올린다
-  if (cf?.myPf && Array.isArray(cf.myPf.holdings)) cacheSet("md:myPf", { cash: Number(cf.myPf.cash) || 0, holdings: cf.myPf.holdings });
+  if (cf?.myPf && Array.isArray(cf.myPf.holdings)) cacheSet("md:myPf", { ...cf.myPf, cash: Number(cf.myPf.cash) || 0 });
   else if (cacheGet("md:myPf")) saveCloudFavs();
+  myPf(); // 아직 합치지 않은 계정이면 배당 대시보드 기록을 나의 포트폴리오로 합쳐 저장한다 (한 번만)
   if ($("#bh-edit")) { $("#bh-pf-sum").textContent = bhPfSum(); bhEditOpen(!$("#bh-edit-box").hidden, false); } // 라운지 비교 화면이 열려 있으면 내려받은 기록으로 맞춘다
   if (!$("#max-page").hidden && $("#max-body").dataset.screen === "divi") renderDiviScreen(cacheGet("md:diviMode") || "my");
   updateFavButtons();
@@ -5369,9 +5367,9 @@ function applyCloudFavs() {
 }
 function saveCloudFavs() {
   if (!sb || !auth.user || !favSynced) return; // 클라우드 값을 아직 못 받았으면 덮어쓰지 않는다
-  // 배당 대시보드 보유 종목과 나의 포트폴리오 기록도 같은 칸에 함께 저장한다 (열 추가 없이 PC·모바일 동기화)
+  // 나의 포트폴리오 기록도 같은 칸에 함께 저장한다 (열 추가 없이 PC·모바일 동기화). divi 는 합치기 전 배당 기록 원본이라 그대로 남겨 둔다
   const dl = cacheGet("md:diviList"), pf = cacheGet("md:myPf");
-  const favorites = { stocks: favStocks(), gurus: favGurus(), ...(Array.isArray(dl) ? { divi: { list: dl, qty: diviQty() } } : {}), ...(pf ? { myPf: pf } : {}) };
+  const favorites = { stocks: favStocks(), gurus: favGurus(), ...(Array.isArray(dl) ? { divi: { list: dl, qty: cacheGet("md:diviQty") || {} } } : {}), ...(pf ? { myPf: pf } : {}) };
   sb.from("profiles").update({ favorites }).eq("id", auth.user.id)
     .then(({ error }) => { if (error) console.warn(`관심 목록을 계정에 저장하지 못했습니다 (Supabase 에서 supabase/schema.sql 최신본을 실행했는지 확인): ${error.message}`); });
 }
@@ -5617,25 +5615,101 @@ function freshGuruCardHtml(fresh) {
   return `<div class="card fresh-card"><div class="card-head"><h3>🔔 관심 레전드 새 소식</h3><span class="small faint">최근 ${GURU_FRESH_DAYS}일 매수·매도</span></div>
     ${fresh.map((x) => `<div class="fresh-item"><span class="d">${escHtml(x.date.slice(5))}</span><span class="fresh-badge">NEW</span><span style="min-width:0">${x.html}${x.url ? ` · <a href="${escHtml(x.url)}" target="_blank" rel="noopener">보기</a>` : ""}</span></div>`).join("")}</div>`;
 }
-// ── 나의 포트폴리오 기록: 실제 보유 종목·주식 수·현금성 자산 ──
+// ── 나의 포트폴리오 기록: 실제 보유 종목·주식 수·매입단가·현금성 자산 ──
+// 보유 종목 기록은 이것 하나다 (2026-12-23): My Page 카드, 라운지 버크셔 비교, 라운지 배당 대시보드가 모두 이 기록을 읽고 고친다.
 // 이 기기(md:myPf)에 저장하고, 로그인 계정이 있으면 profiles.favorites.myPf 에도 저장해 다른 기기에서 로그인해도 그대로 보인다 (2026-12-11)
-// Max 라운지 "버핏식 매월 월급 관리 방식"의 버크셔 비교하기가 이 기록을 읽는다.
-// 2026-12-23 부터 그 화면에서도 같은 폼(myPfFormHtml)으로 바로 고칠 수 있다. 두 폼이 함께 떠 있을 수 있어 입력 칸은 id 대신 [data-mypf-form] 안에서 찾는다.
-const myPf = () => cacheGet("md:myPf") || { cash: 0, holdings: [] };
-const myPfHas = () => { const pf = myPf(); return pf.holdings.length > 0 || pf.cash > 0; };
-const myPfSum = () => { const pf = myPf(); return `${pf.holdings.length}종목${pf.cash ? ` + 현금 ${bhWon(pf.cash)}` : ""}`; };
+// 형식: { cash, holdings: [{ sym, sh, cost }], merged: 1, ask: [{ sym, sh, cost }] } · cost 는 매입단가(종목 통화, 0 = 안 적음)
+// · ask 는 합칠 때 배당 대시보드 수량이 달라 회원이 골라야 하는 종목. sh 0 은 배당 화면에서 추가만 하고 수량을 아직 안 적은 종목
+// My Page 와 비교 화면의 폼이 함께 떠 있을 수 있어 입력 칸은 id 대신 [data-mypf-form] 안에서 찾는다.
+function myPf() {
+  const pf = cacheGet("md:myPf");
+  const ok = pf && Array.isArray(pf.holdings) ? pf : { cash: 0, holdings: [] };
+  return ok.merged ? ok : myPfMerge(ok);
+}
+// 한 번만: 따로 있던 배당 대시보드 기록(md:diviQty)을 합친다. 한쪽에만 있으면 그대로 넣고, 수량이 다르면 덮어쓰지 않고 ask 에 남긴다
+function myPfMerge(pf) {
+  const list = cacheGet("md:diviList"), qty = cacheGet("md:diviQty") || {};
+  const old = Object.keys(qty).filter((s) => Number(qty[s]?.sh) > 0 && (!Array.isArray(list) || list.includes(s)));
+  if (!old.length && !pf.holdings.length) return pf;
+  const holdings = [], ask = [];
+  for (const h of pf.holdings) { // 같은 종목을 두 줄로 적어 둔 기록은 한 줄로 더한다
+    const same = holdings.find((x) => x.sym === h.sym);
+    if (same) same.sh += Number(h.sh) || 0; else holdings.push({ sym: h.sym, sh: Number(h.sh) || 0, cost: Number(h.cost) || 0 });
+  }
+  for (const sym of old) {
+    const d = { sym, sh: Number(qty[sym].sh), cost: Number(qty[sym].cost) || 0 }, h = holdings.find((x) => x.sym === sym);
+    if (!h) holdings.push(d);
+    else if (h.sh === d.sh) h.cost = h.cost || d.cost;
+    else ask.push(d);
+  }
+  const next = { cash: Number(pf.cash) || 0, holdings, merged: 1, ...(ask.length ? { ask } : {}) };
+  // 로그인한 기기인데 계정 기록을 아직 못 받았으면 보여주기만 하고 저장하지 않는다 (이 기기의 오래된 배당 수량이 계정에 올라가지 않게).
+  // 받고 나면 applyCloudFavs 가 계정 기록으로 다시 합쳐 저장한다
+  let waiting = false; try { waiting = !favSynced && !!localStorage.getItem(AUTH_TOKEN_KEY); } catch {}
+  if (!waiting) { cacheSet("md:myPf", next); saveCloudFavs(); }
+  return next;
+}
+const myPfHeld = () => myPf().holdings.filter((h) => h.sh > 0);
+const myPfHas = () => myPfHeld().length > 0 || myPf().cash > 0;
+const myPfSum = () => { const pf = myPf(); return `${myPfHeld().length}종목${pf.cash ? ` + 현금 ${bhWon(pf.cash)}` : ""}`; };
 const myPfWhere = () => (sb && auth.user && auth.profile && "favorites" in auth.profile ? "계정에 저장 · PC·모바일 동기화" : "이 브라우저에 저장");
-const myPfTileText = () => { const n = myPf().holdings.length; return n ? `${n}종목 기록` : "기록하기"; };
-const myPfRowHtml = (h = { sym: "", sh: "" }) => `<div class="cmp-row mypf-row" style="margin-top:8px">
-  <div class="field"><label>티커</label><input data-mypf-sym list="sym-list" value="${escHtml(h.sym || "")}" placeholder="예: AAPL / 005930.KS" style="font-family:var(--mono);text-transform:uppercase;min-width:150px"></div>
-  <div class="field"><label>주식 수</label><input data-mypf-sh type="number" min="0" step="any" value="${h.sh || ""}" placeholder="0" style="min-width:90px"></div>
-  <button class="chip" type="button" data-mypf-del style="align-self:flex-end;margin-bottom:4px">삭제</button>
+const myPfTileText = () => { const n = myPfHeld().length; return n ? `${n}종목 기록` : "기록하기"; };
+const symShort = (sym) => sym.replace(/\.(KS|KQ)$/, "");
+const stockNm = (sym) => KO_NAME[sym] || state.stockIndex?.items?.find((x) => x.symbol === sym)?.name || "";
+// 저장하고, 화면에 떠 있는 다른 곳도 같은 기록으로 맞춘다. from: 고친 화면 (my · bh · divi)
+let myPfCloudTimer = 0;
+function myPfStore(pf, from) {
+  const { ask = [], ...rest } = pf, before = myPf().holdings;
+  // 회원이 그 종목을 지웠거나 수량을 직접 고쳤으면 더 묻지 않는다
+  const left = ask.filter((a) => pf.holdings.some((h) => h.sym === a.sym && h.sh === before.find((x) => x.sym === a.sym)?.sh));
+  cacheSet("md:myPf", { ...rest, merged: 1, ...(left.length ? { ask: left } : {}) });
+  clearTimeout(myPfCloudTimer);
+  if (from === "divi") myPfCloudTimer = setTimeout(saveCloudFavs, 1200); else saveCloudFavs(); // 배당 화면은 입력할 때마다 저장하므로 잠깐 모아서 한 번에
+  const tile = $("#my-tile-pf"); if (tile) tile.textContent = myPfTileText();
+  // My Page 카드가 뒤에 떠 있으면 새 기록으로 바꾼다 (예전 값으로 다시 저장되지 않게)
+  const card = $("#mypf-card"); if (card && from !== "my") { card.outerHTML = myPfCardHtml(); initCommaInputs($("#mypf-card")); }
+  const sum = $("#bh-pf-sum"); if (sum) sum.textContent = bhPfSum();
+  $$("[data-mypf-ask]").forEach((el) => { el.outerHTML = myPfAskHtml(); });
+}
+const myPfRowHtml = (h) => `<div class="mypf-row" data-mypf-sym="${escHtml(h.sym)}">
+  <div class="nm"><strong>${escHtml(symShort(h.sym))}</strong><span class="faint" data-mypf-name>${escHtml(stockNm(h.sym))}</span></div>
+  <div class="field"><label>주식 수</label><input data-mypf-sh type="number" inputmode="decimal" min="0" step="any" value="${h.sh || ""}" placeholder="0" aria-label="${escHtml(h.sym)} 주식 수"></div>
+  <div class="field"><label>매입단가 (${isKRSym(h.sym) ? "원" : "$"} · 선택)</label><input data-mypf-cost type="number" inputmode="decimal" min="0" step="any" value="${h.cost || ""}" placeholder="비워도 됨" aria-label="${escHtml(h.sym)} 매입단가"></div>
+  <button class="chip" type="button" data-mypf-del style="margin-bottom:4px" aria-label="${escHtml(h.sym)} 삭제">삭제</button>
 </div>`;
+// 종목 스냅샷을 받은 뒤, 떠 있는 줄에 종목 이름을 채운다
+function myPfFillNames() {
+  ensureStockIndex().then(() => $$("[data-mypf-form] .mypf-row").forEach((el) => { const n = $("[data-mypf-name]", el); if (!n.textContent) n.textContent = stockNm(el.dataset.mypfSym); })).catch(() => {});
+}
+// 관심 종목(☆) 중 아직 기록하지 않은 종목을 바로 추가하는 칩
+function favPickHtml(attr, ok = () => true) {
+  const has = new Set(myPf().holdings.map((h) => h.sym)), idx = state.stockIndex?.items || [];
+  const picks = favStocks().filter((s) => { const x = idx.find((i) => i.symbol === s); return x && x.kind !== "coin" && !has.has(s) && ok(x); }).slice(0, 8);
+  return picks.length ? `<div class="chips" style="margin-top:10px"><span class="small faint">관심 종목에서 추가</span>${picks.map((s) => `<button class="chip" type="button" ${attr}="${escHtml(s)}">+ ${escHtml(KO_NAME[s] || (isKRSym(s) ? stockNm(s) : "") || symShort(s))}</button>`).join("")}</div>` : "";
+}
+// 합칠 때 수량이 달랐던 종목: 어느 쪽을 쓸지 회원이 고른다
+function myPfAskHtml() {
+  const pf = myPf(); if (!pf.ask?.length) return "";
+  return `<div class="notice mypf-ask" data-mypf-ask><strong>수량이 서로 다른 종목이 있습니다</strong><br><span class="small">따로 적던 배당 대시보드 기록을 나의 포트폴리오로 합쳤는데, 두 곳의 수량이 달랐습니다. 맞는 쪽을 골라 주세요. 고르기 전까지는 나의 포트폴리오 수량으로 계산합니다.</span>
+    ${pf.ask.map((a) => { const h = pf.holdings.find((x) => x.sym === a.sym); return `<div class="q"><strong>${escHtml(stockNm(a.sym) || symShort(a.sym))}</strong><div class="chips">
+      <button class="chip" type="button" data-mypf-pick="${escHtml(a.sym)}" data-use="pf">나의 포트폴리오 ${h?.sh || 0}주</button><button class="chip" type="button" data-mypf-pick="${escHtml(a.sym)}" data-use="divi">배당 대시보드 ${a.sh}주</button></div></div>`; }).join("")}</div>`;
+}
+function myPfPick(sym, use) {
+  const pf = myPf(), a = pf.ask?.find((x) => x.sym === sym), h = pf.holdings.find((x) => x.sym === sym);
+  if (!a || !h) return;
+  if (use === "divi") { h.sh = a.sh; h.cost = a.cost || h.cost; } else h.cost = h.cost || a.cost;
+  pf.ask = pf.ask.filter((x) => x.sym !== sym);
+  myPfStore(pf, "my");
+  // 폼에 적던 다른 값은 그대로 두고 이 종목 칸과 안내만 바꾼다
+  $$("[data-mypf-form] .mypf-row").filter((el) => el.dataset.mypfSym === sym).forEach((el) => { $("[data-mypf-sh]", el).value = h.sh; $("[data-mypf-cost]", el).value = h.cost || ""; });
+  if ($("#divi-editor")) renderDiviScreen("my");
+}
 function myPfFormHtml(ctx, saveLabel = "저장") {
   const pf = myPf();
   return `<div data-mypf-form="${ctx}">
-    <div data-mypf-rows>${(pf.holdings.length ? pf.holdings : [{ sym: "", sh: "" }]).map(myPfRowHtml).join("")}</div>
-    <div class="form-actions"><button class="btn" type="button" data-mypf-add>+ 종목 추가</button></div>
+    ${myPfAskHtml()}
+    <div class="divi-search"><input data-mypf-q type="search" autocomplete="off" placeholder="종목 검색: 애플, 삼성전자, KO…" aria-label="보유 종목 검색해서 추가"><div class="divi-results" data-mypf-results></div></div>
+    <div data-mypf-rows>${pf.holdings.map(myPfRowHtml).join("")}</div>
     <div class="cmp-row" style="margin-top:12px">
       <div class="field"><label for="${ctx}-mypf-cash">현금성 자산 (원)</label><input id="${ctx}-mypf-cash" data-mypf-cash class="num-comma" value="${pf.cash ? Number(pf.cash).toLocaleString("en-US") : ""}" placeholder="예: 10,000,000" style="min-width:170px"></div>
       <button class="btn primary" type="button" data-mypf-save>${saveLabel}</button>
@@ -5646,34 +5720,65 @@ function myPfFormHtml(ctx, saveLabel = "저장") {
 function myPfCardHtml() {
   return `<div class="card" id="mypf-card">
     <div class="card-head"><h3>나의 포트폴리오 기록하기</h3><span class="small faint">${myPfWhere()}</span></div>
-    <p class="desc">지금 실제로 들고 있는 <strong>종목과 주식 수</strong>, 그리고 <strong>현금성 자산</strong>(증권 예수금 · 예금 · 단기 자금)을 적어 두세요. 평가액은 종목 스냅샷의 현재가로 자동 계산되니 <strong>주식 수만 관리하면 됩니다</strong>. Max 라운지의 <strong>버핏식 매월 월급 관리 방식</strong> 화면에서 "나의 포트폴리오와 비교하기"가 이 기록을 사용하고, 그 화면에서도 바로 고칠 수 있습니다.</p>
+    <p class="desc">지금 실제로 들고 있는 <strong>종목과 주식 수</strong>, 그리고 <strong>현금성 자산</strong>(증권 예수금 · 예금 · 단기 자금)을 적어 두세요. 평가액은 종목 스냅샷의 현재가로 자동 계산됩니다. 한 번 적어 두면 Max 라운지의 <strong>버크셔 비교</strong>와 <strong>배당 대시보드</strong>가 이 기록을 함께 쓰고, 그 화면에서 고쳐도 여기에 반영됩니다.</p>
     ${myPfFormHtml("my")}
   </div>`;
 }
-// My Page 와 라운지 비교 화면이 함께 쓰는 클릭 처리. 처리했으면 true
-function onMyPfClick(e) {
+// 폼의 종목 검색 결과. 종목 목록에 없는 티커도 적어 둘 수 있게 마지막에 그대로 추가하는 줄을 둔다 (시세가 없어 계산에서는 빠진다)
+function myPfResultsHtml(form, q) {
+  if (!q.trim()) return "";
+  if (!state.stockIndex) return `<div class="divi-res-empty">종목 목록을 불러오는 중…</div>`;
+  const has = new Set($$(".mypf-row", form).map((el) => el.dataset.mypfSym)), rs = searchStocks(q), raw = normSym(q);
+  const row = (sym, name, right, off) => `<button class="divi-res" type="button" data-mypf-addsym="${escHtml(sym)}" ${off ? "disabled" : ""}><span class="s">${escHtml(symShort(sym))}</span><span class="n">${name}</span><span class="y ${off ? "" : "faint"}">${right}</span></button>`;
+  if (rs.length) return rs.map((x) => { const ko = KO_NAME[x.symbol]; return row(x.symbol, `${escHtml(ko || x.name)}${ko ? ` <span class="faint">${escHtml(x.name)}</span>` : ""}`, has.has(x.symbol) ? "추가됨" : isKRSym(x.symbol) ? fmt.krw(x.price) : `$${fmt.n(x.price, 2)}`, has.has(x.symbol)); }).join("");
+  const bare = (sym, t) => row(sym, t, has.has(sym) ? "추가됨" : "시세 없음", has.has(sym));
+  const krN = state.stockIndex.items.filter((x) => isKRSym(x.symbol)).length;
+  if (/^\d{6}$/.test(raw)) return bare(`${raw}.KS`, "코스피 종목으로 기록만") + bare(`${raw}.KQ`, "코스닥 종목으로 기록만");
+  if (/[가-힣]/.test(q)) return `<div class="divi-res-empty">"${escHtml(q)}" 을(를) 찾지 못했습니다. 한국 종목은 아직 ${krN}개만 시세를 받습니다. 6자리 종목코드(예: 000660)로 찾으면 기록은 해 둘 수 있고, 시세가 없어 계산에서는 빠집니다.</div>`;
+  return /^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(raw) ? bare(raw, "목록에 없는 티커로 기록만")
+    : `<div class="divi-res-empty">"${escHtml(q)}" 에 맞는 종목이 없습니다. 티커(예: KO)나 다른 이름으로 찾아보세요.</div>`;
+}
+const myPfDirty = (form) => { $("[data-mypf-status]", form).textContent = "아직 저장하지 않았습니다"; };
+function myPfAddRow(form, sym) {
+  if (!$$(".mypf-row", form).some((el) => el.dataset.mypfSym === sym)) { $("[data-mypf-rows]", form).insertAdjacentHTML("beforeend", myPfRowHtml({ sym })); myPfDirty(form); }
+  $("[data-mypf-q]", form).value = ""; $("[data-mypf-results]", form).innerHTML = "";
+  $$(".mypf-row", form).find((el) => el.dataset.mypfSym === sym)?.querySelector("[data-mypf-sh]").focus();
+}
+// My Page 와 라운지 비교 화면이 함께 쓰는 입력 처리. 처리했으면 true
+function onMyPfInput(e) {
   const form = e.target.closest("[data-mypf-form]"); if (!form) return false;
-  if (e.target.closest("[data-mypf-add]")) { $("[data-mypf-rows]", form).insertAdjacentHTML("beforeend", myPfRowHtml()); $("[data-mypf-rows] .mypf-row:last-child [data-mypf-sym]", form)?.focus(); return true; }
-  const del = e.target.closest("[data-mypf-del]"); if (del) { del.closest(".mypf-row").remove(); return true; }
+  if (!e.target.matches("[data-mypf-q]")) { myPfDirty(form); return true; }
+  const draw = () => { $("[data-mypf-results]", form).innerHTML = myPfResultsHtml(form, e.target.value); };
+  if (!state.stockIndex) ensureStockIndex().then(draw).catch(() => { $("[data-mypf-results]", form).innerHTML = `<div class="divi-res-empty">종목 목록을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.</div>`; });
+  draw();
+  return true;
+}
+function onMyPfKey(e) {
+  if (!e.target.matches("[data-mypf-q]")) return false;
+  const form = e.target.closest("[data-mypf-form]");
+  if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const first = $("[data-mypf-addsym]:not([disabled])", form); if (first) myPfAddRow(form, first.dataset.mypfAddsym); }
+  if (e.key === "Escape") { e.stopPropagation(); e.target.value = ""; $("[data-mypf-results]", form).innerHTML = ""; }
+  return true;
+}
+function onMyPfClick(e) {
+  const pick = e.target.closest("[data-mypf-pick]"); if (pick) { myPfPick(pick.dataset.mypfPick, pick.dataset.use); return true; }
+  const form = e.target.closest("[data-mypf-form]"); if (!form) return false;
+  const add = e.target.closest("[data-mypf-addsym]"); if (add) { if (!add.disabled) myPfAddRow(form, add.dataset.mypfAddsym); return true; }
+  const del = e.target.closest("[data-mypf-del]"); if (del) { del.closest(".mypf-row").remove(); myPfDirty(form); return true; }
   if (e.target.closest("[data-mypf-save]")) { saveMyPf(form); return true; }
   return false;
 }
 function saveMyPf(form) {
   const st = $("[data-mypf-status]", form);
-  const rows = $$(".mypf-row", form).map((r) => ({ sym: normSym($("[data-mypf-sym]", r).value), sh: Number($("[data-mypf-sh]", r).value) || 0, el: r }));
-  // 티커와 주식 수 중 하나만 적은 줄은 조용히 버리지 않고 알려 준다
-  const bad = rows.find((r) => (r.sym ? !(r.sh > 0) : r.sh > 0));
-  if (bad) { st.textContent = bad.sym ? `${bad.sym} 의 주식 수를 적거나 그 줄을 삭제해 주세요` : "티커를 적거나 그 줄을 삭제해 주세요"; $(bad.sym ? "[data-mypf-sh]" : "[data-mypf-sym]", bad.el).focus(); return; }
-  const holdings = rows.filter((r) => r.sym).map(({ sym, sh }) => ({ sym, sh }));
-  cacheSet("md:myPf", { cash: numVal($("[data-mypf-cash]", form)), holdings });
-  saveCloudFavs();
+  const rows = $$(".mypf-row", form).map((el) => ({ sym: el.dataset.mypfSym, sh: Number($("[data-mypf-sh]", el).value) || 0, cost: Number($("[data-mypf-cost]", el).value) || 0, el }));
+  // 주식 수를 안 적은 줄은 조용히 버리지 않고 알려 준다
+  const bad = rows.find((x) => !(x.sh > 0));
+  if (bad) { st.textContent = `${stockNm(bad.sym) || symShort(bad.sym)} 의 주식 수를 적거나 그 줄을 삭제해 주세요`; $("[data-mypf-sh]", bad.el).focus(); return; }
+  const from = form.dataset.mypfForm;
+  myPfStore({ ...myPf(), cash: numVal($("[data-mypf-cash]", form)), holdings: rows.map(({ sym, sh, cost }) => ({ sym, sh, cost })) }, from);
   st.textContent = myPfHas() ? `저장됨 · ${myPfSum()}` : "저장됨 · 비어 있음";
-  const tile = $("#my-tile-pf"); if (tile) tile.textContent = myPfTileText();
-  if (form.dataset.mypfForm !== "bh") return;
-  // 라운지에서 저장: 뒤에 떠 있는 My Page 카드도 새 기록으로 바꾸고(예전 값으로 다시 저장되지 않게), 바로 비교 결과를 보여준다
-  const card = $("#mypf-card"); if (card) { card.outerHTML = myPfCardHtml(); initCommaInputs($("#mypf-card")); }
-  bhEditOpen(false);
-  const sum = $("#bh-pf-sum"); if (sum) sum.textContent = bhPfSum();
+  if (from !== "bh") return;
+  bhEditOpen(false); // 라운지에서 저장하면 바로 비교 결과를 보여준다
   if (!myPfHas()) { $("#bh-cmp").hidden = true; return; }
   runBhCompare();
   $("#bh-cmp").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -6030,7 +6135,7 @@ async function renderMyPage() {
   if (!stocks.length && !gurus.length) {
     p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
       <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + mySellCardHtml() + myPfCardHtml() + myExtraCardsHtml();
-    initCommaInputs(p);
+    initCommaInputs(p); if (myPf().holdings.length) myPfFillNames();
     fillMyExtras(alive);
     return;
   }
@@ -6045,7 +6150,7 @@ async function renderMyPage() {
     myPfCardHtml(),
     myExtraCardsHtml(),
   ].join("");
-  initCommaInputs(p);
+  initCommaInputs(p); if (myPf().holdings.length) myPfFillNames();
   fillMyExtras(alive);
   // 관심 레전드의 최근 7일 매수·매도 이벤트가 있으면 맨 위에 하이라이트 카드를 띄우고 '본 것'으로 기록
   if (gurus.length) ensureGuruEvents().then((evs) => {
@@ -6083,6 +6188,8 @@ window.addEventListener("scroll", () => {
   const show = tiles.getBoundingClientRect().bottom < 0;
   if (top.hidden === show) top.hidden = !show;
 }, { passive: true });
+$("#panel-my").addEventListener("input", onMyPfInput);
+$("#panel-my").addEventListener("keydown", onMyPfKey);
 // 마이 페이지 안의 바로가기: 티커 → 종목 차트, data-mytab → 해당 탭, data-mygo → 그 카드로 스크롤
 $("#panel-my").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-mytab]"); if (mt) return selectTab(mt.dataset.mytab);
