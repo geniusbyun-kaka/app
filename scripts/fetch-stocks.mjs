@@ -221,6 +221,20 @@ function packDaily(rows, tz) {
   return { d0: dates[0], gaps, close, tr, rows: dates.length, from: dates[0], to: dates.at(-1) };
 }
 
+// 야후는 마감 몇 시간 뒤부터 다음 날 아침(UTC) 사이에 방금 끝난 거래일의 일봉을 빼고 줄 때가 있다. 그때도 meta 의 종가·마감 시각은 맞다.
+// (2026-12-16 · 12-17 · 12-23 실제 사례: 늦게 돈 백업 실행이 미국 1,120여 종목의 마지막 일봉을 지운 스냅샷을 올렸다)
+// 시세 시각의 날짜가 마지막 일봉보다 뒤면 그 시세로 하루치 봉을 채운다. 채웠으면 true
+export function fillLastBar(rows, intraRows, meta, tz) {
+  const t = meta.regularMarketTime, c = meta.regularMarketPrice, last = rows.at(-1);
+  if (!last || !t || !Number.isFinite(c) || c <= 0) return false;
+  const day = dateInTz(t, tz);
+  if (day <= dateInTz(last.t, tz)) return false;
+  const first = intraRows.find((r) => dateInTz(r.t, tz) === day);
+  rows.push({ t, o: first?.o ?? null, h: meta.regularMarketDayHigh ?? null, l: meta.regularMarketDayLow ?? null, c, v: meta.regularMarketVolume ?? null, adj: c });
+  return true;
+}
+
+let filledBars = 0; // 이번 실행에서 빠진 마지막 일봉을 시세로 채운 종목 수 (로그용)
 async function fetchOne(item) {
   const [daily, intra] = await Promise.all([
     retry(() => yahooChart(item.symbol, { interval: "1d", period1: 0 }), `${item.symbol} 일봉`),
@@ -228,6 +242,7 @@ async function fetchOne(item) {
   ]);
   const tz = daily.meta.exchangeTimezoneName || "America/New_York";
   if (daily.meta.dataGranularity && daily.meta.dataGranularity !== "1d") throw new Error(`granularity ${daily.meta.dataGranularity}`);
+  if (fillLastBar(daily.rows, intra.rows, intra.meta, tz)) filledBars++;
   const packed = packDaily(daily.rows, tz);
   if (packed.rows < 30) throw new Error(`only ${packed.rows} daily rows`);
   const meta = intra.meta;
@@ -343,10 +358,11 @@ async function main() {
   await writeFile(path.join(OUT_DIR, "index.json"), JSON.stringify(index));
   const list = (a) => (a.length ? ` (${a.slice(0, 20).join(", ")}${a.length > 20 ? " …" : ""})` : "");
   console.log(`[stocks] 완료: ${results.length}개 저장, 갱신 실패 ${failed.length}개${list(failed)}, 거래 종료 ${ended.length}개${list(ended)}, 제외 ${skipped.length}개${list(skipped)}`);
+  if (filledBars) console.log(`[stocks] 야후 일봉에 마지막 거래일이 빠져 시세로 채운 종목 ${filledBars}개`);
   if (results.length < items.length * 0.5) throw new Error("절반 이상 실패 → 스냅샷을 올리지 않음");
 }
 
-main().catch((err) => {
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

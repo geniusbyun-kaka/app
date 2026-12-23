@@ -69,13 +69,17 @@ const nyDate = (sec) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Ne
 const r2 = (v) => Math.round(v * 100) / 100;
 
 // ── 1) 후보: stocks 인덱스(종가 스냅샷) + 인덱스에 없는 테마주 시세 ──
-async function loadIndex() {
+// published: 이미 발행한 최신 회차의 거래일. 스냅샷이 그보다 새롭지 않으면 done 으로 돌려준다
+async function loadIndex(published) {
   const src = process.env.STOCKS_INDEX || `${RAW}/stocks/index.json`;
   const idx = /^https?:/.test(src) ? await getJson(src) : await readJson(src, null);
   if (!idx?.items?.length) throw new Error(`stocks 인덱스를 읽지 못했습니다 (${src})`);
   const us = idx.items.filter((x) => x.currency === "USD" && x.kind !== "coin" && x.changePercent != null && x.to);
   const tradeDate = us.map((x) => x.to).sort().at(-1);
   const items = us.filter((x) => x.to === tradeDate);
+  // 이미 발행한 거래일이면 스냅샷이 덜 찼어도 할 일이 없으므로 실패가 아니다. 발행한 것보다 오래된 스냅샷으로 새 회차를 덮어쓰지도 않는다 (force 여도)
+  // (2026-12-17 · 12-23 실제 사례: 아침에 정상 발행한 뒤 늦게 돈 백업 스냅샷 때문에 아래 '스냅샷 이상' 으로 실패 메일이 옴)
+  if (published && (tradeDate < published || (tradeDate === published && !FORCE))) return { tradeDate, done: true };
   // 최신 거래일 종목이 절반도 안 되면 스냅샷이 덜 찬 것이다 (2026-12-16 09:30Z 스냅샷: 야후 일봉에 12-15 봉이 빠져 1,126개 중 2개만 12-15)
   if (items.length < us.length / 2) throw new Error(`스냅샷 이상: 최신 거래일 ${tradeDate} 종목이 ${items.length}/${us.length}개뿐입니다`);
   // 스냅샷을 받은 시각(종목별 updated 중 가장 이른 것)이 그 거래일 뉴욕 장 마감 전이면 장중 시세다
@@ -372,15 +376,16 @@ async function main() {
     return;
   }
   const cfg = JSON.parse(await readFile(new URL("./us-movers.json", import.meta.url), "utf8"));
-  const { tradeDate, items, intraday, firstFetch } = await loadIndex();
+  const prev = await readJson(path.join(OUT_DIR, "daily-movers.json"), null);
+  const published = prev?.tradeDate && !prev.sample ? prev.tradeDate : null;
+  const { tradeDate, items, intraday, firstFetch, done } = await loadIndex(published);
+  if (done) {
+    console.log(tradeDate === published ? `[movers] ${tradeDate} 분은 이미 발행했습니다 (다시 만들려면 MOVERS_FORCE=1)` : `[movers] 스냅샷(${tradeDate})이 이미 발행한 ${published} 분보다 오래돼 건너뜁니다`);
+    return;
+  }
   if (intraday) {
     // 장중 시세로 만들면 종목이 적고 등락도 틀린다. 발행하지 않고 마감 후 스냅샷 때 다시 만든다 (force 여도 마찬가지)
     console.log(`[movers] ${tradeDate} 스냅샷이 뉴욕 장 마감 전(${firstFetch})에 받은 장중 시세라 건너뜁니다`);
-    return;
-  }
-  const prev = await readJson(path.join(OUT_DIR, "daily-movers.json"), null);
-  if (prev?.tradeDate === tradeDate && !prev.sample && !FORCE) {
-    console.log(`[movers] ${tradeDate} 분은 이미 발행했습니다 (다시 만들려면 MOVERS_FORCE=1)`);
     return;
   }
   console.log(`[movers] 거래일 ${tradeDate} · 인덱스 미국 종목 ${items.length}개`);
