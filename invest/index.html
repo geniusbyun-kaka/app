@@ -5434,7 +5434,9 @@ function myStockTableHtml(rows) {
         ? `<td>${fmt.n(qi.price)}</td><td class="${cls(qi.changePercent)}">${qi.changePercent == null ? "–" : fmt.signed(qi.changePercent) + "%"}</td>`
         : quote;
       const gname = GURU_SHORT[m.g.id] || m.g.name;
-      const holdNote = m.h?.ticker && m.h.ticker !== r.sym ? ` <span class="faint small">(관심 종목 ${r.sym} 의 다른 클래스 ${m.h.ticker} 보유)</span>` : "";
+      // 종목 칸에 이미 레전드가 든 클래스(LEN-B)가 나오므로 따로 설명하지 않는다 (2026-12-23 데이빗 요청).
+      // 그 클래스 시세가 없어 종목 칸이 관심 종목 코드(LEN)로 남을 때만 보유 코드를 짧게 적는다
+      const holdNote = m.h?.ticker && m.h.ticker !== (qi?.symbol || r.sym) ? ` <span class="faint small">${m.h.ticker}</span>` : "";
       const weightNote = m.h ? `<span class="faint small">비중 ${fmt.n(m.h.weight * 100, 1)}%</span>` : `<span class="faint small">13F 반영 전 신규 지분</span>`;
       const proCells = proOk
         ? `<td class="txt">${m.grade >= 0 ? followTagHtml(m.grade) : m.rec ? '<span class="faint">현재가 없음</span>' : '<span class="faint">최근 매수 이력 없음</span>'}</td>

@@ -77,4 +77,13 @@ jobs:
         if: (success() || failure()) && (github.event_name != 'workflow_dispatch' || inputs.chain)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run market-data.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+        # GitHub 일시 오류(2026-12-23 새벽 HTTP 503)로 한 번 실패하면 다음 예약 실행까지 몇 시간 끊기므로 간격을 늘리며 다시 시도한다
+        run: |
+          for wait in 15 30 60 120 0; do
+            if gh workflow run market-data.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"; then exit 0; fi
+            [ "$wait" -gt 0 ] || break
+            echo "::warning::다음 실행 시작 실패 → ${wait}초 뒤 다시 시도"
+            sleep "$wait"
+          done
+          echo "::error::다음 실행을 5번 시도했지만 시작하지 못했습니다"
+          exit 1
