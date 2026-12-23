@@ -12,7 +12,7 @@ self.addEventListener("push", (e) => {
     body: data.body || "",
     icon: "icon-192.png",
     badge: "icon-192.png",
-    tag: data.tag || "mopick-strong-buy", // 같은 태그면 알림이 쌓이지 않고 교체된다
+    tag: data.tag || "mopick-alert", // 같은 태그면 알림이 쌓이지 않고 교체된다
     data: { url: data.url || "./" },
   }));
 });
