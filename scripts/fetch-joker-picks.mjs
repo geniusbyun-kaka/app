@@ -3,7 +3,7 @@
 // DART OpenAPI 에서 상장사들의 연간 사업보고서 재무제표 10년치를 받아 제2 버크셔 투자원칙
 // (scripts/buffett-rules.mjs · 2026-12-15 전면 적용)으로 판정한다.
 //   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류
-//   필수 원칙 4개(재무 기준 10줄): 정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 ·
+//   재무 원칙 4개(필수 기준 9줄): 정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 ·
 //                가격(정상 이익수익률 + 성장률 ≥ max(10%, 국고채 + 6%p))
 // 2026-12-18 데이빗 결정: 점수 1위를 뽑던 주간 조커픽을 없애고, 시총 순서대로 매주 코스피·코스닥 1종목씩
 // 판정하는 시리즈 하나로 정리했다. 회원 화면에는 100점 점수 대신 통과/탈락만 보인다.
@@ -374,7 +374,9 @@ async function fetchDividendInfo(corp, year) {
   }
   const totRow = j.list.find((x) => /현금배당금총액/.test(x.se || ""));
   const totEok = totRow ? (num(totRow.thstrm) != null ? Math.round(num(totRow.thstrm) / 100) : null) : null; // 백만원 → 억원
-  return { cut, totEok };
+  // 최근 3개년 현금배당금총액 (억원, 최근 → 과거). '-' 는 배당이 없던 해라 0
+  const hist = totRow ? [totRow.thstrm, totRow.frmtrm, totRow.lwfr].map((v) => Math.round((num(v) ?? 0) / 100)) : null;
+  return { cut, totEok, hist };
 }
 
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fb; } };
@@ -467,13 +469,18 @@ async function main() {
     const quote = shares ? await fetchPrice(e.corp.stock).catch(() => null) : null;
     if (quote) shares = saneShares(shares, e.cache.years[LAST_YEAR]?.eq, quote.price, e.corp.name);
     const mh = await cachedFetch(e, "mh", fetchMajorHolder);
-    const div = await cachedFetch(e, "div", fetchDividendInfo);
+    let div = await cachedFetch(e, "div", fetchDividendInfo);
+    // 3년 배당(hist)이 없는 예전 캐시는 한 번만 다시 받는다. 못 받으면 예전 값을 그대로 쓴다 (2026-12-23)
+    if (div && div.hist === undefined && !budgetOut) {
+      const d = await fetchDividendInfo(e.corp, LAST_YEAR);
+      if (d) { div = e.cache.div = d; await saveCache(e); }
+    }
     const audit = await cachedFetch(e, "audit", fetchAudit);
     return { shares: shares || null, quote, mh, div, audit };
   }
   const mktArgs = (m, ticker) => ({
     price: m.quote?.price, shares: m.shares, hi52: m.quote?.hi52, lo52: m.quote?.lo52, avgValueEok: m.quote?.avgValueEok,
-    majorHolder: m.mh, divTotEok: m.div?.totEok ?? null, divCut: m.div?.cut ?? null, audit: m.audit, ktb: KTB10Y,
+    majorHolder: m.mh, divTotEok: m.div?.totEok ?? null, divHistEok: m.div?.hist ?? null, divCut: m.div?.cut ?? null, audit: m.audit, ktb: KTB10Y,
   });
 
   // 시세 전 게이트(원칙 1·2·3)를 통과한 종목의 시세를 받아 트랙·가격 게이트·점수까지 판정해 후보 목록에 넣는다.
@@ -599,6 +606,15 @@ async function main() {
       // 정식 판정(10년 완비)을 먼저 보고, 안 되면 추가 판정(최근 연속 SERIES_MIN_YEARS 년 이상)으로 계산
       const fkind = kind === "fin" ? "fin" : "normal";
       const fopts = { kind: fkind, name: corp.name, infra: t.k === "infra" || t.infra === true };
+      // 가점(주주환원 3년 평균)용: 직전 2개년 자사주 매입액이 없는 예전 캐시는 그 두 항목만 한 번 채운다 (판정에 쓰는 재무 숫자는 건드리지 않는다)
+      for (const y of [LAST_YEAR - 1, LAST_YEAR - 2]) {
+        const v = e?.cache.years[y];
+        if (!v || v.tsBuy !== undefined || budgetOut) continue;
+        const got = await fetchYear(e.corp, y, e.cache.fs);
+        if (got === undefined) continue; // DART 를 못 받았으면 다음 실행에서
+        v.tsBuy = got?.data.tsBuy ?? null; v.tsSell = got?.data.tsSell ?? null;
+        await saveCache(e);
+      }
       const f = e ? (kind !== "fin" && fundOf(e.cache.years, fopts)) || fundOf(e.cache.years, { ...fopts, minYears: SERIES_MIN_YEARS }) : null;
       if (!f) {
         // 사유를 구분해 보여준다: 연도 자체가 비면 상장 이력 문제, 연도는 다 있는데 항목이 비면 공시 항목 문제
@@ -726,7 +742,7 @@ async function main() {
       hurdle: hurdleOf(KTB10Y), ktb10y: KTB10Y,
       published, // 공개가 확정된 회차의 시장별 티커 순서 (다음 실행이 이어받아 순서를 지킨다)
       batchSize: 10, // (구버전 앱 호환용 · 현재 앱은 사용하지 않음)
-      note: "제2 버크셔 투자원칙의 재무 원칙 4개(기준 10개)로 시총 상위 기업을 통과·탈락 판정합니다. 통과는 추천이 아닙니다.",
+      note: "제2 버크셔 투자원칙의 재무 원칙 4개(필수 기준 9개)로 시총 상위 기업을 통과·탈락 판정합니다. 10년 뒤에도 더 강할 사업인지는 각자 판단할 몫으로 남깁니다. 통과는 추천이 아닙니다.",
       kospi: verdicts.kospi, kosdaq: verdicts.kosdaq,
     }, null, 1));
     console.log(`[joker] 버핏 판정 시리즈: 코스피 ${verdicts.kospi.length}개 · 코스닥 ${verdicts.kosdaq.length}개 판정 저장`);
