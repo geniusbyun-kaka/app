@@ -1,26 +1,18 @@
 #!/usr/bin/env node
-// 매수 추천 매일 푸시 알림: 미국 장 마감 뒤 종가 기준으로 "레전드 픽 매수 가격 따라가기"의
-// 따라 사기 판단을 다시 계산해, 매수 적정이나 매수 고려가 있으면
-// Supabase push_subscriptions 에 등록된 모든 기기로 웹 푸시를 보낸다.
-//
-// 판정 로직은 앱(invest/index.html)의 공용 로직을 그대로 포팅했다:
-//   추종 대상 (2026-12-14 부터 앱과 같이 두 갈래)
-//     이번 분기 매수 = 최근 분기 신규·추가 매수 중 매수액이나 보유액이 포트폴리오 0.5% 이상 또는 $250M 이상
-//     꾸준히 모으는 종목 = 연속 매수 2분기 이상 또는 8분기 중 2회 이상 매수(그 사이 매도 없음), 보유 비중 0.5% 이상 또는 평가액 $150M 이상
-//   최근 매수가 = 마지막 매수 분기 종가 최저가 +5%, Form 4·수기 뉴스 실단가가 있으면 그 가중평균
-//   매수 적정 = 현재가(종가)가 최근 매수가 이하 · 매수 고려 = 최근 매수가 대비 +10% 이내
-// 로직을 앱에서 바꾸면 여기도 같이 바꿀 것 (docs/mopick-logic.md §2 참조).
-// 서버 이전(2026-12-17)이 2단계로 넘어가면 이 복사본 대신 scripts/buy-est.mjs 를 import 한다. 지금 이 복사본은 앱과 조금 다르다
-// (CUSIP_TICKER 티커 보정·합병 추정이 없음. 최근 매수가만 쓰므로 BSP 처럼 티커가 비어 오는 종목만 알림에서 빠질 수 있음).
+// 평일 아침 푸시 알림: 미국 장 마감 뒤 회원별로 두 가지만 보낸다.
+//   1) 원하는 매입 가격 알림: 종가가 회원이 등록한 목표가 이하이면 (Supabase price_alerts, 2026-12-07)
+//   2) 보유·관심 종목 레전드 매수·매도 알림: 회원의 관심 종목·보유 종목을 레전드가 사거나 팔면 (2026-12-12)
+// 레전드 매수가보다 싼 종목을 골라 모든 기기로 보내던 '매수 추천(★ 매수 적정)' 알림은 2026-12-24 데이빗 결정으로 없앴다.
+// 매수 적정·매수 고려 판단은 앱의 '레전드 픽 매수 가격 따라가기' 화면에서만 보여 준다.
 //
 // 필요 환경변수: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT(mailto:...),
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE (구독 목록 읽기·죽은 구독 정리용)
-// 원하는 매입 가격 알림(2026-12-07): Supabase price_alerts 의 회원별 목표가를 종가와 비교해 도달한 회원의 기기로만 보낸다.
 // 테스트: PUSH_TEST=true 면 모든 구독 기기로 시험 알림 한 통만 보낸다. DRY_RUN=1 이면 발송하지 않고 메시지만 출력. RAW_BASE 로 데이터 소스 교체 가능.
 
 import { readFile } from "node:fs/promises";
 import { yahooChart } from "./yahoo.mjs";
 import { guessSplit } from "./split-check.mjs";
+import { CUSIP_TICKER } from "./buy-est.mjs";
 import { alertTickers, tradeAlertMessage } from "./trade-alert.mjs";
 // web-push 는 실제 발송 때만 동적 로드 (DRY_RUN·시크릿 미설정이면 설치 없이도 계산까지 돌아가게)
 
@@ -41,11 +33,6 @@ const GURUS = [
 ];
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" };
 const alias = (t) => SHARE_CLASS_ALIAS[t] || t;
-const FOLLOW_MIN_VALUE = 150e6;
-const FOLLOW_MIN_WEIGHT = 0.005;
-const RECENT_BUY_MIN_VALUE = 250e6;
-const RECENT_BUY_MIN_SHARE = 0.005;
-const guruBuyVal = (h) => h.change === "new" ? h.value : h.change === "inc" && h.pct != null ? h.value * (h.pct / (1 + h.pct)) : 0;
 
 async function getJson(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
@@ -55,6 +42,8 @@ async function getJson(url) {
 
 // ── 앱 공용 로직 포팅 ──
 function analyzeFilings(f) {
+  // 13F 에 티커가 비어 오는 종목 보정 (앱과 같음). 없으면 BSP 를 관심 종목으로 둔 회원에게 13F 매매 알림이 가지 않는다 (2026-12-24)
+  for (const q of f.quarters) for (const h of q.holdings) if (!h.ticker && CUSIP_TICKER[h.cusip]) h.ticker = CUSIP_TICKER[h.cusip];
   const qs = f.quarters.map((q) => ({ ...q, map: new Map(q.holdings.map((h) => [h.cusip, h])) }));
   qs.forEach((q, i) => {
     const prev = qs[i - 1];
@@ -65,75 +54,15 @@ function analyzeFilings(f) {
       const r = h.shares / p.shares, vr = p.value ? h.value / p.value : null;
       // 분할이 있었으면 분할 배수만큼 직전 주식수를 맞춘 뒤 증감을 본다 (앱과 동일 · split-check.mjs 설명, 2026-12-18)
       const k = h.split > 0 ? h.split : guessSplit(r, vr);
-      if (k !== 1) h.splitRatio = k;
       const pct = r / k - 1;
       h.pct = pct;
       h.change = pct > 0.005 ? "inc" : pct < -0.005 ? "dec" : "same";
     }
   });
-  const latest = qs.at(-1);
-  const isBuy = (c) => c === "inc" || c === "new";
-  for (const h of latest.holdings) {
-    let streak = 0;
-    for (let i = qs.length - 1; i >= 0; i--) { const x = qs[i].map.get(h.cusip); if (x && isBuy(x.change)) streak++; else break; }
-    h.streak = streak;
-    const last8 = qs.slice(-8).map((q) => q.map.get(h.cusip)?.change || "none");
-    h.buys8 = last8.filter(isBuy).length;
-    h.sold8 = last8.some((c, i) => c === "dec" || (c === "none" && last8.slice(0, i).some((x) => x !== "none")));
-  }
-  return { quarters: qs, latest };
+  return { quarters: qs };
 }
-function guruBuys(qs, h) {
-  const buys = []; let prevShares = null;
-  for (const q of qs) {
-    const x = q.map.get(h.cusip);
-    if (!x) { prevShares = null; buys.length = 0; continue; } // 전량 매도 전 매수분은 지금 보유분의 단가가 아니다 (앱과 동일)
-    if (x.splitRatio) { for (const b of buys) b.shares *= x.splitRatio; if (prevShares != null) prevShares *= x.splitRatio; }
-    if (x.change === "new") buys.push({ period: q.period, shares: x.shares });
-    else if (x.change === "inc" && prevShares != null) buys.push({ period: q.period, shares: x.shares - prevShares });
-    prevShares = x.shares;
-  }
-  return buys.filter((b) => b.shares > 0);
-}
-const quarterStart = (p) => `${p.slice(0, 4)}-${{ "03": "01", "06": "04", "09": "07", "12": "10" }[p.slice(5, 7)] || "01"}-01`;
-function unpackDaily(daily) {
-  const dates = [daily.d0]; let d = new Date(daily.d0);
-  for (const g of daily.gaps) { d = new Date(d.getTime() + g * 86400000); dates.push(d.toISOString().slice(0, 10)); }
-  return { dates, close: daily.close };
-}
-function quarterBuyEst(stock, period) {
-  const a = quarterStart(period);
-  let lo = Infinity;
-  for (let i = 0; i < stock.dates.length; i++) { const dt = stock.dates[i]; if (dt >= a && dt <= period) { const c = stock.close[i]; if (c < lo) lo = c; } }
-  return isFinite(lo) ? lo * 1.05 : null;
-}
-// 우선주·워런트 등은 보통주 매수가와 섞지 않는다 (앱 invest/index.html 의 isCommonEv 와 동일)
+// 우선주·워런트 등은 보통주 매매와 구분해 적는다 (앱 invest/index.html 의 isCommonEv 와 동일)
 const isCommonEv = (e) => !e.security || e.security === "common";
-const evTickerMatch = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && alias(t.replace(/\./g, "-")) === alias(ticker));
-const evTickerExact = (evTicker, ticker) => String(evTicker || "").split(/[,\s]+/).some((t) => t && t.replace(/\./g, "-") === ticker);
-const pricedEvDate = (e) => String(e.to || e.from || e.filed || e.date || "").slice(0, 10);
-function pricedBuyEvents(evs, g, ticker) {
-  const all = [
-    ...(evs.auto || []).filter((e) => e.guru === g.file && e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker)),
-    ...(evs.manual || []).filter((e) => e.side === "buy" && e.priceLow != null && isCommonEv(e) && evTickerMatch(e.ticker, ticker) && (String(e.guru || "").includes(g.short) || String(e.guru || "").includes(g.name))),
-  ];
-  // 클래스별 공시가 따로 있으면 그 클래스 것만 (앱 invest/index.html 과 동일 로직 — 알파벳 중복 합산 방지)
-  const exact = all.filter((e) => evTickerExact(e.ticker, ticker));
-  return exact.length ? exact : all;
-}
-function applyPricedEvents(rec, events) {
-  const cutoff = rec ? quarterStart(rec.period) : "";
-  const newer = events.filter((e) => pricedEvDate(e) >= cutoff && pricedEvDate(e));
-  if (!newer.length) return rec;
-  let sh = 0, cost = 0, sum = 0, lastDate = "";
-  for (const e of newer) {
-    const mid = e.priceHigh > e.priceLow ? (e.priceLow + e.priceHigh) / 2 : e.priceLow;
-    sum += mid;
-    if (e.shares > 0) { sh += e.shares; cost += mid * e.shares; }
-    if (pricedEvDate(e) > lastDate) lastDate = pricedEvDate(e);
-  }
-  return { period: lastDate, mid: sh > 0 ? cost / sh : sum / newer.length };
-}
 
 // ── 뉴욕 장 마감 15분 뒤 발송용 종가 (2026-12-09) ──
 // 뉴욕 오후 4:15(한국 06:15, 서머타임 05:15)에 발송한다. 종가 스냅샷(stocks 브랜치)은 06:25 KST 에 시작해 06:40 쯤 끝나므로
@@ -187,54 +116,15 @@ async function loadEvents() {
   return evsCache;
 }
 
-async function strongPicks() {
-  const evs = await loadEvents();
-  const stockCache = new Map();
-  const loadStock = async (t) => {
-    if (!stockCache.has(t)) stockCache.set(t, getJson(`${RAW}/stocks/stocks/${t}.json`).then((s) => unpackDaily(s.daily)).catch(() => null));
-    return stockCache.get(t);
-  };
-  const best = new Map(); // alias 티커 → 가장 할인 폭이 큰 매수 적정
-  for (const g of GURUS) {
-    let f;
-    try { f = analyzeFilings(structuredClone(await loadFilings(g.file))); } catch (err) { console.warn(`[push] ${g.file} 실패: ${err.message}`); continue; }
-    const totalValue = f.latest.totalValue || f.latest.holdings.reduce((s, h) => s + h.value, 0);
-    // 앱 '레전드 픽 매수 가격 따라가기' 의 두 표(이번 분기 매수 + 꾸준히 모으는 종목)와 같은 대상
-    const big = (v) => v >= RECENT_BUY_MIN_VALUE || v >= totalValue * RECENT_BUY_MIN_SHARE;
-    const recentPicks = f.latest.holdings.filter((h) => (h.change === "new" || h.change === "inc") && (big(guruBuyVal(h)) || big(h.value)));
-    const steady = f.latest.holdings.filter((h) => !recentPicks.includes(h)
-      && (h.streak >= 2 || (h.buys8 >= 2 && !h.sold8))
-      && (h.value >= FOLLOW_MIN_VALUE || (totalValue && h.value / totalValue >= FOLLOW_MIN_WEIGHT)));
-    for (const h of [...recentPicks, ...steady]) {
-      if (!h.ticker) continue;
-      const buys = guruBuys(f.quarters, h);
-      if (!buys.length) continue;
-      const stock = await loadStock(h.ticker);
-      if (!stock) continue;
-      let recent = null;
-      for (const b of buys) { const mid = quarterBuyEst(stock, b.period); if (mid != null) recent = { period: b.period, mid }; }
-      if (!recent) continue;
-      recent = applyPricedEvents(recent, pricedBuyEvents(evs, g, h.ticker));
-      const cur = (await curPrice(h.ticker)) ?? stock.close.at(-1);
-      if (cur == null || !(recent.mid > 0)) continue;
-      const rel = cur / recent.mid - 1;
-      if (rel > 0.10) continue; // 매수 적정(최근 매수가 이하)과 매수 고려(+10% 이내)만 알림
-      const key = alias(h.ticker);
-      const prev = best.get(key);
-      if (!prev || rel < prev.rel) best.set(key, { ticker: h.ticker, guru: g.short, cur, mid: recent.mid, rel, strong: rel <= 0, weight: totalValue ? h.value / totalValue : 0 });
-    }
-  }
-  // 할인 폭 순 정렬이라 매수 적정이 자연히 앞에 온다. 알림이 길어지지 않게 6종목까지만.
-  return [...best.values()].sort((a, b) => a.rel - b.rel).slice(0, 6);
-}
-
 // ── Supabase 구독 목록 · 웹 푸시 발송 ──
 async function supabase(pathPart, init = {}) {
   const url = `${process.env.SUPABASE_URL}/rest/v1/${pathPart}`;
   const headers = { apikey: process.env.SUPABASE_SERVICE_ROLE, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE}`, "Content-Type": "application/json", ...init.headers };
   const res = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
-  return res.status === 204 ? null : res.json();
+  // return=minimal 로 저장하면 201 에 본문이 비어 온다. 그대로 json() 하면 저장됐는데도 '저장 실패' 로 로그에 남았다 (2026-12-24)
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
 
 // ── 원하는 매입 가격 알림: 회원별 목표가와 종가 비교 ──
@@ -353,18 +243,6 @@ async function legendTradeEvents() {
   return out.filter((x) => !seen.has(x.key) && seen.add(x.key)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
 
-// 같은 아침에 이미 매수 추천 알림을 보낸 실행이 있으면 건너뛴다.
-// 뉴욕 마감 15분 뒤 Claude 예약 작업 실행과 GitHub 자체 예약(몇 시간씩 늦게 도는 백업)이 둘 다 돌 수 있어서. 시험 실행은 세지 않는다
-async function alreadySentToday() {
-  if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_RUN_ID) return false;
-  try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/push-alerts.yml/runs?per_page=15`, { headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20000) });
-    const runs = (await r.json()).workflow_runs || [];
-    const today = kstDay(Date.now());
-    return runs.some((x) => String(x.id) !== process.env.GITHUB_RUN_ID && x.conclusion === "success" && !/시험/.test(x.display_title || "") && kstDay(Date.parse(x.run_started_at || x.created_at)) === today);
-  } catch { return false; }
-}
-
 const SELL_PLANS = new Set(["pro", "max"]); // 레전드 매수·매도 알림을 받는 계정 등급
 async function sendSellAlerts(subs, send, logRows, day) {
   const events = await legendTradeEvents();
@@ -409,19 +287,6 @@ async function main() {
   const fmt$ = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtPx = (t, v) => (/\.(KS|KQ)$/.test(t) ? `${Math.round(Number(v)).toLocaleString("en-US")}원` : fmt$(v)); // 한국 종목은 원
 
-  // 1) 매수 추천 (모든 구독 기기)
-  const dup = !TEST && (await alreadySentToday());
-  if (dup) console.log("[push] 오늘 아침 이미 매수 추천 알림을 보낸 실행이 있어 매수 추천은 건너뜀 (매입 가격 알림은 도달 기록으로 중복이 걸러짐)");
-  const picks = TEST || dup ? [] : await strongPicks();
-  let strongMsg = null;
-  if (picks.length) {
-    const anyStrong = picks.some((p) => p.strong);
-    const title = `모픽 ${anyStrong ? "★ 매수 적정" : "매수 고려"} · ${day} 뉴욕 종가 기준`;
-    const body = picks.map((p) => `[${p.strong ? "★ 매수 적정" : "매수 고려"}] ${p.ticker} 종가 ${fmt$(p.cur)} · ${p.guru} 최근 매수가 ${fmt$(p.mid)} 대비 ${p.rel > 0 ? "+" : ""}${(p.rel * 100).toFixed(1)}%`).join("\n");
-    strongMsg = { title, body, tag: "mopick-strong-buy", url: "./?go=alerts" };
-    console.log(`[push] ${title}\n${body}`);
-  } else if (!TEST && !dup) console.log("[push] 오늘 종가 기준 매수 적정·매수 고려 없음 → 매수 추천 알림 없음");
-
   if (DRY) {
     const sells = TEST ? [] : await legendTradeEvents();
     console.log(`[sell] 최근 레전드 매수·매도 소식 ${sells.length}건${sells.length ? "\n" + sells.map((x) => `  ${x.ticker} · ${x.line}`).join("\n") : ""}`);
@@ -454,7 +319,7 @@ async function main() {
 
   // 테스트: Actions 에서 수동 실행할 때 test 를 켜면 모든 구독 기기로 시험 알림 한 통만 보낸다
   if (TEST) {
-    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "누르면 실제 매수 알림처럼 '원하는 매입 가격 알림' 카드로 갑니다.", tag: "mopick-test", url: "./?go=alerts" });
+    for (const s of subs) await send(s, { title: "모픽 테스트 알림", body: "누르면 실제 알림처럼 '원하는 매입 가격 알림' 카드로 갑니다.", tag: "mopick-test", url: "./?go=alerts" });
     console.log(`[push] 테스트 발송 ${sent}건, 만료 정리 ${dead}건, 실패 ${failed}건`);
     return;
   }
@@ -462,15 +327,9 @@ async function main() {
   // 받은 알림 기록 (My Page '받은 알림'): 회원 기기로 실제로 보낸 경우에만 회원당 한 줄
   const logRows = [];
   const logFor = (uid, kind, msg) => { if (uid) logRows.push({ user_id: uid, kind, title: msg.title, body: msg.body, url: msg.url, trade_date: tradeDate }); };
-  // refs 열은 매도 알림 줄에만 넣는다: 열을 아직 안 만든 DB 에서도 매수·매입 가격 기록은 그대로 저장되게 (매도 알림은 refs 를 못 읽으면 아예 안 보냄)
+  // refs 열은 레전드 매매 알림 줄에만 넣는다: 열을 아직 안 만든 DB 에서도 매입 가격 기록은 그대로 저장되게 (레전드 매매 알림은 refs 를 못 읽으면 아예 안 보냄)
 
-  if (strongMsg) {
-    const got = new Set();
-    for (const s of subs) if ((await send(s, strongMsg)) && s.user_id) got.add(s.user_id);
-    for (const uid of got) logFor(uid, "buy", strongMsg);
-  }
-
-  // 2) 원하는 매입 가격 알림 (회원별, 그 회원의 기기로만)
+  // 1) 원하는 매입 가격 알림 (회원별, 그 회원의 기기로만)
   let alerts = [];
   try { alerts = await supabase("price_alerts?select=id,user_id,ticker,target,hit,notified_at"); }
   catch (err) { console.warn(`[push] price_alerts 읽기 실패 (Supabase 에 schema.sql 최신본을 실행했는지 확인): ${err.message}`); }
@@ -495,7 +354,7 @@ async function main() {
       try { await supabase(`price_alerts?id=eq.${r.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ hit: false }) }); } catch {}
     }
   }
-  // 3) 보유·관심 종목 레전드 매수·매도 알림 (회원별, 그 회원의 기기로만)
+  // 2) 보유·관심 종목 레전드 매수·매도 알림 (회원별, 그 회원의 기기로만)
   try { await sendSellAlerts(subs, send, logRows, day); }
   catch (err) { console.warn(`[sell] 레전드 매수·매도 알림 건너뜀: ${err.message}`); }
 
