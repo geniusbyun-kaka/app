@@ -30,6 +30,7 @@ const GURUS = [
   { id: "lilu", file: "himalaya.json", short: "리 루", name: "리 루" },
   { id: "mclemore", file: "patient.json", short: "매클레모어", name: "서맨사 매클레모어" },
   { id: "firsteagle", file: "firsteagle.json", short: "퍼스트 이글", name: "퍼스트 이글" },
+  { id: "tci", file: "tci.json", short: "크리스 혼", name: "크리스 혼" }, // short 를 "혼" 으로 줄이지 않는다: 수기 뉴스의 "아인혼" 에도 걸린다
 ];
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" };
 const alias = (t) => SHARE_CLASS_ALIAS[t] || t;
