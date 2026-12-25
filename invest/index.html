@@ -592,6 +592,11 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .mv-lock-t .tag{margin-left:2px}
 .mv-lock .small{margin:2px 0 12px}
 .jkv-row{cursor:pointer}
+.jkv-tbl .jkv-row>td,.jkv-tbl>table>thead th{padding-left:5px;padding-right:5px}
+.jkv-tbl .jkv-nm{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:88px}
+.jkv-tbl .jkv-mk{white-space:normal;word-break:keep-all}
+@media (max-width:390px){.jkv-tbl>table>thead th:last-child,.jkv-tbl .jkv-row>td:last-child{display:none}}
+.jkv-row .jkv-nm .tk{display:block;margin-left:0}
 .jk-tbl td:first-child,.jk-tbl th:first-child{white-space:normal;max-width:none!important;overflow:visible;text-overflow:clip;min-width:120px;width:48%}
 .jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:72px}
 .jk-tbl td{white-space:normal;word-break:keep-all}
@@ -3804,11 +3809,6 @@ const JOKER_BASE = params.get("joker") || `https://raw.githubusercontent.com/${O
 // ── 버핏 판정 시리즈: 시총 상위 기업을 매주 월요일 코스피·코스닥 1종목씩 공개하고, 제2 버크셔 투자원칙 판정 근거를 함께 보여준다 ──
 // 2026-12-15 기준을 전면 교체하면서 1회차부터 다시 시작 (seriesStart 2026-12-14, 1회차는 12-18 공개). 옛 기준 데이터(rules 없음)는 그리지 않는다.
 // 공개된 종목은 아래 표에 쌓이고, 표에서 종목을 누르면 그 종목의 판정 근거가 펼쳐진다.
-const JK_FAIL_LABEL = {
-  track: "버크셔형 매수 유형 아님", profitYears: "흑자 연도", roeMed: "정상 ROE", fcfConv: "FCF 전환율",
-  rfRev: "매출 정체", rfMargin: "이익률 하락 추세", rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율",
-  roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
-};
 let jkvRows = []; // 지금까지 공개된 판정 시리즈 종목 (표에서 근거 토글용)
 let jkvNotes = {}; // 운영진 노트 (invest/joker-notes.json notes · 티커 → 블록딜 등 정성 맥락)
 let jkvBizNotes = {}; // 운영진이 고쳐 쓴 사업 모델 설명 (invest/joker-notes.json biz · 티커 → 문장)
@@ -3830,26 +3830,6 @@ const jkvTag = (r) => {
   return v === "pass" ? '<span class="tag inc">통과</span>'
     : v === "fail" ? '<span class="tag exit">탈락</span>'
     : v === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">판정 불가</span>';
-};
-// 판정 기준 표기: 상장 10년 미만(정식 회차)은 "6년 기준", 추가 판정(금융 · 지주 · 리츠)은 "금융주 기준" 등
-const JKV_KIND = { fin: "금융주 기준", holding: "지주사 · 연결 기준", reit: "리츠" };
-const jkvBasisLabel = (r) => {
-  const b = r.basis;
-  if (!b) return "";
-  const parts = [];
-  if (b.years && b.years < 10) parts.push(`${b.years}년 기준`);
-  if (JKV_KIND[b.kind]) parts.push(JKV_KIND[b.kind]);
-  return parts.join(" · ");
-};
-const jkvHasDetail = (r) => !!r.gates || !!jkvBizText(r);
-const jkvFailText = (r) => [...new Set(r.failKeys || [])].map((k) => JK_FAIL_LABEL[k] || k).join(" · ");
-const jkvWhy = (r) => {
-  const basis = jkvBasisLabel(r);
-  const tail = basis ? ` <span class="faint small">(${escHtml(basis)})</span>` : "";
-  const v = jkvFinal(r);
-  return v === "fail" ? (jkvFailText(r) || "기대수익률 허들 (1%p 안쪽 미달)") + tail
-    : v === "pass" ? `<span class="faint">모든 게이트 통과</span>` + tail
-    : `<span class="faint">${escHtml(r.note || "")}</span>`;
 };
 const jkvMcap = (v) => (v == null ? "–" : v >= 1e4 ? `${fmt.n(v / 1e4, 1)}조` : `${fmt.n(v, 0)}억`);
 // 사업 모델 3~4줄: 운영진이 고쳐 쓴 문장이 있으면 그것을, 없으면 워크플로가 만든 요약
@@ -3922,9 +3902,9 @@ function jkVerdictSeriesHtml(vd) {
     <div class="card-head" style="margin:8px 0 0"><h3>${escHtml(cur.name)} <span class="tk plain">${escHtml(cur.ticker)}</span></h3><span class="small faint">시총 ${jkvMcap(cur.mcapEok)}</span></div>
     ${jkvDetailHtml(cur)}`).join("")}
     <div class="eyebrow" style="margin-top:20px">지금까지의 판정 기록 · 종목을 누르면 근거가 펼쳐집니다</div>
-    <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>회차</th><th>종목</th><th>시장 · 순위</th><th>시총</th><th>판정</th><th>탈락 사유 · 비고</th></tr></thead><tbody>
-    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt">${jkvTag(r)}</td><td class="txt" style="white-space:normal">${jkvWhy(r)} ${jkvHasDetail(r) ? '<span class="jkv-more">근거 ▾</span>' : ""}</td></tr>
-    <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="6"></td></tr>`).join("")}
+    <div class="tablewrap jkv-tbl" style="margin-top:6px"><table><thead><tr><th>회차</th><th class="jkv-nm">종목</th><th>시장 · 순위</th><th>시총</th><th></th></tr></thead><tbody>
+    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt jkv-nm"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt jkv-mk">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt"><span class="jkv-more">근거 ▾</span></td></tr>
+    <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="5"></td></tr>`).join("")}
     </tbody></table></div>
     ${nextNote ? `<p class="small faint" style="margin-top:10px">다음 회차(${nextNote})는 다음 주 월요일에 공개됩니다.</p>` : ""}`;
 }
