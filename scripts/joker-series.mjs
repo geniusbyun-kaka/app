@@ -25,19 +25,23 @@ export function publishedEpisodes(now) {
 // 공개된 회차의 판정 고정 (2026-12-26 데이빗 결정): 순서만 고정하고 판정을 매주 새 주가로 다시 계산하면
 // 이미 '탈락'으로 공개한 종목이 주가만 움직여도 '통과'로 바뀔 수 있다. 그래서 이미 공개된 종목은 직전 파일의
 // 판정과 숫자를 그대로 쓰고(locked), 아직 공개 전인 다음 회차부터만 새로 계산한다.
-// 순위(rank)는 화면에 적지 않고 줄 순서에만 쓰므로 이번 실행 값을 따른다. judgedAt 은 판정을 계산한 날이다.
+// 순위(rank)는 화면에 적지 않고 줄 순서에만 쓰므로 이번 실행 값을 따른다. judgedAt 은 판정을 계산한 날, priceDate 는 그때 쓴 주가의 거래일이다.
+// priceDate 를 적기 전에 만든 1·2회차는 2026-12-19(토) 오전 실행의 값이라 직전 거래일 12-18(금) 종가를 썼다.
+const PRICE_DATE_OF = { "2026-12-19": "2026-12-18" };
 const hasVerdict = (r) => !!r && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
 export function lockRow(prev, live, prevDate) {
   // 2026-12-23 이전 행에 남은 옛 원칙 1(AI 판단, g1)은 화면(jkvFinOnly)과 똑같이 걷어낸 결과로 고정한다
   const failKeys = (prev.failKeys || []).filter((k) => !k.startsWith("biz"));
   const onlyBiz = prev.verdict === "fail" && !failKeys.length && (prev.failKeys || []).length > 0;
+  const judgedAt = prev.judgedAt || prevDate || null;
   return {
     ...prev,
     ...(prev.failKeys ? { failKeys } : {}),
     ...(prev.gates ? { gates: prev.gates.filter((g) => g.k !== "g1") } : {}),
     verdict: onlyBiz ? "pass" : prev.verdict,
     rank: live?.rank ?? prev.rank,
-    judgedAt: prev.judgedAt || prevDate || null,
+    judgedAt,
+    priceDate: prev.priceDate || PRICE_DATE_OF[judgedAt] || null,
     locked: true,
   };
 }

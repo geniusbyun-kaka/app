@@ -329,7 +329,9 @@ async function fetchPrice(stock) {
         const avgValueEok = vals.length ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length / 1e8) * 10) / 10 : null;
         let lo52 = Infinity, hi52 = -Infinity;
         for (const r of rows) { if (r.c > 0) { if (r.c < lo52) lo52 = r.c; if (r.c > hi52) hi52 = r.c; } }
-        return { price: c, market, avgValueEok, lo52: isFinite(lo52) ? lo52 : null, hi52: isFinite(hi52) ? hi52 : null };
+        // 이 가격이 어느 거래일의 것인지 (한국 날짜). 판정 근거에 '주가 …일 종가 기준' 으로 적는다
+        const date = new Date(rows.at(-1).t * 1000 + 9 * 3600e3).toISOString().slice(0, 10);
+        return { price: c, date, market, avgValueEok, lo52: isFinite(lo52) ? lo52 : null, hi52: isFinite(hi52) ? hi52 : null };
       }
     } catch {}
   }
@@ -647,6 +649,7 @@ async function main() {
         ...base,
         price: m.quote ? Math.round(m.quote.price) : null,
         mcapEok: j.nums.mcapEok,
+        priceDate: m.quote?.date || null, // 가격 원칙에 쓴 주가의 거래일
         judgedAt: now.toISOString().slice(0, 10), // 판정을 계산한 날. 공개된 뒤에는 이 날의 판정으로 고정된다
         ...j,
         // 추가 판정: 회차를 소비하지 않고 원래 시총 자리에 붙는다 (basis 는 화면의 기준 표기용)
@@ -748,7 +751,7 @@ async function main() {
       kospi: verdicts.kospi, kosdaq: verdicts.kosdaq,
     }, null, 1));
     const lockedRows = [...verdicts.kospi, ...verdicts.kosdaq].filter((r) => r.locked);
-    console.log(`[joker] 공개 시점 판정으로 고정 ${lockedRows.length}개: ${lockedRows.map((r) => `${r.name}(${r.verdict}, ${r.judgedAt})`).join(", ") || "없음"}`);
+    console.log(`[joker] 공개 시점 판정으로 고정 ${lockedRows.length}개: ${lockedRows.map((r) => `${r.name}(${r.verdict}, 주가 ${r.priceDate || "날짜 없음"})`).join(", ") || "없음"}`);
     console.log(`[joker] 버핏 판정 시리즈: 코스피 ${verdicts.kospi.length}개 · 코스닥 ${verdicts.kosdaq.length}개 판정 저장`);
   }
 

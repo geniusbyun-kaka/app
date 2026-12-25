@@ -3869,6 +3869,12 @@ const jkvTag = (r) => {
 };
 // 시총과 시총 순위는 매주 바뀌어 회차 기록에 적지 않고, 판정에 쓴 재무 데이터가 몇 년치인지 적는다 (2026-12-25 데이빗 결정)
 const jkvSpan = (r) => { const s = r.span || r.basis?.span || (r.ref?.basisYear ? String(r.ref.basisYear) : ""); return s ? `${escHtml(s)}년` : ""; };
+// 판정 근거의 기준 한 줄: 재무 숫자는 몇 년치 사업보고서이고 주가는 어느 날 종가인지 (2026-12-26 데이빗 결정)
+function jkvBasisHtml(r) {
+  const [y, m, d] = String(r.priceDate || "").split("-").map(Number);
+  const parts = [jkvSpan(r) && `재무 ${jkvSpan(r)} 사업보고서`, d && `주가 ${y}년 ${m}월 ${d}일 종가`].filter(Boolean);
+  return parts.length ? `<p class="small faint" style="margin-top:8px">${parts.join(" · ")} 기준</p>` : "";
+}
 // 사업 모델 3~4줄: 운영진이 고쳐 쓴 문장이 있으면 그것을, 없으면 워크플로가 만든 요약
 const jkvBizText = (r) => jkvBizNotes[r.ticker] || r.biz?.text || "";
 function jkvBizHtml(r) {
@@ -3889,7 +3895,7 @@ function jkvDetailHtml(r) {
     : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
   return `${jkvBizHtml(r)}${jkvPrinciplesHtml(r)}${v === "fail" ? "" : `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>`}
     ${extraBox}
-    ${r.judgedAt ? `<p class="small faint" style="margin-top:8px">${escHtml(r.judgedAt)}에 판정했습니다. 공개한 뒤에는 주가가 바뀌어도 판정을 고치지 않습니다.</p>` : ""}
+    ${jkvBasisHtml(r)}
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
