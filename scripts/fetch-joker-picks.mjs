@@ -647,6 +647,7 @@ async function main() {
         ...base,
         price: m.quote ? Math.round(m.quote.price) : null,
         mcapEok: j.nums.mcapEok,
+        judgedAt: now.toISOString().slice(0, 10), // 판정을 계산한 날. 공개된 뒤에는 이 날의 판정으로 고정된다
         ...j,
         // 추가 판정: 회차를 소비하지 않고 원래 시총 자리에 붙는다 (basis 는 화면의 기준 표기용)
         ...(extra ? { extra: true } : {}),
@@ -660,7 +661,8 @@ async function main() {
     // 바뀌거나 사라지지 않게 한다. 다음 월요일 회차(공개 회차 + 1)까지 이번 실행에서 확정한다.
     const prevVerdicts = await readJson(path.join(OUT_DIR, "joker-verdicts.json"), null);
     const published = { kospi: [], kosdaq: [] };
-    const targetEp = publishedEpisodes(now) + 1;
+    const openEp = publishedEpisodes(now); // 이미 공개된 회차까지는 공개 시점의 판정과 숫자를 그대로 쓴다 (joker-series.mjs)
+    const targetEp = openEp + 1;
     for (const [key, market] of [["kospi", "코스피"], ["kosdaq", "코스닥"]]) {
       const rows = [];
       for (const t of topcap[key] || []) rows.push(await verdictRow(t, market));
@@ -675,7 +677,7 @@ async function main() {
       out.forEach((r, i) => (r.rank = i + 1)); // rank 는 항상 이번 실행의 실제 시총 순위로 둔다
       // 시리즈가 새로 시작됐으면(seriesStart 가 바뀌면) 예전 공개 순서를 이어받지 않는다 (2026-12-15 제2 원칙으로 1회차부터 다시)
       const same = prevVerdicts?.seriesStart === SERIES_START && prevVerdicts?.rules === RULES_VERSION;
-      const frozen = freezeSeries(out, same ? prevVerdicts?.published?.[key] ?? PUBLISHED_SEED[key] : PUBLISHED_SEED[key], same ? prevVerdicts?.[key] : null, targetEp);
+      const frozen = freezeSeries(out, same ? prevVerdicts?.published?.[key] ?? PUBLISHED_SEED[key] : PUBLISHED_SEED[key], same ? prevVerdicts?.[key] : null, targetEp, { open: openEp, prevDate: prevVerdicts?.updated });
       verdicts[key] = frozen.rows;
       published[key] = frozen.published;
     }
@@ -745,6 +747,8 @@ async function main() {
       note: "제2 버크셔 투자원칙의 재무 원칙 4개(필수 기준 9개)로 시총 상위 기업을 통과·탈락 판정합니다. 10년 뒤에도 더 강할 사업인지는 각자 판단할 몫으로 남깁니다. 통과는 추천이 아닙니다.",
       kospi: verdicts.kospi, kosdaq: verdicts.kosdaq,
     }, null, 1));
+    const lockedRows = [...verdicts.kospi, ...verdicts.kosdaq].filter((r) => r.locked);
+    console.log(`[joker] 공개 시점 판정으로 고정 ${lockedRows.length}개: ${lockedRows.map((r) => `${r.name}(${r.verdict}, ${r.judgedAt})`).join(", ") || "없음"}`);
     console.log(`[joker] 버핏 판정 시리즈: 코스피 ${verdicts.kospi.length}개 · 코스닥 ${verdicts.kosdaq.length}개 판정 저장`);
   }
 
