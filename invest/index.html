@@ -596,11 +596,14 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .jkv-tbl .jkv-nm{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:88px}
 .jkv-tbl .jkv-mk{white-space:normal;word-break:keep-all}
 @media (max-width:390px){.jkv-tbl>table>thead th:last-child,.jkv-tbl .jkv-row>td:last-child{display:none}}
+/* 펼친 근거의 폭이 바깥 표를 넓히지 않게 (좁은 폰에서 표 전체가 옆으로 밀리던 문제) */
+.jkv-in{width:0;min-width:100%}
 .jkv-row .jkv-nm .tk{display:block;margin-left:0}
 .jk-tbl td:first-child,.jk-tbl th:first-child{white-space:normal;max-width:none!important;overflow:visible;text-overflow:clip;min-width:120px;width:48%}
 .jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:72px}
 .jk-tbl td{white-space:normal;word-break:keep-all}
 .jk-tbl td.nw{white-space:nowrap}
+@media (max-width:480px){.jk-tbl td,.jk-tbl th{padding-left:4px;padding-right:4px}.jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:0}.jk-tbl td:first-child,.jk-tbl th:first-child{min-width:96px}}
 .jk-tbl td:not(.txt),.jk-tbl .tag{white-space:nowrap}
 .jk-tbl tr.jk-gate td{background:var(--surface-2);text-align:left;font-family:var(--font)}
 .jkv-row:hover td{background:var(--surface-2)}
@@ -3270,7 +3273,7 @@ function mvIssueBody(d, past) {
   return `${mvIdxHtml(d)}
     ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
     ${free.map((it, i) => mvItemHtml(it, i + 1)).join("")}
-    ${!rest.length ? "" : unlocked && past ? rest.map((it, i) => mvItemHtml(it, free.length + i + 1)).join("") : `<div class="mv-lock">
+    ${!rest.length ? `<p class="small faint" style="margin-top:12px">크게 움직인 종목이 적었던 날이라 ${d.items.length}종목만 정리했습니다.</p>` : unlocked && past ? rest.map((it, i) => mvItemHtml(it, free.length + i + 1)).join("") : `<div class="mv-lock">
       <div class="mv-lock-chips">${rest.map((it) => `<span>${escHtml(it.name)} ${mvPct(it.chg)}</span>`).join("")}</div>
       ${unlocked
         ? `<button class="btn primary" type="button" data-mv-open>나머지 ${rest.length}종목 이유까지 보기 →</button>`
@@ -3321,7 +3324,7 @@ function renderMaxMovers() {
       ${mvLocked(d) ? `<div class="notice" style="margin:10px 0 0">${auth.user ? "구독 등급을 확인하지 못해 무료 3종목만 이유가 보입니다. 잠시 뒤 다시 열어 주세요." : `무료 3종목만 이유가 보입니다. <button type="button" class="btn" data-mv-login style="margin-left:6px">로그인하고 전체 보기</button>`}</div>` : ""}
       ${mvIdxHtml(d)}
       ${d.market?.summary ? `<p class="desc" style="margin-top:10px">${escHtml(d.market.summary)}</p>` : ""}
-      <p class="small faint" style="margin-top:6px">선정 기준: 시총 상위 종목 ±3% 이상 · 테마·소형주 ±10% 이상 · 한국인 보유 상위 종목 · 모픽 레전드 보유 종목. 같은 이유로 함께 움직인 종목은 한 묶음으로 정리합니다.</p>
+      <p class="small faint" style="margin-top:6px">선정 기준: 시총 상위 종목 ±3% 이상 · 테마·소형주 ±10% 이상 · 한국인 보유 상위 종목 · 모픽 레전드 보유 종목. 기준을 넘은 종목이 적은 날은 그다음으로 많이 움직인 종목으로 채웁니다. 같은 이유로 함께 움직인 종목은 한 묶음으로 정리합니다.</p>
       ${groups}
       <p class="small faint" style="margin-top:18px">각 종목의 이유는 그날 나온 기사 제목과 요약을 바탕으로 AI가 정리하고 출처를 붙였습니다. 원인을 확인하지 못한 종목에는 <strong>원인 추정</strong>을 붙입니다. 특정 종목의 매수·매도를 권유하지 않으며, 투자 판단과 책임은 본인에게 있습니다.</p>`;
     if (!d.sample) ensureMoversHistory();
@@ -3918,7 +3921,7 @@ function toggleJkvDetail(i) {
   const d = $(`#jk-verdicts [data-jkv-detail="${i}"]`);
   if (!d) return;
   const td = d.firstElementChild;
-  if (d.hidden && td && !td.innerHTML) td.innerHTML = jkvDetailHtml(jkvRows[i]);
+  if (d.hidden && td && !td.innerHTML) td.innerHTML = `<div class="jkv-in">${jkvDetailHtml(jkvRows[i])}</div>`;
   d.hidden = !d.hidden;
   const more = $(`#jk-verdicts [data-jkv="${i}"] .jkv-more`);
   if (more) more.textContent = d.hidden ? "근거 ▾" : "접기 ▴";
