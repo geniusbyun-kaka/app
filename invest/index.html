@@ -3869,7 +3869,7 @@ function jkvDetailHtml(r) {
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
-const JKV_DESC = `<p class="desc">통과하는 종목만 소개하는 코너가 아닙니다. 시총이 큰 기업부터 매주 월요일 <strong>코스피 1종목과 코스닥 1종목</strong>을 버핏의 눈으로 판정해 <strong>통과인지 탈락인지</strong>, 탈락이면 어디서 왜 탈락했는지를 근거와 함께 공개합니다. 판정마다 맨 위에 그 회사가 <strong>무엇을 팔고 어디서 돈을 버는지</strong> 3~4줄로 먼저 소개하고, 재무 원칙 4개를 <strong>원칙별로 통과·탈락</strong>으로 보여줍니다. 마지막 원칙인 '10년 뒤에도 더 강할 사업인가'는 <strong>?</strong> 로 두었습니다. 각자가 공부하고 스스로 판단해 볼 수 있어야 하는 질문이기 때문입니다. <strong>표에서 종목을 누르면</strong> 판정 근거가 펼쳐집니다. 상장 10년이 안 된 기업도 사업보고서가 5년 이상 이어졌으면 회차에 넣어 <strong>그 연도 수 기준</strong>으로 판정하고, 금융·지주사·리츠는 회차와 별도로 기록 표의 시총 자리에 <strong>추가 판정</strong>으로 올립니다.</p>`;
+const JKV_DESC = `<p class="desc">시총이 큰 기업부터 매주 월요일 <strong>코스피·코스닥 1종목씩</strong> 판정해 통과인지 탈락인지, 그 이유와 함께 공개합니다. 아래 표에서 <strong>종목을 누르면</strong> 판정 근거가 펼쳐집니다.</p>`;
 function jkVerdictSeriesHtml(vd) {
   // 매주 월요일 코스피 1종목 + 코스닥 1종목을 시총 순서대로 판정해 공개한다 (운영자 로직).
   // 추가 판정(금융·지주·리츠, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
