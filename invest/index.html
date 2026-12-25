@@ -253,6 +253,9 @@ details.follow-more>summary{cursor:pointer;padding:8px 2px;font-size:13.5px;font
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .kpi .k{font-size:13px;color:var(--ink-3);font-weight:600;letter-spacing:.04em}
 .kpi .v{font-family:var(--mono);font-size:24px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+/* 한글 단위 금액(1억 2천만원): 고정폭 글꼴은 한글 사이가 벌어져 본문 글꼴로 */
+.kpi .v.ko{font-family:var(--font);word-break:keep-all}
+.kpi .v.ko + .b{font-family:var(--font);word-break:keep-all}
 .kpi .b{font-size:12.5px;color:var(--ink-3);margin-top:3px;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .verdict{font-size:13.5px;line-height:1.6}
 .verdict strong{font-weight:600}
@@ -905,7 +908,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <div class="card-head"><h3>VOO (S&amp;P 500) 매달 적립하면</h3><span class="small faint">매월 일정 금액 적립 시뮬레이션</span></div>
       <p class="desc">투자 자산의 기본은 미국 대표 500개 기업에 나눠 담는 <strong>VOO(S&amp;P 500 ETF)</strong> 적립입니다. 수익률 <strong>연 10%</strong>는 S&amp;P 500의 지난 100년 평균 수익률(배당 재투자 포함)입니다. 물가상승률을 빼지 않은 금액이라, 먼 미래의 금액은 지금 돈 가치로는 이보다 작습니다.</p>
       <div class="cmp-row" style="margin-top:12px">
-        <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" value="1,000,000"></div>
+        <div class="field"><label for="sc-monthly">매월 적립액 (원)</label><input id="sc-monthly" class="num-comma" inputmode="numeric" value="1,000,000"><span class="hint" id="sc-monthly-hint" style="font-size:14px;font-weight:600;color:var(--accent)">= 100만원</span></div>
         <div class="field"><label for="sc-years">기간 (년)</label><select id="sc-years"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
         <button class="btn primary" id="sc-run" type="button">계산</button>
       </div>
@@ -2357,7 +2360,22 @@ function ensureLessons() {
   return lessonsPromise;
 }
 const SC_RATE = 0.10; // S&P 500 지난 100년 평균 수익률 (배당 재투자 포함, 물가상승률 미차감). 2026-12-06 실질 7% → 10%
+// 원 금액을 말하듯이 적는다: 120,000,000 → "1억 2천만원", 206,552,020 → "2억 655만원" (만원 미만은 반올림).
+// exact 면 만원 미만도 적는다 (입력칸 힌트용: 1,234,567 → "123만 4,567원")
+function wonKo(v, exact = false) {
+  if (v == null || !isFinite(v)) return "–";
+  if (v < 0) return `-${wonKo(-v, exact)}`;
+  v = Math.round(v);
+  if (v < 1e4) return `${fmt.n(v, 0)}원`;
+  if (!exact) v = Math.round(v / 1e4) * 1e4;
+  const jo = Math.floor(v / 1e12), eok = Math.floor((v % 1e12) / 1e8), man = Math.floor((v % 1e8) / 1e4), won = v % 1e4;
+  const manTxt = man && man % 1000 === 0 ? `${man / 1000}천만` : man ? `${fmt.n(man, 0)}만` : "";
+  return [jo ? `${fmt.n(jo, 0)}조` : "", eok ? `${fmt.n(eok, 0)}억` : "", manTxt, won ? fmt.n(won, 0) : ""].filter(Boolean).join(" ") + "원";
+}
+// 매월 적립액 입력칸 밑에 "= 100만원" 처럼 읽기 쉬운 금액을 바로 보여준다
+function scHint() { const v = numVal("#sc-monthly"); $("#sc-monthly-hint").textContent = v > 0 ? `= ${wonKo(v, true)}` : ""; }
 function runStarterCalc() {
+  scHint();
   const monthly = numVal("#sc-monthly"), years = Number($("#sc-years").value) || 10;
   if (monthly <= 0) return alert("매월 적립액을 입력하세요.");
   const n = years * 12, r = SC_RATE / 12;
@@ -2366,12 +2384,12 @@ function runStarterCalc() {
   for (let m = 1; m <= n; m++) { v = (v + monthly) * (1 + r); val.push(v); prin.push(monthly * m); }
   const fv = val.at(-1), pr = monthly * n;
   $("#sc-kpis").innerHTML = [
-    kpi("납입 원금", fmt.krw(pr), `매월 ${fmt.krw(monthly)} × ${years}년`),
-    kpi("예상 평가액", fmt.krw(fv), `연 ${SC_RATE * 100}% (배당 재투자 포함) 가정`),
-    kpi("늘어난 금액", `+${fmt.krw(fv - pr)}`, `원금의 ${fmt.n(fv / pr, 2)}배`, "pos"),
+    kpi("납입 원금", wonKo(pr), `매월 ${wonKo(monthly, true)} × ${years}년`, "ko"),
+    kpi("예상 평가액", wonKo(fv), `연 ${SC_RATE * 100}% (배당 재투자 포함) 가정`, "ko"),
+    kpi("늘어난 금액", `+${wonKo(fv - pr)}`, `원금의 ${fmt.n(fv / pr, 2)}배`, "pos ko"),
   ].join("");
   const labels = val.map((_, i) => `${Math.floor((i + 1) / 12)}년 ${(i + 1) % 12 ? `${(i + 1) % 12}개월` : ""}`.trim());
-  const opts = baseOptions(labels, { yFmt: (y) => y >= 1e8 ? `${fmt.n(y / 1e8, 1)}억` : `${fmt.n(y / 1e4, 0)}만`, xTick: (i) => (i + 1) % 12 === 0 ? `${(i + 1) / 12}년` : "", tooltipLabel: (it) => `${it.dataset.label}: ${fmt.krw(it.parsed.y)}` });
+  const opts = baseOptions(labels, { yFmt: (y) => y >= 1e8 ? `${fmt.n(y / 1e8, 1)}억` : `${fmt.n(y / 1e4, 0)}만`, xTick: (i) => (i + 1) % 12 === 0 ? `${(i + 1) / 12}년` : "", tooltipLabel: (it) => `${it.dataset.label}: ${wonKo(it.parsed.y)}` });
   makeChart("chart-sc", { type: "line", data: { datasets: [
     { label: "평가액", data: val.map((y, i) => ({ x: i, y })), borderColor: css("--accent"), backgroundColor: css("--accent") + "22", fill: true },
     { label: "원금", data: prin.map((y, i) => ({ x: i, y })), borderColor: css("--ink-3"), borderDash: [4, 4], borderWidth: 1.5, fill: false },
@@ -4519,6 +4537,7 @@ $("#cm-modal").addEventListener("click", (e) => {
 
 $("#sc-buffett").addEventListener("click", openGuruModal);
 $("#sc-run").addEventListener("click", runStarterCalc);
+$("#sc-monthly").addEventListener("input", scHint);
 // 구독하기는 항상 요금제 선택 모달부터 (Max 구독 중이면 모달 안에 라운지 바로가기 표시)
 $("#sub-open").addEventListener("click", openGuruModal);
 $("#lounge-open").addEventListener("click", () => openMaxPage());
