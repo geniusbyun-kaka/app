@@ -3835,7 +3835,7 @@ function jkJudgeHtml(r) {
     // 가점 줄(3년 평균)이 있으면 1년치 주주환원은 겹치므로 뺀다
     f.shYield != null && !r.gates.some((g) => g.k === "gb") && `주주환원수익률 <strong>${fmt.n(f.shYield, 1)}%</strong> (FY${f.basisYear} 결산 기준 현금배당 + 자사주 순매입 ÷ 시총)`,
     f.divCut && "주당 배당이 전년보다 줄었습니다",
-    f.pos52w != null && `현재가는 52주 밴드의 <strong>${f.pos52w}%</strong> 지점 (0=저점, 100=고점)`,
+    f.pos52w != null && `판정 당시 주가는 52주 밴드의 <strong>${f.pos52w}%</strong> 지점 (0=저점, 100=고점)`,
   ].filter(Boolean);
   return track + gates + t2 + (refs.length ? `<div class="eyebrow" style="margin-top:16px">참고 지표 · 판정에 넣지 않음</div><p class="desc" style="margin-top:6px">${refs.join(" · ")}</p>` : "");
 }
@@ -3889,6 +3889,7 @@ function jkvDetailHtml(r) {
     : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
   return `${jkvBizHtml(r)}${jkvPrinciplesHtml(r)}${v === "fail" ? "" : `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>`}
     ${extraBox}
+    ${r.judgedAt ? `<p class="small faint" style="margin-top:8px">${escHtml(r.judgedAt)}에 판정했습니다. 공개한 뒤에는 주가가 바뀌어도 판정을 고치지 않습니다.</p>` : ""}
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
@@ -3898,7 +3899,7 @@ function jkVerdictSeriesHtml(vd) {
   // 추가 판정(금융·지주·리츠, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
   // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다.
   jkvFlagged = [];
-  const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개${vd?.updated ? ` · ${escHtml(vd.updated)} 계산` : ""}</span></div>`;
+  const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개</span></div>`;
   const startStr = vd?.rules === JK_RULES && vd.seriesStart ? vd.seriesStart : "2026-12-14";
   const start = new Date(`${startStr}T00:00:00+09:00`);
   const [, sm, sd] = startStr.split("-").map(Number);

@@ -22,10 +22,31 @@ export function publishedEpisodes(now) {
   return Math.max(0, Math.floor((now - new Date(`${SERIES_START}T00:00:00+09:00`)) / 6048e5)) + 1;
 }
 
+// 공개된 회차의 판정 고정 (2026-12-26 데이빗 결정): 순서만 고정하고 판정을 매주 새 주가로 다시 계산하면
+// 이미 '탈락'으로 공개한 종목이 주가만 움직여도 '통과'로 바뀔 수 있다. 그래서 이미 공개된 종목은 직전 파일의
+// 판정과 숫자를 그대로 쓰고(locked), 아직 공개 전인 다음 회차부터만 새로 계산한다.
+// 순위(rank)는 화면에 적지 않고 줄 순서에만 쓰므로 이번 실행 값을 따른다. judgedAt 은 판정을 계산한 날이다.
+const hasVerdict = (r) => !!r && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
+export function lockRow(prev, live, prevDate) {
+  // 2026-12-23 이전 행에 남은 옛 원칙 1(AI 판단, g1)은 화면(jkvFinOnly)과 똑같이 걷어낸 결과로 고정한다
+  const failKeys = (prev.failKeys || []).filter((k) => !k.startsWith("biz"));
+  const onlyBiz = prev.verdict === "fail" && !failKeys.length && (prev.failKeys || []).length > 0;
+  return {
+    ...prev,
+    ...(prev.failKeys ? { failKeys } : {}),
+    ...(prev.gates ? { gates: prev.gates.filter((g) => g.k !== "g1") } : {}),
+    verdict: onlyBiz ? "pass" : prev.verdict,
+    rank: live?.rank ?? prev.rank,
+    judgedAt: prev.judgedAt || prevDate || null,
+    locked: true,
+  };
+}
+
 // live: 이번 실행의 시총 순서 행 목록(판정 불가 행은 kr-topcap.json 자리를 지킨 채 끼어 있음)
 // published: 고정된 티커 순서, prevRows: 직전 joker-verdicts.json 의 같은 시장 행, target: 확정할 회차 수
+// open: 이미 공개된 회차 수 (여기까지는 직전 판정을 그대로 쓴다), prevDate: 직전 파일을 만든 날
 // 반환: { rows, published } — rows 는 판정 가능 종목이 고정 순서(그다음 시총 순)로 놓인 목록
-export function freezeSeries(live, published, prevRows, target) {
+export function freezeSeries(live, published, prevRows, target, { open = 0, prevDate = null } = {}) {
   const byTicker = new Map(live.map((r) => [r.ticker, r]));
   const prev = new Map((prevRows || []).map((r) => [r.ticker, r]));
   const ledger = [];
@@ -34,12 +55,21 @@ export function freezeSeries(live, published, prevRows, target) {
   const queue = live.filter((r) => judgeable(r) && !ledger.includes(r.ticker));
   while (ledger.length < target && queue.length) ledger.push(queue.shift().ticker);
   // 고정 종목이 이번 판정에서 일시적으로 판정 불가가 됐어도(데이터 장애) 공개했던 행을 그대로 쓴다
+  const openSet = new Set((published || []).slice(0, open));
   const rowOf = (t) => {
     const r = byTicker.get(t);
+    if (openSet.has(t) && judgeable(prev.get(t))) return lockRow(prev.get(t), r, prevDate);
     if (judgeable(r)) return r;
     const p = prev.get(t);
     return judgeable(p) ? p : null;
   };
+  // 회차 사이에 함께 공개된 추가 판정(금융·지주·리츠)도 고정한다: 직전 파일에서 마지막 공개 회차보다 앞에 있던 행
+  const shownExtra = new Map();
+  let seen = 0;
+  for (const r of prevRows || []) {
+    if (r.extra && hasVerdict(r) && (r.locked || seen < open)) shownExtra.set(r.ticker, r);
+    if (judgeable(r)) seen++;
+  }
   const frozenRows = ledger.map(rowOf).filter(Boolean);
   const frozenSet = new Set(ledger);
   const seq = [...frozenRows, ...live.filter((r) => judgeable(r) && !frozenSet.has(r.ticker))];
@@ -47,7 +77,7 @@ export function freezeSeries(live, published, prevRows, target) {
   let p = 0;
   for (const r of live) {
     if (judgeable(r)) { if (p < seq.length) rows.push(seq[p++]); }
-    else if (!frozenSet.has(r.ticker)) rows.push(r); // 판정 불가 행은 원래 자리(앞선 판정 가능 종목 수)를 지킨다
+    else if (!frozenSet.has(r.ticker)) rows.push(shownExtra.has(r.ticker) ? lockRow(shownExtra.get(r.ticker), r, prevDate) : r); // 판정 불가 행은 원래 자리(앞선 판정 가능 종목 수)를 지킨다
   }
   while (p < seq.length) rows.push(seq[p++]);
   return { rows, published: ledger };
