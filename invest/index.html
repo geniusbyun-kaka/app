@@ -314,6 +314,10 @@ tr.hl3 td{background:color-mix(in srgb,var(--up) 5%,transparent)}
 .tag.plan-plus{background:#1E6B52;color:#fff}
 .tag.plan-pro{background:#1F4E8C;color:#fff}
 .tag.plan-max{background:#9E2B35;color:#fff}
+/* 'Pro 구독' 같은 요금제 안내 글자: 누르면 구독 창(또는 이미 쓸 수 있으면 그 기능)으로 간다. 손가락으로 누르기 쉽게 누르는 자리를 글자보다 넓게 둔다 */
+.plan-go{position:relative;border:0;cursor:pointer;white-space:nowrap}
+.plan-go::after{content:"";position:absolute;inset:-9px -4px}
+.plan-go:not(.tag){background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 /* 마이 페이지 · 관심(별표) 버튼 */
 .fav-btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;font-size:16px;line-height:1.3;color:var(--ink-3);cursor:pointer;flex-shrink:0}
@@ -2264,7 +2268,7 @@ function renderColArticle(root, c) {
         : `<div class="col-body">${colMd(member)}</div>`;
       mem = `<div class="col-member">
         <div class="col-meta">${need ? `<span class="col-badge lock">${PLAN_LABEL[need]} 회원 전용</span>` : '<span class="col-badge lock">모픽의 생각</span>'}${need && adminOn ? ` <button type="button" class="col-back" style="font-size:12.5px" data-col-preview>${state.colPreviewLock ? "관리자 화면으로" : "잠금 화면 미리보기"}</button>` : ""}</div>
-        ${locked ? `<div class="col-lock"><div class="col-blur" aria-hidden="true">${inner}</div><div class="col-lock-cta"><p><strong>이 글의 결론</strong>은 ${PLAN_LABEL[need]} 구독부터 읽을 수 있습니다.</p><button type="button" class="btn primary" data-col-sub="${need}">${PLAN_LABEL[need]} 구독하고 이어 읽기</button></div></div>` : inner}
+        ${locked ? `<div class="col-lock"><div class="col-blur" aria-hidden="true">${inner}</div><div class="col-lock-cta"><p><strong>이 글의 결론</strong>은 <button type="button" class="plan-go" data-col-sub="${need}">${PLAN_LABEL[need]} 구독</button>부터 읽을 수 있습니다.</p><button type="button" class="btn primary" data-col-sub="${need}">${PLAN_LABEL[need]} 구독하고 이어 읽기</button></div></div>` : inner}
       </div>`;
     }
     main = `<div class="col-body">${colMd(free)}</div>${mem}`;
@@ -2419,6 +2423,18 @@ updateLoungeBtn();
 let planFocus = null;
 function openGuruModal(focus) { if (isGuest()) return askLogin(); planFocus = focus && focus.need ? focus : null; $("#gu-modal").hidden = false; document.body.style.overflow = "hidden"; renderPlanMenu(); $("#gu-modal").scrollTop = 0; }
 function closeGuruModal() { $("#gu-modal").hidden = true; document.body.style.overflow = $("#max-page").hidden ? "" : "hidden"; }
+// 화면 곳곳의 'Pro 구독' 안내 글자. 누르면 그 요금제를 강조한 구독 창이 열리고, 이미 그 등급이면 안내한 기능(key)으로 바로 간다 (2026-12-25 데이빗 요청).
+// 요금제가 필요하다고 적는 새 문구를 만들 때는 이 함수를 쓴다
+const planLink = (need, text, { feat = "", key = "", tag = false } = {}) => `<button type="button" class="plan-go${tag ? ` tag plan-${need}` : ""}" data-plan-go="${need}" data-plan-key="${key}" data-plan-feat="${escHtml(feat)}">${text}</button>`;
+// 표의 행이나 카드 안에 있어도 바깥 동작이 함께 일어나지 않게 먼저 받는다
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-plan-go]");
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const need = b.dataset.planGo, key = b.dataset.planKey || undefined;
+  if (key && planRank() >= PLAN_RANK[need]) { if ($("#max-page").hidden) openMaxPage(); return maxShow(key); }
+  openGuruModal({ need, key, feat: b.dataset.planFeat });
+}, true);
 const lockedFocus = (btn) => ({ need: featPlan(btn.dataset.maxfeat), key: btn.dataset.maxfeat, feat: btn.querySelector(".t")?.textContent || "" });
 const won = (n) => n.toLocaleString("ko-KR") + "원";
 function renderPlanMenu() {
@@ -2533,7 +2549,7 @@ function guruPicksHtml(g, f) {
     g.note ? `<div class="notice" style="margin-bottom:0">${g.note}</div>` : "",
     `<p class="desc"><strong>${L.period}</strong> 분기 13F 공시(${L.filed}) 기준입니다. ${g.filer}가 최근 분기까지 <strong>2분기 이상 연속으로</strong> 주식수를 늘린 종목을 추천으로 보여드립니다. 티커를 누르면 종목 차트로 이동합니다.</p>
     <p class="small faint" style="margin-top:-6px;margin-bottom:8px">포트폴리오 비중 0.5% 미만이면서 평가액도 $150M 미만인 작은 종목은 의미 있는 매수로 보기 어려워 뺐습니다${smallN ? ` (이번 분기 ${smallN}종목)` : ""}.</p>
-    <p class="small faint" style="margin-top:-6px;margin-bottom:12px">지금 가격이 레전드의 실제 매수가보다 <strong>싼지 비싼지</strong>(★ 매수 적정 · 매수 고려 · 관망 판단)는 <span class="tag plan-pro">Pro 구독</span> 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p>`,
+    <p class="small faint" style="margin-top:-6px;margin-bottom:12px">지금 가격이 레전드의 실제 매수가보다 <strong>싼지 비싼지</strong>(★ 매수 적정 · 매수 고려 · 관망 판단)는 ${planLink("pro", "Pro 구독 ›", { key: "prices", feat: "레전드 픽 매수 가격 따라가기", tag: true })} 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p>`,
     streaks.length ? streaks.map(pick).join("") : `<div class="empty">최근 분기까지 2분기 이상 연속 매수한 종목이 없습니다${streakAll.length ? ` (작은 종목 ${streakAll.length}개는 제외)` : ""}. 아래 꾸준히 사는 종목과 포트폴리오를 참고하세요.</div>`,
     often.length ? `<div class="card"><div class="card-head"><h3>참고 · 꾸준히 사는 종목</h3><span class="small faint">연속은 아니지만 최근 8분기 중 2번 이상 매수, 그 사이 매도 없음</span></div>
       <div class="tablewrap"><table><thead><tr><th>종목</th><th>8분기 매수</th><th>최근 8분기</th><th>마지막 매수</th><th>비중</th></tr></thead><tbody>${often.map((h) => `<tr><td class="txt">${tickerHtml(h)}</td><td>${h.buys8}회</td><td>${histHtml(h.hist)}</td><td class="txt">${h.lastBuy || "–"}</td><td>${fmt.n(h.weight * 100, 1)}%</td></tr>`).join("")}</tbody></table></div></div>` : "",
@@ -2610,10 +2626,11 @@ const mfMax = `<span class="plan"><span class="tag plan-max">Max 구독 전용</
 const mfHot = `<span class="plan-badge">인기</span>`; // 요금제 모달의 인기 배지와 같은 모양
 function renderMaxHome() {
   restoreGuruPanel();
+  const lk = (need, text) => (planRank() < PLAN_RANK[need] ? planLink(need, text) : text); // 이미 쓰는 등급이면 글자만
   $("#max-body").dataset.screen = "home";
   $("#max-body").innerHTML = `<div class="card">
     <div class="card-head"><h3>구독 전용 기능</h3></div>
-    <p class="desc">Max 구독은 모든 기능을, Pro 구독은 <strong>Max 전용 표시가 없는 기능</strong>을, Plus 구독은 <strong>Plus 구독 표시가 있는 기능</strong>을 사용할 수 있습니다.</p>
+    <p class="desc">${lk("max", "Max 구독")}은 모든 기능을, ${lk("pro", "Pro 구독")}은 <strong>Max 전용 표시가 없는 기능</strong>을, Plus 구독은 <strong>Plus 구독 표시가 있는 기능</strong>을 사용할 수 있습니다.</p>
     <div class="max-grid" style="margin-top:12px">
       ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">매일 주요 종목 뉴스</span>${mfPlus}<span class="d">매일 한국시간 오전, 미국 주요 종목 뉴스를 2~3줄로 요약해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
       <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">레전드 공통 매수 · 최근 공시</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목, 그리고 13F 보다 빠른 레전드들의 최근 공시(어느 회사 지분을 몇 % 들고 있는지)를 한눈에 봅니다.</span><span class="go">열기 →</span></button>
@@ -3106,9 +3123,9 @@ async function renderMaxCommon() {
   const commonHolds = rows.filter((e) => e.buyers < 2);
   body.innerHTML = [
     maxBackBtn,
-    `<p class="desc">해당 종목들에 대한 추천은 투자 레전드들의 <strong>매수 추정가</strong>를 반드시 같이 보셔야 현재 가격이 비싼지 싼 가격인지를 판단하실 수 있습니다. <strong>해당 종목 매수 추정가격 및 매수 알림 설정</strong> 등의 기능은 <strong>Pro 구독부터</strong> 가능하니 반드시 참조하여 투자 판단하시길 바라겠습니다. 투자의 책임은 본인에게 있습니다.</p>`,
+    `<p class="desc">해당 종목들에 대한 추천은 투자 레전드들의 <strong>매수 추정가</strong>를 반드시 같이 보셔야 현재 가격이 비싼지 싼 가격인지를 판단하실 수 있습니다. <strong>해당 종목 매수 추정가격 및 매수 알림 설정</strong> 등의 기능은 ${planLink("pro", "Pro 구독", { key: "prices", feat: "레전드 픽 매수 가격 따라가기" })}부터 가능하니 반드시 참조하여 투자 판단하시길 바라겠습니다. 투자의 책임은 본인에게 있습니다.</p>`,
     `<div class="card"><div class="card-head"><h3>이번 분기 공통 매수</h3><span class="small faint">최근 분기에 2명 이상이 주식수를 늘리거나 신규 편입</span></div>${commonBuys.length ? table(commonBuys) : '<div class="empty">이번 분기에 2명 이상이 함께 매수한 종목이 없습니다</div>'}
-      <p class="small faint" style="margin-top:8px">지금 가격이 레전드 매수가보다 싼지 비싼지(★ 매수 적정 · 매수 고려 · 관망 판단)는 <span class="tag plan-pro">Pro 구독</span> 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p></div>`,
+      <p class="small faint" style="margin-top:8px">지금 가격이 레전드 매수가보다 싼지 비싼지(★ 매수 적정 · 매수 고려 · 관망 판단)는 ${planLink("pro", "Pro 구독 ›", { key: "prices", feat: "레전드 픽 매수 가격 따라가기", tag: true })} 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p></div>`,
     recoCard,
     guruEventsCardHtml(evs),
     `<div class="card"><div class="card-head"><h3>공통 보유</h3><span class="small faint">2명 이상이 보유 중 (공통 매수는 위 표에)</span></div>${commonHolds.length ? table(commonHolds) : '<div class="empty">겹치는 보유 종목이 없습니다</div>'}</div>`,
@@ -3246,7 +3263,7 @@ function mvItemHtml(it, no) {
   return `<div class="mv-item">
     <div class="mv-head"><span class="no">${no}</span><span class="nm">${escHtml(it.name)}</span><span class="tk ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${escHtml(it.ticker)}"` : ""}>${escHtml(it.ticker)}</span><span class="chg">${mvPct(it.chg)}</span></div>
     ${badges ? `<div class="mv-badges">${badges}</div>` : ""}
-    ${it.locked ? `<p class="small faint mv-locked-line">${auth.user ? "이 종목의 이유는 Plus 구독부터 볼 수 있습니다." : "로그인하면 이 종목이 왜 움직였는지 볼 수 있습니다."}</p>` : `<ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>`}
+    ${it.locked ? `<p class="small faint mv-locked-line">${auth.user ? `이 종목의 이유는 ${planLink("plus", "Plus 구독", { key: "movers", feat: "매일 주요 종목 뉴스" })}부터 볼 수 있습니다.` : "로그인하면 이 종목이 왜 움직였는지 볼 수 있습니다."}</p>` : `<ul class="mv-lines">${(it.lines || []).map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>`}
     ${it.sources?.length ? `<div class="mv-foot"><span>출처 ${it.sources.map((x) => `<a href="${escHtml(x.u)}" target="_blank" rel="noopener">${escHtml(x.t)}</a>`).join(" · ")}</span></div>` : ""}
   </div>`;
 }
@@ -3280,7 +3297,7 @@ function mvIssueBody(d, past) {
         : needLogin
         ? `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 로그인하면 볼 수 있습니다.</p>
            <button class="btn primary" type="button" data-mv-login>로그인하고 전체 보기</button>`
-        : `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 <span class="nw"><span class="tag plan-plus">Plus 구독</span>부터</span> 볼 수 있습니다.</p>
+        : `<p class="mv-lock-t">나머지 <strong>${rest.length}종목</strong>이 왜 움직였는지는 <span class="nw"><button type="button" class="plan-go tag plan-plus" data-mv-sub>Plus 구독 ›</button>부터</span> 볼 수 있습니다.</p>
            <p class="small faint">매일 아침 밤사이 미국장의 주요 종목과 이유를 출처와 함께 정리해 드립니다.</p>
            <button class="btn primary" type="button" data-mv-sub>Plus 구독하고 전체 보기</button>`}
     </div>`}`;
@@ -4392,9 +4409,9 @@ function alertsCardHtml(ctx = "max") {
   const list = maxAlerts(), cloud = !!priceAlerts;
   const id = ctx === "my" ? "my-price-card" : "max-alerts-card";
   if (ctx === "my" && !adminOn && planRank() < PLAN_RANK.pro) {
-    return `<div class="card" id="${id}"><div class="card-head"><h3>원하는 매입 가격 알림 <span class="tag plan-pro">Pro</span></h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
+    return `<div class="card" id="${id}"><div class="card-head"><h3>원하는 매입 가격 알림 ${planLink("pro", "Pro ›", { feat: "원하는 매입 가격 알림", tag: true })}</h3><span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span></div>
       <p class="desc">눈여겨본 종목의 목표 매입가를 등록해 두면, 뉴욕 종가가 그 가격 이하로 내려온 날 아침에 알려 드립니다.</p>
-      <p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-price-upsell">구독 안내 →</button></p></div>`;
+      <p class="small faint" style="margin:0">이 알림은 ${planLink("pro", "Pro 구독", { feat: "원하는 매입 가격 알림" })}부터 받을 수 있습니다. <button class="chip" type="button" id="my-price-upsell">구독 안내 →</button></p></div>`;
   }
   const favChips = ctx === "my" ? favStocks().filter((sym) => !list.some((a) => a.sym === sym)).slice(0, 12) : [];
   const head = cloud ? "뉴욕 장 마감 15분 뒤 · 한국시간 06:15 (서머타임 05:15)" : "로그인하면 알림 발송";
@@ -5471,14 +5488,14 @@ function myStockTableHtml(rows) {
         <td>${m.rec ? "$" + fmt.n(m.rec.mid) + (m.rec.form4 && m.rec.shares ? ` <span class="faint small">${fmtSh(m.rec.shares)}주</span>` : "") : "–"}</td>
         <td>${m.avg != null ? "$" + fmt.n(m.avg) : '<span class="faint" title="2021년 이전 보유분이나 합병·분할로 받은 주식이 섞여 13F 로 계산할 수 없음">–</span>'}</td>
         <td class="${m.rel == null ? "" : m.rel <= 0 ? "pos" : "neg"}">${m.rel == null ? "–" : fmt.pct(m.rel)}</td>`
-        : `<td class="txt faint" colspan="4">Pro 구독부터 🔒</td>`;
+        : `<td class="txt faint" colspan="4">${planLink("pro", "Pro 구독", { feat: "관심 종목 레전드 판단·매수가 비교" })}부터 🔒</td>`;
       return `<tr><td class="txt">${stockCell(r, qi || r.item, gname)}</td>${proCells}
         <td class="txt">${gname}${holdNote} ${weightNote}</td>
         <td class="txt">${m.rec ? m.rec.period + (m.rec.form4 ? ` <span class="tag new">${m.rec.evLabel || "Form 4"}</span>` : "") : "–"}</td>${mQuote}${tail}</tr>`;
     });
   });
   if (proOk && rows.some((r) => r.matches.length)) logPaidView("my:compare");
-  const upsell = proOk ? "" : `<p class="small faint" style="margin:0 0 8px">레전드 <strong>판단·최근 매수가(추정)·추정 평균단가 비교</strong>는 <strong>Pro 구독부터</strong> 제공됩니다. <button class="chip" type="button" id="my-pro-upsell">구독 안내 →</button></p>`;
+  const upsell = proOk ? "" : `<p class="small faint" style="margin:0 0 8px">레전드 <strong>판단·최근 매수가(추정)·추정 평균단가 비교</strong>는 ${planLink("pro", "Pro 구독", { feat: "관심 종목 레전드 판단·매수가 비교" })}부터 제공됩니다. <button class="chip" type="button" id="my-pro-upsell">구독 안내 →</button></p>`;
   return `${upsell}<div class="tablewrap"><table><thead><tr><th>종목</th><th>판단</th><th>최근 매수가 (추정)</th><th>추정 평균단가</th><th>최근 매수가 대비</th><th>관심 레전드</th><th>마지막 매수</th><th>현재가</th><th>전일비</th><th>관리</th></tr></thead><tbody>${trs.join("")}</tbody></table></div>`;
 }
 // 관심 레전드 카드는 분기·공시일·종목 수·평가액까지만 보이고, '상세 보기'를 누르면 그 자리에서 이번 분기 매수·매도가 펼쳐진다 (2026-12-22 데이빗 요청).
@@ -5796,9 +5813,9 @@ function mySellCardHtml(guruObjs = []) {
   return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 레전드 · 매매 알림</h3><button class="btn" type="button" data-mytab="buffett" style="margin-left:auto">레전드 추가 →</button></div>
     <p class="small" style="margin:0 0 6px"><strong>관심 레전드</strong> ${chips}</p>
     <p class="small faint" style="margin:0 0 14px">레전드 포트폴리오 탭에서 레전드 이름 옆 <strong>☆ 관심 등록</strong>을 누르면 여기에 추가되고, 아래 그 레전드 카드에서 <strong>상세 보기</strong>를 누르면 최근 매수·매도가 펼쳐집니다.</p>
-    <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> <span class="tag plan-pro">Pro</span> <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)이나 <strong>나의 포트폴리오에 적은 보유 종목</strong>을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다. 관심 레전드로 등록하지 않은 레전드의 매매도 알려 드립니다.</p>
+    <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> ${locked ? planLink("pro", "Pro ›", { feat: "보유·관심 종목 레전드 매수·매도 알림", tag: true }) : '<span class="tag plan-pro">Pro</span>'} <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)이나 <strong>나의 포트폴리오에 적은 보유 종목</strong>을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다. 관심 레전드로 등록하지 않은 레전드의 매매도 알려 드립니다.</p>
     ${locked
-      ? `<p class="small faint" style="margin:0">이 알림은 <strong>Pro 구독부터</strong> 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
+      ? `<p class="small faint" style="margin:0">이 알림은 ${planLink("pro", "Pro 구독", { feat: "보유·관심 종목 레전드 매수·매도 알림" })}부터 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
       : `<div data-push-body class="small faint">알림 상태 확인 중…</div>`}</div>`;
 }
 // My Page 바로가기 타일 (2026-12-14): 카드가 많아 스크롤이 길어서, 맨 위 타일을 누르면 그 카드로 바로 내려간다.
