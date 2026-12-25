@@ -2434,6 +2434,7 @@ const GURUS = [
   { id: "mclemore", name: "서맨사 매클레모어", org: "페이션트 캐피털", filer: "페이션트 캐피털", ready: true, file: "patient.json", desc: "빌 밀러와 레그 메이슨 펀드를 함께 운용했던 후계자. 역발상 성장주에 집중합니다." },
   { id: "firsteagle", name: "퍼스트 이글", org: "퍼스트 이글 인베스트먼트", filer: "퍼스트 이글", ready: true, file: "firsteagle.json", desc: "금과 우량주를 함께 담는 글로벌 가치투자 명가. 하방을 지키는 운용으로 유명합니다." },
   { id: "tci", name: "크리스 혼", org: "TCI 펀드", filer: "TCI", ready: true, file: "tci.json", desc: "경쟁자가 넘보기 어려운 기업 10곳 안팎에 크게 투자해 오래 보유하는 영국의 투자자. 경영진에게 적극적으로 의견을 내는 행동주의로도 유명합니다." },
+  { id: "gayner", name: "톰 게이너", org: "마켈 그룹", filer: "마켈", ready: true, file: "markel.json", minBuy: 10e6, desc: "버크셔처럼 보험사 자금으로 우량주를 사서 오래 보유하는 마켈 그룹의 CEO. 100종목이 넘는 좋은 기업을 조금씩 꾸준히 사 모읍니다." },
 ];
 let guruPlan = null; try { guruPlan = localStorage.getItem("md:plan"); } catch {}
 updateLoungeBtn();
@@ -2538,6 +2539,8 @@ function renderGuruPage(id) {
       p.innerHTML = guruHeadHtml(g) + `<div class="card"><div class="empty">${g.org} 13F 데이터를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.<br><span class="small faint">스냅샷이 아직 없다면 저장소 Actions 탭에서 <code>Berkshire 13F snapshot</code> 워크플로를 한 번 실행해야 합니다.</span></div></div>`;
     });
 }
+// 이/가 (받침이 있으면 이): 마켈이 · 버크셔가
+const iga = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? "이" : "가"); };
 function guruPicksHtml(g, f) {
   const L = f.latest;
   // 작은 종목 제외 (2026-12-18): 레전드 픽 매수 가격 따라가기와 같은 기준. 비중 0.5% 미만이면서 평가액도 $150M 미만이면 뺀다
@@ -2552,7 +2555,7 @@ function guruPicksHtml(g, f) {
     return `<span class="tk2 ${inIdx ? "" : "plain"}" ${inIdx ? `data-stock="${h.ticker}"` : ""}>${h.ticker || "–"}</span><span class="nm2">${h.name}</span>`;
   };
   const why = (h) => {
-    const parts = [`${g.filer}가 최근 분기까지 <strong>${h.streak}분기 연속</strong>으로 이 종목을 사 모으고 있습니다.`];
+    const parts = [`${iga(g.filer)} 최근 분기까지 <strong>${h.streak}분기 연속</strong>으로 이 종목을 사 모으고 있습니다.`];
     if (h.change === "inc") parts.push(`이번 분기(${L.period})에도 주식수를 <strong>+${fmt.n(h.pct * 100, 1)}%</strong> 늘렸고, 최근 8분기 중 <strong>${h.buys8}번</strong> 매수했습니다.`);
     else if (h.change === "new") parts.push(`이번 분기(${L.period})에 새로 편입한 종목이고, 최근 8분기 중 <strong>${h.buys8}번</strong> 매수했습니다.`);
     else parts.push(`최근 8분기 중 <strong>${h.buys8}번</strong> 매수했습니다.`);
@@ -2566,7 +2569,7 @@ function guruPicksHtml(g, f) {
   </div>`;
   return [
     g.note ? `<div class="notice" style="margin-bottom:0">${g.note}</div>` : "",
-    `<p class="desc"><strong>${L.period}</strong> 분기 13F 공시(${L.filed}) 기준입니다. ${g.filer}가 최근 분기까지 <strong>2분기 이상 연속으로</strong> 주식수를 늘린 종목을 추천으로 보여드립니다. 티커를 누르면 종목 차트로 이동합니다.</p>
+    `<p class="desc"><strong>${L.period}</strong> 분기 13F 공시(${L.filed}) 기준입니다. ${iga(g.filer)} 최근 분기까지 <strong>2분기 이상 연속으로</strong> 주식수를 늘린 종목을 추천으로 보여드립니다. 티커를 누르면 종목 차트로 이동합니다.</p>
     <p class="small faint" style="margin-top:-6px;margin-bottom:8px">포트폴리오 비중 0.5% 미만이면서 평가액도 $150M 미만인 작은 종목은 의미 있는 매수로 보기 어려워 뺐습니다${smallN ? ` (이번 분기 ${smallN}종목)` : ""}.</p>
     <p class="small faint" style="margin-top:-6px;margin-bottom:12px">지금 가격이 레전드의 실제 매수가보다 <strong>싼지 비싼지</strong>(★ 매수 적정 · 매수 고려 · 관망 판단)는 ${planLink("pro", "Pro 구독 ›", { key: "prices", feat: "레전드 픽 매수 가격 따라가기", tag: true })} 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p>`,
     streaks.length ? streaks.map(pick).join("") : `<div class="empty">최근 분기까지 2분기 이상 연속 매수한 종목이 없습니다${streakAll.length ? ` (작은 종목 ${streakAll.length}개는 제외)` : ""}. 아래 꾸준히 사는 종목과 포트폴리오를 참고하세요.</div>`,
@@ -2780,6 +2783,9 @@ const AVG_COST_UNKNOWN = {
   // 크리스 혼 CP: 2023년 캔자스시티서던 합병 뒤 CUSIP 만 바뀐 주식 · FER: 2024년 미국 상장 전부터 유럽에서 보유 (13F 에는 상장 뒤 처음 잡혀 신규 매수처럼 보임)
   // MBGL: 2026년 7월 S&P 글로벌이 분사하면서 받은 주식 (시장 매수 아님)
   tci: ["CP", "FER", "MBGL"],
+  // 톰 게이너 BN: 2022년 12월 브룩필드 분사 때 CUSIP 만 바뀐 주식 · SUNB: 2026년 3월 런던의 애시테드가 뉴욕으로 상장을 옮기며 13F 에 처음 잡힘
+  // HGTY: 2021년 상장 전부터 투자 · MBGL: S&P 글로벌이 분사하면서 받은 주식
+  gayner: ["BN", "SUNB", "HGTY", "MBGL"],
 };
 const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
 //
@@ -2977,7 +2983,7 @@ const findHolding = (holdings, sym) => (holdings || []).find((x) => x.ticker ===
 // 미국 시가총액 상위 50 언저리 종목 (수동 관리 · 새 13F 분기가 나올 때 한 번씩 갱신)
 const TOP50_US = new Set(["NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRK-B", "LLY", "WMT", "JPM", "V", "ORCL", "MA", "XOM", "NFLX", "COST", "JNJ", "PG", "HD", "ABBV", "BAC", "PLTR", "KO", "UNH", "CRM", "PM", "GE", "CSCO", "WFC", "IBM", "ABT", "CVX", "LIN", "MCD", "INTU", "AMD", "MS", "GS", "AXP", "T", "ISRG", "PEP", "NOW", "RTX", "VZ", "QCOM", "AMGN", "BKNG"]);
 const RECO_MIN_BUY = 10e6; // 추천 종목은 대가 한 명당 이번 분기 매수액 $10M 이상만 센다
-const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", loeb: "러브", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글", tci: "크리스 혼" };
+const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", loeb: "러브", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글", tci: "크리스 혼", gayner: "게이너" };
 // 13F 밖 매매 소식: filings 브랜치의 events.json (SEC Form 4 · 13D/G 자동 수집) + guru-news.json (수기 등록)
 let guruEventsPromise = null;
 // 같은 Form 4 가 공동 제출자(예: 퍼싱스퀘어 두 법인) CIK 마다 한 번씩 잡혀 같은 매매가 두 줄로 나오던 문제 (2026-12-11).
@@ -3076,7 +3082,8 @@ async function renderMaxCommon() {
     ensureGuruEvents().catch(() => ({ auto: [], manual: [] })),
   ]);
   if ($("#max-page").hidden || body.dataset.screen !== "common") return;
-  const isBuy = (c) => c === "inc" || c === "new";
+  // minBuy: 100종목 넘게 수백만 달러씩 사 모으는 게이너는 $10M 이상 산 것만 매수로 센다. 안 그러면 $1M 짜리 매수가 공통 매수를 채운다 (2026-12-26)
+  const isBuy = (g, h) => (h.change === "inc" || h.change === "new") && guruBuyVal(h) >= (g.minBuy || 0);
   const buyValOf = guruBuyVal; // 이번 분기 매수액 추정 (레전드 픽 따라가기와 같은 함수)
   const byKey = new Map();
   for (const { g, f } of loaded.filter(Boolean)) {
@@ -3086,8 +3093,8 @@ async function renderMaxCommon() {
       const e = byKey.get(key) || { key, tickers: new Set(), name: h.name, holders: [] };
       if (t) e.tickers.add(t);
       const ex = e.holders.find((x) => x.g.id === g.id); // 클래스 주식을 둘 다 들고 있으면 한 명으로 합산
-      if (ex) { ex.buy = ex.buy || isBuy(h.change); ex.dec = ex.dec || h.change === "dec"; ex.weight += h.weight; ex.buyVal += buyValOf(h); if (t) ex.tickers.push(t); }
-      else e.holders.push({ g, tickers: t ? [t] : [], buy: isBuy(h.change), dec: h.change === "dec", weight: h.weight, buyVal: buyValOf(h) });
+      if (ex) { ex.buy = ex.buy || isBuy(g, h); ex.dec = ex.dec || h.change === "dec"; ex.weight += h.weight; ex.buyVal += buyValOf(h); if (t) ex.tickers.push(t); }
+      else e.holders.push({ g, tickers: t ? [t] : [], buy: isBuy(g, h), dec: h.change === "dec", weight: h.weight, buyVal: buyValOf(h) });
       byKey.set(key, e);
     }
   }
@@ -3146,7 +3153,7 @@ async function renderMaxCommon() {
   body.innerHTML = [
     maxBackBtn,
     `<p class="desc">해당 종목들에 대한 추천은 투자 레전드들의 <strong>매수 추정가</strong>를 반드시 같이 보셔야 현재 가격이 비싼지 싼 가격인지를 판단하실 수 있습니다. <strong>해당 종목 매수 추정가격 및 매수 알림 설정</strong> 등의 기능은 ${planLink("pro", "Pro 구독", { key: "prices", feat: "레전드 픽 매수 가격 따라가기" })}부터 가능하니 반드시 참조하여 투자 판단하시길 바라겠습니다. 투자의 책임은 본인에게 있습니다.</p>`,
-    `<div class="card"><div class="card-head"><h3>이번 분기 공통 매수</h3><span class="small faint">최근 분기에 2명 이상이 주식수를 늘리거나 신규 편입</span></div>${commonBuys.length ? table(commonBuys) : '<div class="empty">이번 분기에 2명 이상이 함께 매수한 종목이 없습니다</div>'}
+    `<div class="card"><div class="card-head"><h3>이번 분기 공통 매수</h3><span class="small faint">최근 분기에 2명 이상이 주식수를 늘리거나 신규 편입 · 게이너는 $10M 이상 매수만</span></div>${commonBuys.length ? table(commonBuys) : '<div class="empty">이번 분기에 2명 이상이 함께 매수한 종목이 없습니다</div>'}
       <p class="small faint" style="margin-top:8px">지금 가격이 레전드 매수가보다 싼지 비싼지(★ 매수 적정 · 매수 고려 · 관망 판단)는 ${planLink("pro", "Pro 구독 ›", { key: "prices", feat: "레전드 픽 매수 가격 따라가기", tag: true })} 레전드 픽 매수 가격 따라가기에서 확인할 수 있습니다.</p></div>`,
     recoCard,
     guruEventsCardHtml(evs),
@@ -5199,7 +5206,28 @@ function guessSplit(r, vr) {
 }
 // 13F 에 들어 있어도 "13F 반영 전 신규 지분"으로 잘못 보인다 (2026-12-01 버크셔 3분기 Bending Spoons 2,069만 주 사례)
 const CUSIP_TICKER = { T19377109: "BSP" };
+// 회사가 그대로인데 CUSIP 만 1대1 로 바뀐 종목 (2026-12-26): 옛 CUSIP → [새 CUSIP, 티커]. 고치지 않으면 '전량 매도 + 신규 매수' 로 읽힌다
+// (퍼스트 이글 2026년 3분기: 절반 판 ONEOK 가 $1.0B, 16% 판 엑슨모빌이 $828M 신규 매수로 보이던 문제).
+// 1대1 교환이고 분사가 섞이지 않은 것만 확인해 넣는다. 서버 scripts/buy-est.mjs 와 같게 유지한다
+const CUSIP_SAME = {
+  "30231G102": ["30233Q108", "XOM"], // 2026년 엑슨모빌 텍사스 지주회사 전환
+  "682680103": ["30609A109", "OKE"], // 2026-09-10 ONEOK 지주회사 전환
+  "881624209": ["M8769Q102", "TEVA"], // 2026-09-14 테바 ADS → 보통주
+  "067901108": ["06849F108", "B"], // 2025년 5월 배릭 골드 → 배릭 마이닝
+  "09247X101": ["09290D101", "BLK"], // 2024년 10월 블랙록 지주회사 전환 (GIP 인수)
+};
+function joinSameCusip(f) {
+  for (const q of f.quarters) {
+    for (const h of [...q.holdings]) {
+      const to = CUSIP_SAME[h.cusip]; if (!to) continue;
+      const x = q.holdings.find((y) => y.cusip === to[0]);
+      if (x) { x.shares += h.shares; x.value += h.value; q.holdings.splice(q.holdings.indexOf(h), 1); } // 바뀌는 분기에 둘 다 적힌 경우
+      else { h.cusip = to[0]; h.ticker = to[1]; }
+    }
+  }
+}
 function analyzeFilings(f) {
+  joinSameCusip(f);
   for (const q of f.quarters) for (const h of q.holdings) if (!h.ticker && CUSIP_TICKER[h.cusip]) h.ticker = CUSIP_TICKER[h.cusip];
   const qs = f.quarters.map((q) => ({ ...q, map: new Map(q.holdings.map((h) => [h.cusip, h])) }));
   qs.forEach((q, i) => {

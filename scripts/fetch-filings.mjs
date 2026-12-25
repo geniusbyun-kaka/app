@@ -7,9 +7,11 @@
 //   berkshire.json 버핏 · pershing.json 애크먼 · baupost.json 클라르만
 //   thirdpoint.json 러브 · greenlight.json 아인혼 · himalaya.json 리 루
 //   patient.json 매클레모어 · firsteagle.json 퍼스트 이글 · tci.json 크리스 혼
+//   markel.json 톰 게이너 (마켈 그룹)
 //   events.json      13F 사이의 매매 공시 (Form 4 · Schedule 13D/G, 최근 200일)
 //   cusips.json      CUSIP → 티커 매핑 캐시 (OpenFIGI). 다음 실행에서 재사용
 //   sched13-index.json  13D/G 공시별 발행사·지분율 캐시. 같은 회사의 직전 공시 지분율(prevPercent)을 찾는 데 쓴다
+//   events-seen.json 읽어 봤지만 레전드의 매매가 아니었던 Form 4 · 13D/G (임원의 자사주 거래 등). 다음 실행에서 다시 받지 않는다
 //   splits.json      분기 사이 주식 분할 확인 캐시 ("CUSIP|분기": 분할 배수, 1 = 분할 없음). split-check.mjs 참고
 // FILERS 에서 빠진 투자자의 이전 JSON 은 실행이 끝날 때 출력 폴더에서 지운다.
 //
@@ -28,6 +30,7 @@ import { annotateSplits, decodeStock } from "./split-check.mjs";
 
 const OUT_DIR = process.argv[2] || "filings-out";
 // dollarFloor: 분기 평가액 합이 이보다 작으면 천 달러 단위 보고서로 보고 1000을 곱한다 (2023년 이전 양식)
+// skipIssuers: 13F 밖 공시(Form 4 · 13D/G)에서 빼는 회사. 마켈의 헤거티는 제휴사 지분이라, 주식 종류를 바꾼 것이 Form 4 매수와 13D 지분 감소로 나온다
 // expect: EDGAR 가 돌려주는 법인 이름에 반드시 포함되어야 하는 문자열 (CIK 오타로 엉뚱한 회사를 수집하는 사고 방지)
 const FILERS = [
   { file: "berkshire.json", cik: "0001067983", name: "Berkshire Hathaway Inc", expect: ["berkshire"], dollarFloor: 5e9 },
@@ -39,6 +42,7 @@ const FILERS = [
   { file: "patient.json", cik: "0001854794", name: "Patient Capital Management, LLC", expect: ["patient capital"], dollarFloor: 5e7 },
   { file: "firsteagle.json", cik: "0001325447", name: "First Eagle Investment Management, LLC", expect: ["first eagle"], dollarFloor: 5e9 },
   { file: "tci.json", cik: "0001647251", name: "TCI Fund Management Ltd", expect: ["tci fund"], dollarFloor: 5e9 },
+  { file: "markel.json", cik: "0001096343", name: "Markel Group Inc.", expect: ["markel"], dollarFloor: 5e8, skipIssuers: ["hagerty"] },
 ];
 const EDGAR_DATA = process.env.EDGAR_BASE || "https://data.sec.gov";
 const EDGAR_WWW = process.env.EDGAR_BASE || "https://www.sec.gov";
@@ -66,6 +70,8 @@ const KNOWN = {
   "G25508105": "CRH", "Y2573F102": "FLEX", "G4412G101": "HLF", "G0750C108": "AXTA",
   // 크리스 혼 (네덜란드 법인 페로비알)
   "N3168P101": "FER",
+  // 테바: 2026-09-14 ADS 가 보통주로 바뀌며 새로 생긴 CUSIP (OpenFIGI 가 티커를 못 찾음)
+  "M8769Q102": "TEVA",
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -304,7 +310,7 @@ async function readForm4(ev) {
   const idx = await edgar(`${folder}/index.json`);
   const files = (idx.directory?.item || []).map((x) => x.name);
   const xmlName = files.find((n) => /\.xml$/i.test(n) && !/^primary_doc/i.test(n) && !/xsl/i.test(n)) || files.find((n) => /\.xml$/i.test(n));
-  if (!xmlName) return [];
+  if (!xmlName) return null; // 아직 읽을 수 없음 (빈 배열 = 읽었는데 레전드의 매매가 아님)
   const xml = await edgar(`${folder}/${xmlName}`, true);
   const ticker = text(xml, "issuerTradingSymbol"), issuer = text(xml, "issuerName");
   // 발행사가 filer 자신이면(예: 버크셔 임원의 BRK 매매, 퍼싱 스퀘어 내부자의 PS 매매) 대가의 매매가 아니므로 제외
@@ -343,11 +349,12 @@ async function readSched13(ev) {
   if (!issuer) return null;
   // 자기 회사에 대한 지분 공시(내부자가 낸 PS·BRK 13G 등)는 대가의 매매가 아니므로 제외
   const issuerCik = text(xml, "issuerCik");
-  if (issuerCik && /\d/.test(issuerCik) && String(Number(issuerCik)) === ev.cik) return null;
+  if (issuerCik && /\d/.test(issuerCik) && String(Number(issuerCik)) === ev.cik) return false; // null 은 아직 읽을 수 없음
   const pm = xml.match(/<(?:[a-zA-Z0-9]+:)?[a-zA-Z]*[pP]ercent[a-zA-Z]*>[^<0-9]*([\d.]+)/);
   return { form: ev.form, filed: ev.filed, url: folder, ticker: null, issuer, issuerCik: issuerCik && /\d/.test(issuerCik) ? String(Number(issuerCik)) : null, side: "stake", percent: pm ? Number(pm[1]) : null };
 }
-async function collectEvents(results, prevEvents = []) {
+// seen: { "레전드 파일|공시 주소|양식": 제출일 }. 끝까지 읽었는데 남길 매매가 없던 공시만 적는다. 읽기에 실패한 공시는 적지 않아 다음 날 다시 읽는다
+async function collectEvents(results, prevEvents = [], seen = {}) {
   // 매일 실행 대비: 지난 실행(events.json)에서 이미 파싱한 공시는 EDGAR 를 다시 받지 않고 그대로 쓴다
   const prevByKey = new Map();
   for (const e of prevEvents) {
@@ -359,16 +366,22 @@ async function collectEvents(results, prevEvents = []) {
   for (const r of results) {
     // 발행사 이름이 filer 자신을 가리키면(예: 버크셔 주식에 대한 내부자 13D) 대가의 매매가 아니다.
     // CIK 비교가 놓치는 표기 차이를 이름(expect 부분 문자열)으로 한 번 더 거른다.
-    const selfWords = r.filer.expect || [];
+    const selfWords = [...(r.filer.expect || []), ...(r.filer.skipIssuers || [])];
     const isSelf = (e) => selfWords.some((w) => `${e.issuer || ""} ${e.ticker || ""}`.toLowerCase().includes(w));
     for (const ev of (r.rawEvents || []).slice(0, 12)) { // filer 당 최근 12건이면 충분
       const folder = `${EDGAR_WWW}/Archives/edgar/data/${ev.cik}/${ev.accession.replace(/-/g, "")}`;
-      const cached = prevByKey.get(`${r.filer.file}|${folder}|${ev.form}`);
+      const key = `${r.filer.file}|${folder}|${ev.form}`;
+      if (seen[key]) continue;
+      const cached = prevByKey.get(key);
       // 증권 종류(security)를 기록하기 전에 저장된 Form 4 는 한 번 다시 읽는다
       if (cached && !(/^4/.test(ev.form) && cached.some((e) => e.side !== "stake" && !e.security))) { out.push(...cached); continue; }
       try {
-        if (/^4/.test(ev.form)) out.push(...(await readForm4(ev)).filter((e) => !isSelf(e)).map((e) => ({ guru: r.filer.file, ...e })));
-        else { const s = await readSched13(ev); if (s && !isSelf(s)) out.push({ guru: r.filer.file, ...s }); }
+        let found; // null = 아직 읽을 수 없음
+        if (/^4/.test(ev.form)) found = await readForm4(ev);
+        else { const s = await readSched13(ev); found = s ? [s] : s === false ? [] : null; }
+        if (!found) continue;
+        const mine = found.filter((e) => !isSelf(e)).map((e) => ({ guru: r.filer.file, ...e }));
+        if (mine.length) out.push(...mine); else seen[key] = ev.filed;
       } catch (err) { console.warn(`[13f] 이벤트 공시 ${ev.form} ${ev.accession} 파싱 실패: ${err.message}`); }
     }
   }
@@ -454,7 +467,11 @@ async function main() {
   // 13F 사이의 매매 공시(Form 4 · 13D/G) → events.json
   try {
     const prevEvents = (await loadCache("events.json"))?.events || [];
-    const events = await collectEvents(results, prevEvents);
+    const seen = (await loadCache("events-seen.json")) || {};
+    const seenFrom = new Date(Date.now() - 210 * 86400000).toISOString().slice(0, 10); // 이벤트로 보는 200일보다 오래된 기록은 지운다
+    for (const [k, filed] of Object.entries(seen)) if (!(filed >= seenFrom)) delete seen[k];
+    const events = await collectEvents(results, prevEvents, seen);
+    await writeFile(path.join(OUT_DIR, "events-seen.json"), JSON.stringify(seen));
     try {
       const index = (await loadCache("sched13-index.json")) || {};
       await addPrevStakes(events, results, index);
@@ -467,7 +484,7 @@ async function main() {
     console.warn(`[13f] events.json 생성 실패: ${err.message}`);
   }
   // FILERS 에서 빠진 투자자의 이전 스냅샷은 지운다 (filings 브랜치에 남아 있지 않도록)
-  const keep = new Set([...FILERS.map((f) => f.file), "cusips.json", "events.json", "sched13-index.json", "splits.json"]);
+  const keep = new Set([...FILERS.map((f) => f.file), "cusips.json", "events.json", "events-seen.json", "sched13-index.json", "splits.json"]);
   for (const name of await readdir(OUT_DIR)) {
     if (name.endsWith(".json") && !keep.has(name)) { await rm(path.join(OUT_DIR, name)); console.log(`[13f] 목록에서 빠진 파일 삭제: ${name}`); }
   }

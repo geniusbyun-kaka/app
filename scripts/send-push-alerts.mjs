@@ -12,7 +12,7 @@
 import { readFile } from "node:fs/promises";
 import { yahooChart } from "./yahoo.mjs";
 import { guessSplit } from "./split-check.mjs";
-import { CUSIP_TICKER } from "./buy-est.mjs";
+import { CUSIP_TICKER, joinSameCusip } from "./buy-est.mjs";
 import { alertTickers, tradeAlertMessage } from "./trade-alert.mjs";
 // web-push 는 실제 발송 때만 동적 로드 (DRY_RUN·시크릿 미설정이면 설치 없이도 계산까지 돌아가게)
 
@@ -31,6 +31,7 @@ const GURUS = [
   { id: "mclemore", file: "patient.json", short: "매클레모어", name: "서맨사 매클레모어" },
   { id: "firsteagle", file: "firsteagle.json", short: "퍼스트 이글", name: "퍼스트 이글" },
   { id: "tci", file: "tci.json", short: "크리스 혼", name: "크리스 혼" }, // short 를 "혼" 으로 줄이지 않는다: 수기 뉴스의 "아인혼" 에도 걸린다
+  { id: "gayner", file: "markel.json", short: "게이너", name: "톰 게이너", minBuy: 10e6 }, // 100종목 넘게 수백만 달러씩 사 모아, 13F 매수는 $10M 이상만 알린다
 ];
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" };
 const alias = (t) => SHARE_CLASS_ALIAS[t] || t;
@@ -43,6 +44,7 @@ async function getJson(url) {
 
 // ── 앱 공용 로직 포팅 ──
 function analyzeFilings(f) {
+  joinSameCusip(f); // CUSIP 만 바뀐 종목을 매도·신규 매수로 알리지 않는다 (2026-12-26)
   // 13F 에 티커가 비어 오는 종목 보정 (앱과 같음). 없으면 BSP 를 관심 종목으로 둔 회원에게 13F 매매 알림이 가지 않는다 (2026-12-24)
   for (const q of f.quarters) for (const h of q.holdings) if (!h.ticker && CUSIP_TICKER[h.cusip]) h.ticker = CUSIP_TICKER[h.cusip];
   const qs = f.quarters.map((q) => ({ ...q, map: new Map(q.holdings.map((h) => [h.cusip, h])) }));
@@ -198,6 +200,7 @@ async function legendTradeEvents() {
       }
       for (const h of q.holdings) {
         if (!h.ticker) continue;
+        if (g.minBuy && (h.change === "new" ? h.value : h.change === "inc" ? h.value * (h.pct / (1 + h.pct)) : 0) < g.minBuy) continue;
         const key = `13fb|${g.id}|${q.period}|${alias(h.ticker)}`; // 클래스 주식(LEN·LEN-B)은 한 줄로 (금액이 큰 클래스 것을 그 클래스 이름으로)
         if (h.change === "new") out.push({ key, side: "buy", ticker: alias(h.ticker), show: h.ticker, date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 신규 매수` });
         else if (h.change === "inc" && h.pct >= SELL_13F_MIN_CUT) out.push({ key, side: "buy", ticker: alias(h.ticker), show: h.ticker, date: q.filed, line: `${g.short} 13F(${monthEnd(q.period)} 기준): 보유 주식 ${(h.pct * 100).toFixed(0)}% 늘림` });
