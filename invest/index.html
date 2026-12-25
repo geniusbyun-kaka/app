@@ -3453,13 +3453,6 @@ const BRK_SECTORS = [
 ];
 // 원 단위 금액을 "x,xxx만원 / x.x억원"으로
 const bhWon = (v) => (Math.abs(v) >= 1e8 ? `${fmt.n(v / 1e8, 1)}억원` : `${fmt.n(Math.round(v / 1e4), 0)}만원`);
-// 입력 힌트용: 12,345,678 → "1,234만 5,678원" 처럼 소리 내어 읽는 형태
-function bhWonRead(v) {
-  v = Math.round(v);
-  if (!(v > 0)) return "";
-  const eok = Math.floor(v / 1e8), man = Math.floor((v % 1e8) / 1e4), won = v % 1e4;
-  return [eok ? `${fmt.n(eok, 0)}억` : "", man ? `${fmt.n(man, 0)}만` : "", won ? fmt.n(won, 0) : ""].filter(Boolean).join(" ") + "원";
-}
 // 비교하기 옆 '기록·수정' (2026-12-23): My Page 로 가지 않고 이 자리에서 나의 포트폴리오를 고친다. My Page 카드와 같은 폼 · 같은 기록(md:myPf)이다
 const bhEditLabel = () => (myPfHas() ? "내 기록 수정·추가" : "내 포트폴리오 기록하기");
 const bhPfSum = () => (myPfHas() ? `내 기록: ${myPfSum()} · My Page 의 '나의 포트폴리오'와 같은 기록입니다` : "아직 기록이 없습니다. 여기서 적으면 My Page 의 '나의 포트폴리오'에도 함께 저장됩니다");
@@ -3720,7 +3713,7 @@ function renderMaxPortfolio() {
       <div class="card-head"><h3>버핏식 현금 비중 원칙</h3><span class="small faint">현금 30~40% 원칙</span></div>
       <p class="desc">버핏과 멍거는 닷컴 버블과 2008년 금융위기의 한복판에서 남들이 팔 때 살 수 있었던 비결을 <strong>"항상 장전된 실탄"</strong>이라고 말해 왔습니다. 현금은 수익률이 낮아 보여도, 위기가 왔을 때 가장 좋은 자산을 가장 싸게 사게 해 주는 옵션입니다. 그래서 버크셔는 지금도 투자자산의 절반 가까이를 현금성 자산으로 쌓아 두고 기다립니다. 개인도 <strong>여유 자금의 30~40%를 현금으로</strong> 남겨 두면, 시장이 흔들리는 날 공포가 아니라 기회가 보입니다.</p>
       <div class="cmp-row" style="margin-top:12px">
-        <div class="field"><label for="pf-total">총 투자 가능 여유 자금 (원)</label><input id="pf-total" class="num-comma" placeholder="예: 50,000,000" style="min-width:200px"></div>
+        <div class="field"><label for="pf-total">총 투자 가능 여유 자금 (원)</label><input id="pf-total" class="num-comma" inputmode="numeric" placeholder="예: 50,000,000" style="min-width:200px"><span class="hint" id="pf-total-hint" style="font-size:14px;font-weight:600;color:var(--accent)"></span></div>
         <button class="btn primary" id="pf-run" type="button">구성 계산</button>
       </div>
       <div id="pf-result" hidden style="margin-top:12px"></div>
@@ -3761,8 +3754,9 @@ function renderMaxPortfolio() {
     const bh = $("#bh-assets"); if (bh) bh.innerHTML = `<div class="empty">버크셔 13F 데이터를 불러오지 못했습니다</div>`;
   });
   // 월 소득 입력 밑에 "600만원"처럼 읽기 쉬운 형태를 실시간으로 보여준다
-  const bhHint = () => { const el = $("#bh-income-hint"); if (el) el.textContent = bhWonRead(numVal("#bh-income")) ? `= ${bhWonRead(numVal("#bh-income"))}` : ""; };
+  const bhHint = () => { const el = $("#bh-income-hint"); const v = numVal("#bh-income"); if (el) el.textContent = v > 0 ? `= ${wonKo(v, true)}` : ""; };
   $("#bh-income", body)?.addEventListener("input", bhHint);
+  $("#pf-total", body)?.addEventListener("input", () => { const v = numVal("#pf-total"); $("#pf-total-hint").textContent = v > 0 ? `= ${wonKo(v, true)}` : ""; });
   bhHint();
   runBhFlow();
 }
@@ -3774,9 +3768,9 @@ function runPortfolioCalc() {
   const r = $("#pf-result");
   r.innerHTML = `
     <div class="kpis">
-      ${kpi("현금으로 보유 (30~40%)", fmt.krw(Math.round(cashLo / 10000) * 10000), `~ ${fmt.krw(Math.round(cashHi / 10000) * 10000)} · 위기 때의 실탄`)}
-      ${kpi("투자 자산 (60~70%)", fmt.krw(Math.round(invLo / 10000) * 10000), `~ ${fmt.krw(Math.round(invHi / 10000) * 10000)} · VOO 적립 + 레전드 추천 종목`)}
-      ${kpi("월 적립 제안", fmt.krw(monthly), "투자분을 24개월에 나눠 분할 매수")}
+      ${kpi("현금으로 보유 (30~40%)", wonKo(cashLo), `~ ${wonKo(cashHi)} · 위기 때의 실탄`, "ko")}
+      ${kpi("투자 자산 (60~70%)", wonKo(invLo), `~ ${wonKo(invHi)} · VOO 적립 + 레전드 추천 종목`, "ko")}
+      ${kpi("월 적립 제안", wonKo(monthly), "투자분을 24개월에 나눠 분할 매수", "ko")}
     </div>
     <p class="desc" style="margin-top:10px">투자분을 한 번에 넣지 않고 24개월에 나누는 것은 매수 시점을 분산해 고점 몰빵을 피하기 위해서입니다. 초보 탭 맨 아래의 VOO 적립 계산기에 이 금액을 넣어 장기 결과를 확인해 보세요.</p>
     <div class="form-actions" style="margin-top:8px"><button class="btn primary" type="button" id="pf-to-voo">이 금액으로 VOO 적립 계산 →</button></div>`;
