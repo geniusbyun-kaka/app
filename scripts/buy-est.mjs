@@ -46,7 +46,8 @@ export const AVG_COST_UNKNOWN = {
   buffett: ["SIRI", "LLYVK", "LLYVA"],
   ackman: ["HHH", "PS"],
   // 크리스 혼 CP: 2023년 캔자스시티서던 합병 뒤 CUSIP 만 바뀐 주식 · FER: 2024년 미국 상장 전부터 유럽에서 보유 (13F 에는 상장 뒤 처음 잡혀 신규 매수처럼 보임)
-  tci: ["CP", "FER"],
+  // MBGL: 2026년 7월 S&P 글로벌이 분사하면서 받은 주식 (시장 매수 아님)
+  tci: ["CP", "FER", "MBGL"],
 };
 export const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
 

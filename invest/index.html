@@ -609,7 +609,7 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .jk-tbl td:first-child,.jk-tbl th:first-child{white-space:normal;max-width:none!important;overflow:visible;text-overflow:clip;min-width:120px;width:48%}
 .jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:72px}
 .jk-tbl td{white-space:normal;word-break:keep-all}
-.jk-tbl td.nw{white-space:nowrap}
+.jk-tbl td.nw,.jkv-tbl td.nw{white-space:nowrap}
 @media (max-width:480px){.jk-tbl td,.jk-tbl th{padding-left:4px;padding-right:4px}.jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:0}.jk-tbl td:first-child,.jk-tbl th:first-child{min-width:96px}}
 .jk-tbl td:not(.txt),.jk-tbl .tag{white-space:nowrap}
 .jk-tbl tr.jk-gate td{background:var(--surface-2);text-align:left;font-family:var(--font)}
@@ -2778,7 +2778,8 @@ const AVG_COST_UNKNOWN = {
   buffett: ["SIRI", "LLYVK", "LLYVA"], // 리버티 시리우스XM 트래킹 주식(2021년 전부터 보유)이 2023 재편·2024 합병·2025 리버티 라이브 분할로 바뀐 주식
   ackman: ["HHH", "PS"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜 · PS: 2026년 4월 상장 때 받은 퍼싱 스퀘어 자기 회사 주식 (시장 매수 아님)
   // 크리스 혼 CP: 2023년 캔자스시티서던 합병 뒤 CUSIP 만 바뀐 주식 · FER: 2024년 미국 상장 전부터 유럽에서 보유 (13F 에는 상장 뒤 처음 잡혀 신규 매수처럼 보임)
-  tci: ["CP", "FER"],
+  // MBGL: 2026년 7월 S&P 글로벌이 분사하면서 받은 주식 (시장 매수 아님)
+  tci: ["CP", "FER", "MBGL"],
 };
 const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
 //
@@ -3866,7 +3867,8 @@ const jkvTag = (r) => {
     : v === "fail" ? '<span class="tag exit">탈락</span>'
     : v === "excluded" ? '<span class="tag">판정 제외</span>' : '<span class="tag">판정 불가</span>';
 };
-const jkvMcap = (v) => (v == null ? "–" : v >= 1e4 ? `${fmt.n(v / 1e4, 1)}조` : `${fmt.n(v, 0)}억`);
+// 시총과 시총 순위는 매주 바뀌어 회차 기록에 적지 않고, 판정에 쓴 재무 데이터가 몇 년치인지 적는다 (2026-12-25 데이빗 결정)
+const jkvSpan = (r) => { const s = r.span || r.basis?.span || (r.ref?.basisYear ? String(r.ref.basisYear) : ""); return s ? `${escHtml(s)}년` : ""; };
 // 사업 모델 3~4줄: 운영진이 고쳐 쓴 문장이 있으면 그것을, 없으면 워크플로가 만든 요약
 const jkvBizText = (r) => jkvBizNotes[r.ticker] || r.biz?.text || "";
 function jkvBizHtml(r) {
@@ -3883,7 +3885,7 @@ function jkvDetailHtml(r) {
   // 탈락은 원칙 칩 앞에 '탈락' 표시만 붙인다. 어느 기준에서 떨어졌는지는 아래 표에 있다 (2026-12-25 데이빗 결정)
   const summary = v === "nodata" ? "시세를 받지 못해 가격 게이트를 판정하지 못했습니다."
     : "재무 원칙 4개를 모두 통과했습니다. 숫자가 기준을 만족했다는 뜻일 뿐 매수 추천이 아닙니다. 마지막 원칙인 <strong>10년 뒤에도 더 강할 사업인가</strong>는 직접 공부하고 판단해야 하며, 적정주가와 지금 가격의 매력도는 따로 판단해야 합니다.";
-  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표의 시총 자리에 올린 판정입니다.</span></div>`
+  const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표에 함께 올린 판정입니다.</span></div>`
     : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
   return `${jkvBizHtml(r)}${jkvPrinciplesHtml(r)}${v === "fail" ? "" : `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>`}
     ${extraBox}
@@ -3896,7 +3898,7 @@ function jkVerdictSeriesHtml(vd) {
   // 추가 판정(금융·지주·리츠, extra: true)과 판정 불가 종목은 회차(집중분석)를 소비하지 않고,
   // 자기 시총 순서가 지나갈 때 기록 표에 끼워 넣는다.
   jkvFlagged = [];
-  const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개${vd?.updated ? ` · ${escHtml(vd.updated)} 기준` : ""}</span></div>`;
+  const head = `<div class="card-head"><h3>버핏 판정 시리즈 · 한국 시총 상위</h3><span class="small faint">매주 월요일 코스피·코스닥 1종목씩 공개${vd?.updated ? ` · ${escHtml(vd.updated)} 계산` : ""}</span></div>`;
   const startStr = vd?.rules === JK_RULES && vd.seriesStart ? vd.seriesStart : "2026-12-14";
   const start = new Date(`${startStr}T00:00:00+09:00`);
   const [, sm, sd] = startStr.split("-").map(Number);
@@ -3931,17 +3933,16 @@ function jkVerdictSeriesHtml(vd) {
     ...[nk, nq].filter(allPass).map((r) => ({ r, when: `다음 회차(${epNow + 1}회차) · 공개 전` })),
     ...jkvRows.filter(allPass).map((r) => ({ r, when: judgeable(r) ? `${epOf.get(r)}회차 · 공개됨` : "추가 판정 · 공개됨" })),
   ];
-  const nextNote = [nk && `코스피 시총 ${nk.rank ?? "–"}위`, nq && `코스닥 시총 ${nq.rank ?? "–"}위`].filter(Boolean).join(" · ");
   return head + JKV_DESC + `
-    ${curs.map((cur) => `<div class="eyebrow" style="margin-top:16px">이번 주 판정 · ${epNow}회차 · ${escHtml(cur.market || "")} 시총 ${cur.rank ?? "–"}위</div>
-    <div class="card-head" style="margin:8px 0 0"><h3>${escHtml(cur.name)} <span class="tk plain">${escHtml(cur.ticker)}</span></h3><span class="small faint">시총 ${jkvMcap(cur.mcapEok)}</span></div>
+    ${curs.map((cur) => `<div class="eyebrow" style="margin-top:16px">이번 주 판정 · ${epNow}회차 · ${escHtml(cur.market || "")}</div>
+    <div class="card-head" style="margin:8px 0 0"><h3>${escHtml(cur.name)} <span class="tk plain">${escHtml(cur.ticker)}</span></h3>${jkvSpan(cur) ? `<span class="small faint">재무 데이터 ${jkvSpan(cur)} 기준</span>` : ""}</div>
     ${jkvDetailHtml(cur)}`).join("")}
     <div class="eyebrow" style="margin-top:20px">지금까지의 판정 기록 · 종목을 누르면 근거가 펼쳐집니다</div>
-    <div class="tablewrap jkv-tbl" style="margin-top:6px"><table><thead><tr><th>회차</th><th class="jkv-nm">종목</th><th>시장 · 순위</th><th>시총</th><th></th></tr></thead><tbody>
-    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt jkv-nm"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt jkv-mk">${escHtml(r.market || "")} ${r.rank ?? "–"}위</td><td>${jkvMcap(r.mcapEok)}</td><td class="txt"><span class="jkv-more">근거 ▾</span></td></tr>
+    <div class="tablewrap jkv-tbl" style="margin-top:6px"><table><thead><tr><th>회차</th><th class="jkv-nm">종목</th><th>시장</th><th>재무 데이터</th><th></th></tr></thead><tbody>
+    ${jkvRows.map((r, i) => `<tr class="jkv-row" data-jkv="${i}"><td class="txt">${judgeable(r) ? `${epOf.get(r)}회차` : r.extra ? '<span class="faint">추가 판정</span>' : '<span class="faint">판정 외</span>'}</td><td class="txt jkv-nm"><strong>${escHtml(r.name)}</strong> <span class="tk plain">${escHtml(r.ticker)}</span></td><td class="txt jkv-mk">${escHtml(r.market || "")}</td><td class="txt nw">${jkvSpan(r) || "–"}</td><td class="txt"><span class="jkv-more">근거 ▾</span></td></tr>
     <tr class="jkv-detail" data-jkv-detail="${i}" hidden><td colspan="5"></td></tr>`).join("")}
     </tbody></table></div>
-    ${nextNote ? `<p class="small faint" style="margin-top:10px">다음 회차(${nextNote})는 다음 주 월요일에 공개됩니다.</p>` : ""}`;
+    ${nk || nq ? `<p class="small faint" style="margin-top:10px">다음 회차는 다음 주 월요일에 공개됩니다.</p>` : ""}`;
 }
 // 관리자에게만: 재무 원칙을 모두 통과한 종목 (회원에게 추천처럼 보일 수 있다 · 토요일 판정 작업이 관리자 폰으로도 알린다)
 function jkvFlaggedHtml() {
