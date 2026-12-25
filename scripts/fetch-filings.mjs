@@ -6,7 +6,7 @@
 // 결과물 (출력 폴더 기준): FILERS 에 등록된 투자자마다 JSON 하나
 //   berkshire.json 버핏 · pershing.json 애크먼 · baupost.json 클라르만
 //   thirdpoint.json 러브 · greenlight.json 아인혼 · himalaya.json 리 루
-//   patient.json 매클레모어 · firsteagle.json 퍼스트 이글
+//   patient.json 매클레모어 · firsteagle.json 퍼스트 이글 · tci.json 크리스 혼
 //   events.json      13F 사이의 매매 공시 (Form 4 · Schedule 13D/G, 최근 200일)
 //   cusips.json      CUSIP → 티커 매핑 캐시 (OpenFIGI). 다음 실행에서 재사용
 //   sched13-index.json  13D/G 공시별 발행사·지분율 캐시. 같은 회사의 직전 공시 지분율(prevPercent)을 찾는 데 쓴다
@@ -38,6 +38,7 @@ const FILERS = [
   { file: "himalaya.json", cik: "0001709323", name: "Himalaya Capital Management LLC", expect: ["himalaya"], dollarFloor: 5e8 },
   { file: "patient.json", cik: "0001854794", name: "Patient Capital Management, LLC", expect: ["patient capital"], dollarFloor: 5e7 },
   { file: "firsteagle.json", cik: "0001325447", name: "First Eagle Investment Management, LLC", expect: ["first eagle"], dollarFloor: 5e9 },
+  { file: "tci.json", cik: "0001647251", name: "TCI Fund Management Ltd", expect: ["tci fund"], dollarFloor: 5e9 },
 ];
 const EDGAR_DATA = process.env.EDGAR_BASE || "https://data.sec.gov";
 const EDGAR_WWW = process.env.EDGAR_BASE || "https://www.sec.gov";
@@ -63,6 +64,8 @@ const KNOWN = {
   "G0176J109": "ALLE", "G9001E102": "LILA", "G9001E128": "LILAK", "G5480U104": "LBTYA", "G5480U120": "LBTYK",
   // 2026-12-18 레전드 연속 매수 점검에서 티커가 비어 차트로 못 가던 종목 (클라르만 · 러브)
   "G25508105": "CRH", "Y2573F102": "FLEX", "G4412G101": "HLF", "G0750C108": "AXTA",
+  // 크리스 혼 (네덜란드 법인 페로비알)
+  "N3168P101": "FER",
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

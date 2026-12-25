@@ -28,7 +28,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 대가 13F 파일 (filings 브랜치). 없으면 조용히 건너뛴다.
-const FILINGS_FILES = ["berkshire.json", "pershing.json", "baupost.json", "thirdpoint.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json"];
+const FILINGS_FILES = ["berkshire.json", "pershing.json", "baupost.json", "thirdpoint.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json", "tci.json"];
 // 즐겨찾기에 자주 오를 만한 인기 종목·ETF (13F 밖 보완용)
 const POPULAR = [
   "AAPL", "MSFT", "NVDA", "GOOGL", "GOOG", "AMZN", "META", "TSLA", "BRK-B", "AVGO",

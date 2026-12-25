@@ -2433,6 +2433,7 @@ const GURUS = [
   { id: "lilu", name: "리 루", org: "히말라야 캐피털", filer: "히말라야", ready: true, file: "himalaya.json", desc: "찰리 멍거가 자금을 맡겼던 투자자. 극소수 종목을 아주 오래 보유합니다." },
   { id: "mclemore", name: "서맨사 매클레모어", org: "페이션트 캐피털", filer: "페이션트 캐피털", ready: true, file: "patient.json", desc: "빌 밀러와 레그 메이슨 펀드를 함께 운용했던 후계자. 역발상 성장주에 집중합니다." },
   { id: "firsteagle", name: "퍼스트 이글", org: "퍼스트 이글 인베스트먼트", filer: "퍼스트 이글", ready: true, file: "firsteagle.json", desc: "금과 우량주를 함께 담는 글로벌 가치투자 명가. 하방을 지키는 운용으로 유명합니다." },
+  { id: "tci", name: "크리스 혼", org: "TCI 펀드", filer: "TCI", ready: true, file: "tci.json", desc: "경쟁자가 넘보기 어려운 기업 10곳 안팎에 크게 투자해 오래 보유하는 영국의 투자자. 경영진에게 적극적으로 의견을 내는 행동주의로도 유명합니다." },
 ];
 let guruPlan = null; try { guruPlan = localStorage.getItem("md:plan"); } catch {}
 updateLoungeBtn();
@@ -2652,7 +2653,7 @@ function renderMaxHome() {
     <div class="max-grid" style="margin-top:12px">
       ${moversVisible() ? `<button class="max-feat" type="button" data-maxfeat="movers">${moversLive() ? '<span class="plan-badge">NEW</span>' : '<span class="plan-badge">관리자 미리보기</span>'}<span class="t">매일 주요 종목 뉴스</span>${mfPlus}<span class="d">매일 한국시간 오전, 미국 주요 종목 뉴스를 2~3줄로 요약해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>` : ""}
       <button class="max-feat" type="button" data-maxfeat="common">${mfHot}<span class="t">레전드 공통 매수 · 최근 공시</span>${mfPlus}<span class="d">여러 레전드가 함께 들고 있거나 이번 분기에 같이 사들인 종목, 그리고 13F 보다 빠른 레전드들의 최근 공시(어느 회사 지분을 몇 % 들고 있는지)를 한눈에 봅니다.</span><span class="go">열기 →</span></button>
-      <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 8인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
+      <button class="max-feat" type="button" data-maxfeat="gurus"><span class="t">레전드 연속 매수 종목</span>${mfPlus}<span class="d">워렌 버핏, 빌 애크먼 등 투자 레전드 ${GURUS.length}인이 연속으로 사 모으는 종목과 꾸준히 모으는 종목을 레전드별로 보여드립니다.</span><span class="go">열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="prices">${mfHot}<span class="t">레전드 픽 매수 가격 따라가기</span>${mfPro}<span class="d">레전드들이 이번 분기에 산 종목과 꾸준히 사 모으는 종목의 매수 단가를 현재가와 비교해, 레전드보다 싸게 살 수 있는 종목을 찾아드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="joker"><span class="t">버핏이 한국주식에 투자한다면?</span>${mfPro}<span class="d">버핏·멍거가 2026년 한국 시장에 투자한다면? 한국 시총 상위 기업을 매주 코스피·코스닥 1종목씩, 버크셔의 성공·실패 사례에서 뽑은 제2 버크셔 투자원칙으로 판정해 통과·탈락과 그 이유를 공개합니다. 회사마다 무엇을 팔고 어디서 돈을 버는지도 먼저 정리해 드립니다.</span><span class="go" data-mf-go>열기 →</span></button>
       <button class="max-feat" type="button" data-maxfeat="portfolio"><span class="t">버핏식 포트폴리오 비교 도구</span>${mfPro}<span class="d">여유 자금에서 현금을 얼마나 남길지(버크셔의 현금 비중 참고), 매달 VOO 적립은 얼마가 되는지 계산합니다.</span><span class="go" data-mf-go>열기 →</span></button>
@@ -2776,6 +2777,8 @@ function applyPricedEvents(rec, events) {
 const AVG_COST_UNKNOWN = {
   buffett: ["SIRI", "LLYVK", "LLYVA"], // 리버티 시리우스XM 트래킹 주식(2021년 전부터 보유)이 2023 재편·2024 합병·2025 리버티 라이브 분할로 바뀐 주식
   ackman: ["HHH", "PS"], // 하워드 휴즈: 2010년대부터 보유한 HHC 가 2023년 HHH 로 CUSIP 만 바뀜 · PS: 2026년 4월 상장 때 받은 퍼싱 스퀘어 자기 회사 주식 (시장 매수 아님)
+  // 크리스 혼 CP: 2023년 캔자스시티서던 합병 뒤 CUSIP 만 바뀐 주식 · FER: 2024년 미국 상장 전부터 유럽에서 보유 (13F 에는 상장 뒤 처음 잡혀 신규 매수처럼 보임)
+  tci: ["CP", "FER"],
 };
 const AVG_COST_QTR = { buffett: { OXY: { "2022-03-31": 51.8 } } };
 //
@@ -2938,7 +2941,7 @@ async function renderMaxPrices() {
     `<p class="small faint">13F는 분기 말 보유분이 45일 뒤에 공개되는 자료이고, 단가는 분기 주가 범위로 계산한 추정치라 실제 체결가와 다를 수 있습니다 (예: 블록딜). 분기 말 뒤에 Form 4 같은 매수·매도 공시가 나오면 다음 날 아침 최근 매수가와 추정 평균단가에 실제 체결 단가로 반영됩니다. 투자 판단과 책임은 본인에게 있습니다.</p>`,
   ].join("");
   refreshPushCard();
-  // 레전드 새 소식: 관심 레전드만 보는 My Page 카드와 달리 8명 전체의 최근 7일 매수·매도 공시 (2026-12-21 데이빗 요청)
+  // 레전드 새 소식: 관심 레전드만 보는 My Page 카드와 달리 추적 중인 레전드 전체의 최근 7일 매수·매도 공시 (2026-12-21 데이빗 요청)
   ensureGuruEvents().then((evs) => {
     const box = $("#mx-fresh");
     if (!box || $("#max-body").dataset.screen !== "prices") return;
@@ -2964,7 +2967,7 @@ async function renderMaxPrices() {
     }
   }
 }
-// ── 공통 매수·보유 종목: 대가 6인의 최신 13F 를 티커로 묶어 2명 이상 겹치는 종목만 ──
+// ── 공통 매수·보유 종목: 레전드 전체의 최신 13F 를 티커로 묶어 2명 이상 겹치는 종목만 ──
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" }; // 같은 회사의 클래스 주식은 한 종목으로
 // 보유 목록에서 이 종목을 찾는 공용 함수 (2026-12-22): 같은 클래스를 먼저 찾고, 없을 때만 같은 회사의 다른 클래스를 돌려준다.
 // 별칭으로만 찾으면 두 클래스를 다 가진 레전드는 늘 금액이 큰 쪽이 나와, GOOG 자리에 GOOGL 의 비중·매수가가 보인다.
@@ -2973,7 +2976,7 @@ const findHolding = (holdings, sym) => (holdings || []).find((x) => x.ticker ===
 // 미국 시가총액 상위 50 언저리 종목 (수동 관리 · 새 13F 분기가 나올 때 한 번씩 갱신)
 const TOP50_US = new Set(["NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRK-B", "LLY", "WMT", "JPM", "V", "ORCL", "MA", "XOM", "NFLX", "COST", "JNJ", "PG", "HD", "ABBV", "BAC", "PLTR", "KO", "UNH", "CRM", "PM", "GE", "CSCO", "WFC", "IBM", "ABT", "CVX", "LIN", "MCD", "INTU", "AMD", "MS", "GS", "AXP", "T", "ISRG", "PEP", "NOW", "RTX", "VZ", "QCOM", "AMGN", "BKNG"]);
 const RECO_MIN_BUY = 10e6; // 추천 종목은 대가 한 명당 이번 분기 매수액 $10M 이상만 센다
-const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", loeb: "러브", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글" };
+const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", loeb: "러브", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글", tci: "크리스 혼" };
 // 13F 밖 매매 소식: filings 브랜치의 events.json (SEC Form 4 · 13D/G 자동 수집) + guru-news.json (수기 등록)
 let guruEventsPromise = null;
 // 같은 Form 4 가 공동 제출자(예: 퍼싱스퀘어 두 법인) CIK 마다 한 번씩 잡혀 같은 매매가 두 줄로 나오던 문제 (2026-12-11).
@@ -6039,7 +6042,7 @@ const becSame = (a, b) => (a == null || b == null ? a == null && b == null : Mat
 async function runBuyEstCompare() {
   const out = $("#my-bec-body"); if (!out) return;
   const btn = $("#my-bec-run"); if (btn) btn.disabled = true;
-  out.innerHTML = `<div class="empty">서버 값을 받고 레전드 8명의 앱 계산을 다시 하는 중… (1분 정도 걸릴 수 있습니다)</div>`;
+  out.innerHTML = `<div class="empty">서버 값을 받고 레전드 ${GURUS.length}명의 앱 계산을 다시 하는 중… (1분 정도 걸릴 수 있습니다)</div>`;
   try {
     const srv = await paidGet("buy-est", 0);
     if (!srv?.gurus) { out.innerHTML = `<div class="empty">서버 계산 결과가 아직 없습니다. GitHub Actions 의 'Buy price estimates (server)' 작업이 한 번 돌면 생깁니다.</div>`; return; }

@@ -41,7 +41,7 @@ const MAX_ITEMS = Number(process.env.MOVERS_MAX || 15);
 const FORCE = process.env.MOVERS_FORCE === "1";
 const YAHOO = process.env.YAHOO_BASE || "https://query1.finance.yahoo.com";
 const MODEL = "claude-opus-5-5";
-const GURU_FILES = ["berkshire.json", "pershing.json", "baupost.json", "thirdpoint.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json"];
+const GURU_FILES = ["berkshire.json", "pershing.json", "baupost.json", "thirdpoint.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json", "tci.json"];
 const INDEX_ETFS = new Set(["SPY", "QQQ", "DIA", "IWM", "VOO", "IVV", "VTI"]);
 const THR = { mega: 3, kr: 3, brkh: 2, legend: 3, brk: 1, lev: 8, theme: 10, sp: 8, tail: 12 };
 const SECTOR_CAP = 6; // 한 업종이 같은 이유로 쏟아지는 날(예: AI 반도체 급락)에도 15자리를 다 차지하지 않게
