@@ -35,7 +35,7 @@ import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
 import { yahooChart, withRetry } from "./yahoo.mjs";
-import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries } from "./joker-series.mjs";
+import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries, needsRejudge } from "./joker-series.mjs";
 import { R, RULES_VERSION, fundamentals, usableYears, shortYear, prePass, judge, hurdleOf } from "./buffett-rules.mjs";
 import { claudeReady } from "./claude-translate.mjs";
 import { bizSource, bizDescribe, BIZ_VERSION, DOC_PARSER } from "./joker-biz.mjs";
@@ -339,10 +339,16 @@ function saneShares(shares, eqWon, price, name) {
 const fundOf = (years, opts = {}) => fundamentals(years, YEARS, opts);
 
 // ── 현재가 + 20일 평균 거래대금 + 52주 밴드: 야후 1년치 한 번에 (KRX 는 .KS 코스피 / .KQ 코스닥) ──
-async function fetchPrice(stock) {
+// asOf(YYYY-MM-DD, 한국 날짜)를 주면 그날까지의 종가만 본다: 이미 공개한 회차를 새 기준으로 다시 판정할 때 주가는 공개 당시 그대로 쓴다
+const kstDay = (t) => new Date(t * 1000 + 9 * 3600e3).toISOString().slice(0, 10);
+async function fetchPrice(stock, asOf = null) {
   for (const [suffix, market] of [[".KS", "코스피"], [".KQ", "코스닥"]]) {
     try {
-      const { rows } = await yahooChart(stock + suffix, { range: "1y", interval: "1d" });
+      let { rows } = await yahooChart(stock + suffix, { range: asOf ? "2y" : "1y", interval: "1d" });
+      if (asOf) {
+        const from = `${Number(asOf.slice(0, 4)) - 1}${asOf.slice(4)}`;
+        rows = rows.filter((r) => kstDay(r.t) >= from && kstDay(r.t) <= asOf);
+      }
       const c = rows.at(-1)?.c;
       if (c > 0) {
         const vals = rows.slice(-R.liqDays).map((r) => (r.c || 0) * (r.v || 0)).filter((v) => v > 0);
@@ -350,7 +356,7 @@ async function fetchPrice(stock) {
         let lo52 = Infinity, hi52 = -Infinity;
         for (const r of rows) { if (r.c > 0) { if (r.c < lo52) lo52 = r.c; if (r.c > hi52) hi52 = r.c; } }
         // 이 가격이 어느 거래일의 것인지 (한국 날짜). 판정 근거에 '주가 …일 종가 기준' 으로 적는다
-        const date = new Date(rows.at(-1).t * 1000 + 9 * 3600e3).toISOString().slice(0, 10);
+        const date = kstDay(rows.at(-1).t);
         return { price: c, date, market, avgValueEok, lo52: isFinite(lo52) ? lo52 : null, hi52: isFinite(hi52) ? hi52 : null };
       }
     } catch {}
@@ -481,14 +487,14 @@ async function main() {
     return v ?? null;
   };
   // 반환: { shares, quote, mh, div, audit } (못 구한 값은 null)
-  async function marketOf(e) {
+  async function marketOf(e, asOf = null) {
     let shares = e.cache.sharesYear === LAST_YEAR ? e.cache.shares : null;
     if (!shares && !budgetOut) {
       shares = await fetchShares(e.corp, LAST_YEAR);
       if (shares === undefined) shares = null;
       else { e.cache.shares = shares; e.cache.sharesYear = LAST_YEAR; await saveCache(e); }
     }
-    const quote = shares ? await fetchPrice(e.corp.stock).catch(() => null) : null;
+    const quote = shares ? await fetchPrice(e.corp.stock, asOf).catch(() => null) : null;
     if (quote) shares = saneShares(shares, e.cache.years[LAST_YEAR]?.eq, quote.price, e.corp.name);
     const mh = await cachedFetch(e, "mh", fetchMajorHolder);
     let div = await cachedFetch(e, "div", fetchDividendInfo);
@@ -709,7 +715,7 @@ async function main() {
       if (kind === "reit") notes.push("리츠는 차입이 구조적이라 원칙 3(재무 생존) 결과를 감안해서 보세요");
       if (fopts.infra) notes.push("규제·인프라 업종이라 순차입금 ÷ EBITDA 3.5배, 이자보상배율 3배 기준을 씁니다");
       // 시세·지분·배당·감사의견. 판정 시리즈는 통과 여부와 무관하게 조회한다 (연 단위 캐시)
-      const m = await marketOf(e);
+      const m = await marketOf(e, rejudgeDate(t.t));
       // 적정주가·안전마진은 회원에게 가는 파일에 넣지 않는다. 100점 점수도 화면에서 뺐으므로 넣지 않는다 (2026-12-18)
       const { internal, score, ...j } = judge(f, mktArgs(m, t.t));
       return {
@@ -733,6 +739,15 @@ async function main() {
     const published = { kospi: [], kosdaq: [] };
     const openEp = publishedEpisodes(now); // 이미 공개된 회차까지는 공개 시점의 판정과 숫자를 그대로 쓴다 (joker-series.mjs)
     const targetEp = openEp + 1;
+    // 공개된 회차 중 새 기준으로 한 번 다시 판정할 종목이면 공개 당시 주가의 날짜, 아니면 null
+    const rejudgeDate = (ticker) => {
+      for (const k of ["kospi", "kosdaq"]) {
+        if (!(prevVerdicts?.published?.[k] || []).slice(0, openEp).includes(ticker)) continue;
+        const p = (prevVerdicts[k] || []).find((r) => r.ticker === ticker);
+        return needsRejudge(p) ? p?.priceDate ?? null : null;
+      }
+      return null;
+    };
     for (const [key, market] of [["kospi", "코스피"], ["kosdaq", "코스닥"]]) {
       const rows = [];
       for (const t of topcap[key] || []) rows.push(await verdictRow(t, market));
