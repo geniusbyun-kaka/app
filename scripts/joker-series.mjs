@@ -17,9 +17,15 @@ export const PUBLISHED_SEED = { kospi: [], kosdaq: [] };
 // 판정 결과가 있어도 회차를 쓰지 않고 원래 시총 자리에 붙는다 (2026-12-06 결정 · 공개 회차 불변 원칙)
 export const judgeable = (r) => !!r && !r.extra && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
 
+// 월요일보다 먼저 공개한 회차 (회차 → 공개한 날, KST). 그다음 회차는 원래 월요일에 열린다.
+// invest/index.html 의 JKV_EARLY 와 똑같이 맞춘다. 다르면 이미 보이는 회차의 판정이 고정되지 않는다
+export const EARLY_OPEN = { 3: "2026-12-26" };
+
 // 이미 공개된 회차 수 (월요일 00:00 KST 에 다음 회차가 열린다)
 export function publishedEpisodes(now) {
-  return Math.max(0, Math.floor((now - new Date(`${SERIES_START}T00:00:00+09:00`)) / 6048e5)) + 1;
+  const weekly = Math.max(0, Math.floor((now - new Date(`${SERIES_START}T00:00:00+09:00`)) / 6048e5)) + 1;
+  const early = Object.entries(EARLY_OPEN).filter(([, d]) => now >= new Date(`${d}T00:00:00+09:00`)).map(([ep]) => Number(ep));
+  return Math.max(weekly, ...early);
 }
 
 // 공개된 회차의 판정 고정 (2026-12-26 데이빗 결정): 순서만 고정하고 판정을 매주 새 주가로 다시 계산하면
