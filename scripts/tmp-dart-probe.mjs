@@ -28,50 +28,45 @@ function entries(buf) {
 const dec = (raw) => (/euc-kr|ks_c_5601/i.test(raw.subarray(0, 200).toString("latin1")) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8"));
 const corps = JSON.parse(await readFile(`${OUT}/corp-code.json`, "utf8")).corps, by = new Map(corps.map((c) => [c.stock, c]));
 const T = JSON.parse(await readFile("scripts/kr-topcap.json", "utf8"));
-for (const t of [...T.kospi, ...T.kosdaq]) {
-  const c = by.get(t.t); if (!c) { console.log("NOCORP", t.t); continue; }
-  const o = { t: t.t, n: c.name };
+
+const FIN = /은행|증권|보험|카드|캐피탈|금융|생명|화재|해상|신한지주/;
+const slim = (x) => x.replace(/<(\/?)(TABLE|TR|TD|TE|TH|TU|TITLE|P)\b([^>]*)>/gi, (m, c, n, a) => `<${c}${n}${c ? "" : [...a.matchAll(/\b(ACODE|ACONTEXT|ROWSPAN|COLSPAN)="([^"]*)"/gi)].filter((k) => !(/SPAN/i.test(k[1]) && k[2] === "1")).map((k) => ` ${k[1]}="${k[2]}"`).join("")}>`).replace(/<\/?(SPAN|COLGROUP|COL|TBODY|THEAD|TABLE-GROUP|PGBRK|A)\b[^>]*>/gi, "").replace(/\s+/g, " ");
+const todo = [...T.kospi, ...T.kosdaq].map((t) => ({ t, c: by.get(t.t) })).filter((x) => x.c && x.t.k !== "fin" && !FIN.test(x.c.name));
+async function one({ t, c }) {
+  const o = { t: t.t, n: c.name }, T0 = Date.now();
   try {
-    const j = JSON.parse((await get("fnlttSinglAcntAll.json", { corp_code: c.code, bsns_year: "2025", reprt_code: "11011", fs_div: "CFS" }))?.toString() || "{}");
-    o.st = j.status; o.rcept = j.list?.[0]?.rcept_no;
-    o.fs = (j.list || []).filter((x) => (x.sj_div === "BS" && /차입|사채|부채|금융|리스|예금|현금/.test(x.account_nm)) || (/IS|CF/.test(x.sj_div) && /이자|금융|상각/.test(x.account_nm))).map((x) => [x.sj_div, x.account_id, x.account_nm, x.thstrm_amount, x.account_detail].join("|"));
-    const l = JSON.parse((await get("list.json", { corp_code: c.code, bgn_de: "20260101", pblntf_detail_ty: "A001", page_count: "20" }))?.toString() || "{}");
-    o.list = (l.list || []).map((x) => `${x.rcept_no} ${x.report_nm} ${x.rcept_dt}`);
-    const rc = o.rcept || (l.list || []).find((x) => /사업보고서/.test(x.report_nm))?.rcept_no;
-    if (rc) {
-      const xb = await get("fnlttXbrl.xml", { rcept_no: rc, reprt_code: "11011" });
-      const f = xb && entries(xb).find((x) => /\.xbrl$/i.test(x.name));
-      if (f) {
-        const x = f.read().toString("utf8"); o.xbLen = x.length;
-        const ctx = {};
-        for (const m of x.matchAll(/<(?:\w+:)?context\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/(?:\w+:)?context>/g)) ctx[m[1]] = [[...m[2].matchAll(/<(?:\w+:)?(?:startDate|endDate|instant)>([^<]+)/g)].map((d) => d[1]).join("~"), [...m[2].matchAll(/dimension="([^"]+)"[^>]*>([^<]+)</g)].map((d) => `${d[1].split(":").pop()}=${d[2].split(":").pop()}`).join(";")];
-        o.xb = [];
-        for (const m of x.matchAll(/<([\w-]+:[\w.-]*(?:Depreciation|Amorti[sz]ation|InterestExpense|Borrowings|Bonds|Debenture)[\w.-]*)\b[^>]*contextRef="([^"]+)"[^>]*>([^<]*)</g)) {
-          const k = ctx[m[2]] || ["?", m[2]];
-          if (!/2025-12-31$/.test(k[0]) || k[1].split(";").length > 2) continue;
-          o.xb.push(`${m[1]}|${k[0]}|${k[1]}|${m[3]}`);
-        }
-      } else o.xbHead = xb?.subarray(0, 200).toString("utf8");
-      const d = await get("document.xml", { rcept_no: rc });
-      const es = d && d.readUInt32LE(0) === 0x04034b50 ? entries(d) : [];
-      o.files = es.map((x) => x.name);
-      const main = es.find((x) => x.name === `${rc}.xml`) || es[0];
-      if (main) {
-        const s = dec(main.read()); o.docLen = s.length; o.rows = [];
-        const marks = [...s.matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => [m.index, xmlText(m[1]).slice(0, 60)]);
-        let last = 0, first = 1;
-        for (const m of s.matchAll(/<TR\b[^>]*>([\s\S]*?)<\/TR>/gi)) {
-          const tx = xmlText(m[1]).replace(/\s*\|\s*/g, "|").replace(/\s+/g, " ").slice(0, 260);
-          if (!/감가상각|상각비|이자비용/.test(tx.slice(0, 80))) continue;
-          const tb = s.lastIndexOf("<TABLE", m.index), sec = marks.filter((k) => k[0] < m.index).at(-1)?.[1];
-          if (tb !== last) { last = tb; o.rows.push(`## ${sec} @${m.index} :: ${xmlText(s.slice(Math.max(0, tb - 900), tb)).replace(/\s+/g, " ").slice(-160)} :: HEAD ${xmlText(s.slice(tb, Math.min(tb + 2500, m.index))).replace(/\s+/g, " ").slice(0, 200)}`); }
-          o.rows.push(tx); if (first) { first = 0; o.raw = m[0].slice(0, 1200); }
-          if (o.rows.length > 160) break;
-        }
-      } else o.docHead = d?.subarray(0, 250).toString("utf8");
+    for (const fs_div of ["CFS", "OFS"]) {
+      const j = JSON.parse((await get("fnlttSinglAcntAll.json", { corp_code: c.code, bsns_year: "2025", reprt_code: "11011", fs_div }))?.toString() || "{}");
+      if (!j.list?.length) continue;
+      o.fsd = fs_div; o.rcept = j.list[0].rcept_no;
+      o.fs = j.list.filter((x) => x.sj_div === "BS" || (/IS|CF/.test(x.sj_div) && /이자|금융|상각/.test(x.account_nm))).map((x) => [x.sj_div, x.account_id, x.account_nm, x.thstrm_amount].join("|"));
+      break;
+    }
+    const d = await get("document.xml", { rcept_no: o.rcept }, 400000);
+    const es = d && d.length > 4 && d.readUInt32LE(0) === 0x04034b50 ? entries(d) : [];
+    if (!es.length) o.docHead = d?.subarray(0, 250).toString("utf8");
+    o.files = es.map((x) => x.name); o.mb = d ? +(d.length / 1e6).toFixed(1) : null;
+    const main = es.find((x) => x.name === `${o.rcept}.xml`) || es[0];
+    if (main) {
+      const s = dec(main.read()); o.docLen = s.length;
+      const marks = [...s.matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => [m.index, xmlText(m[1]).slice(0, 80)]);
+      o.titles = marks.map((m) => m[1]).slice(0, 400);
+      o.tb = []; let size = 0;
+      for (const m of s.matchAll(/<TABLE\b[\s\S]*?<\/TABLE>/gi)) {
+        if (m[0].length > 400000) continue;
+        const sec = marks.filter((k) => k[0] < m.index).at(-1)?.[1] || "", x = slim(m[0]);
+        const lab = /(?:감가상각비?|무형자산\s*상각비?|상각비|이자비용|이자의 지급)[^<]{0,30}</.test(x.replace(/누계액/g, ""));
+        const debt = /차입|사채|금융부채/.test(sec) && /차입금|사채/.test(x);
+        if (!(lab || debt) || x.length > 60000 || size > 1500000) continue;
+        const pre = slim(s.slice(Math.max(0, m.index - 3000), m.index)).slice(-700);
+        o.tb.push([m.index, sec, pre, x]); size += x.length;
+      }
     }
   } catch (e) { o.err = String(e.stack || e).slice(0, 300); }
+  o.sec = Math.round((Date.now() - T0) / 1000);
   const z = zlib.gzipSync(Buffer.from(JSON.stringify(o)), { level: 9 }).toString("base64");
-  for (let i = 0; i < z.length; i += 6000) console.log(`@@${o.t}:${i / 6000}:${z.slice(i, i + 6000)}`);
+  for (let i = 0; i < z.length; i += 30000) console.log(`@@${o.t}:${i / 30000}:${z.slice(i, i + 30000)}`);
 }
+let qi = 0;
+await Promise.all([1, 2, 3].map(async () => { while (qi < todo.length) await one(todo[qi++]); }));
 console.log("CALLS", calls);
