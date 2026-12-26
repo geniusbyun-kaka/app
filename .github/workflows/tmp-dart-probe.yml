@@ -1,0 +1,24 @@
+name: tmp dart notes probe
+# 임시 점검 (작업 브랜치 전용 · 머지 전에 지운다): 사업보고서 주석의 감가상각비 · 이자비용 표 모양을 로그로만 확인한다. 아무것도 저장하지 않는다
+on:
+  push:
+    branches: [claude/bold-cerf-hwe6m8]
+    paths: [".github/workflows/tmp-dart-probe.yml", "scripts/tmp-dart-probe.mjs"]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-dart-probe
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          git clone -q --depth 1 --branch joker "https://github.com/${GITHUB_REPOSITORY}.git" out
+          node scripts/tmp-dart-probe.mjs out
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
