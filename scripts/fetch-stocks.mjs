@@ -260,7 +260,12 @@ async function fetchOne(item) {
   if (daily.meta.dataGranularity && daily.meta.dataGranularity !== "1d") throw new Error(`granularity ${daily.meta.dataGranularity}`);
   if (fillLastBar(daily.rows, intra.rows, intra.meta, tz)) filledBars++;
   const packed = packDaily(daily.rows, tz);
-  if (packed.rows < 30) throw new Error(`only ${packed.rows} daily rows`);
+  if (packed.rows < 30) {
+    // 인수합병으로 거래가 끝나면 야후가 일봉을 한두 줄만 주고 마지막 시세 시각이 멈춘다 (2026-12-18 ICE 가 인수한 MKTX).
+    // 시각이 닷새 넘게 멈췄으면 ENDED_DAYS 를 기다리지 않고 거래 종료로 본다 (연휴가 낀 주말은 나흘 이내)
+    const last = daily.meta.regularMarketTime;
+    throw Object.assign(new Error(`only ${packed.rows} daily rows`), { tradingEnded: last > 0 && Date.now() / 1000 - last > 5 * 86400 });
+  }
   const meta = intra.meta;
   const price = meta.regularMarketPrice ?? intra.rows.at(-1)?.c ?? packed.close.at(-1);
   const marketTime = meta.regularMarketTime ?? intra.rows.at(-1)?.t ?? null;
@@ -359,10 +364,11 @@ async function main() {
         results.push({ symbol: item.symbol, name: data.name, sector: item.sector, kind: item.kind, currency: data.currency, price: data.quote.price, changePercent: end ? null : data.quote.changePercent, from: data.daily.from, to: data.daily.to, updated: data.updated, div: data.div, ...(item.grp ? { grp: item.grp } : {}), ...(end ? { ended: true } : {}) });
       } catch (err) {
         const prev = prevItems.get(item.symbol);
-        if (prev && isEnded(prev.to)) { ended.push(item.symbol); results.push({ ...prev, changePercent: null, stale: true, ended: true }); }
+        const end = prev && (isEnded(prev.to) || err.tradingEnded);
+        if (end) { ended.push(item.symbol); results.push({ ...prev, changePercent: null, stale: true, ended: true }); }
         else if (prev) { failed.push(item.symbol); results.push({ ...prev, stale: true }); }
         else skipped.push(item.symbol);
-        console.warn(`[stocks] ${item.symbol} 실패: ${err.message}${prev ? (isEnded(prev.to) ? ` (마지막 거래일 ${prev.to} · 거래 종료로 분류, 직전 파일 유지)` : " (직전 파일 유지)") : " (데이터 없음 — 목록에서 제외)"}`);
+        console.warn(`[stocks] ${item.symbol} 실패: ${err.message}${prev ? (end ? ` (마지막 거래일 ${prev.to} · 거래 종료로 분류, 직전 파일 유지)` : " (직전 파일 유지)") : " (데이터 없음 — 목록에서 제외)"}`);
       }
       await new Promise((r) => setTimeout(r, 150)); // 야후에 부담 주지 않도록 간격
     }
@@ -372,7 +378,10 @@ async function main() {
   // 이번에 새로 거래 종료로 분류된 종목 (관리자 알림용. 매일 같은 목록을 다시 알리지 않도록 직전 스냅샷과 비교)
   const prevEnded = new Set(prevIndex?.ended || []);
   const newEnded = prevIndex ? ended.filter((s) => !prevEnded.has(s)) : [];
-  const index = { updated: new Date().toISOString(), source: "Yahoo Finance (지연 시세) · 구성종목: Wikipedia", count: results.length, failed, ended, newEnded, skipped, items: results };
+  // 이번에 처음 갱신에 실패한 종목 (관리자 알림용. 같은 종목을 매번 다시 알리지 않는다)
+  const prevFailed = new Set(prevIndex?.failed || []);
+  const newFailed = failed.filter((s) => !prevFailed.has(s));
+  const index = { updated: new Date().toISOString(), source: "Yahoo Finance (지연 시세) · 구성종목: Wikipedia", count: results.length, failed, newFailed, ended, newEnded, skipped, items: results };
   await writeFile(path.join(OUT_DIR, "index.json"), JSON.stringify(index));
   const list = (a) => (a.length ? ` (${a.slice(0, 20).join(", ")}${a.length > 20 ? " …" : ""})` : "");
   console.log(`[stocks] 완료: ${results.length}개 저장, 갱신 실패 ${failed.length}개${list(failed)}, 거래 종료 ${ended.length}개${list(ended)}, 제외 ${skipped.length}개${list(skipped)}`);

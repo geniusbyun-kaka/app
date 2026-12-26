@@ -5,7 +5,8 @@
 // 목록은 My Page 의 '데이터 업데이트 시각' 카드(관리자 전용)에서도 볼 수 있다.
 //
 // 알리는 것 (fetch-stocks.mjs 가 index.json 에 남긴 값):
-//   failed    이번에 시세를 못 받아 직전 데이터를 그대로 둔 종목 (일시 오류일 수 있음. 열흘 넘게 이어지면 ended 로 넘어간다)
+//   newFailed 이번에 처음 시세를 못 받아 직전 데이터를 그대로 둔 종목 (일시 오류일 수 있음. 계속되면 ended 로 넘어간다).
+//             같은 종목은 한 번만 알린다 (2026-12-26: 인수된 MKTX 가 실행할 때마다 다시 울리던 문제)
 //   newEnded  이번에 새로 '거래 종료'(마지막 거래일이 열흘 넘게 지남: 인수합병·상장폐지)로 분류된 종목. 같은 종목은 한 번만 알린다
 // 둘 다 없으면 아무것도 보내지 않는다. 푸시가 실패해도 스냅샷 발행은 막지 않는다 (워크플로에서 continue-on-error).
 //
@@ -48,14 +49,16 @@ const short = (a, n = 12) => `${a.slice(0, n).join(", ")}${a.length > n ? ` 외 
 async function main() {
   const idx = JSON.parse(await readFile(FILE, "utf8"));
   const failed = idx.failed || [];
+  const newFailed = idx.newFailed || failed;
   const newEnded = idx.newEnded || [];
-  console.log(`[stocks-check] 갱신 실패 ${failed.length}개 · 새로 거래 종료 ${newEnded.length}개 · 거래 종료 전체 ${(idx.ended || []).length}개`);
-  if (!failed.length && !newEnded.length) return;
+  console.log(`[stocks-check] 갱신 실패 ${failed.length}개 (처음 ${newFailed.length}개) · 새로 거래 종료 ${newEnded.length}개 · 거래 종료 전체 ${(idx.ended || []).length}개`);
+  if (!newFailed.length && !newEnded.length) return;
   const lines = [];
-  if (failed.length) lines.push(`갱신 실패 ${failed.length}개 (직전 데이터 유지): ${short(failed)}`);
+  if (newFailed.length) lines.push(`시세를 못 받음 ${newFailed.length}개 (직전 데이터 유지): ${short(newFailed)}`);
   if (newEnded.length) lines.push(`거래 종료로 분류 ${newEnded.length}개 (인수합병·상장폐지 추정): ${short(newEnded)}`);
+  lines.push("관심 종목과 상관없이 앱에 있는 모든 종목을 점검한 결과입니다. 관리자에게만 갑니다.");
   await pushAdmins({
-    title: failed.length ? `모픽 종목 시세 ${failed.length}개 갱신 실패` : "모픽 종목 거래 종료 확인",
+    title: newFailed.length ? `[관리자 점검] 종목 시세 ${newFailed.length}개 갱신 실패` : `[관리자 점검] 거래가 끝난 종목 ${newEnded.length}개`,
     body: lines.join("\n"),
     tag: "mopick-stocks-check",
     url: "./?go=my",
