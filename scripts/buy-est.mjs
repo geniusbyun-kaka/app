@@ -43,7 +43,7 @@ export const myAlias = (t) => SHARE_CLASS_ALIAS[t] || t;
 // 13F 에 티커가 비어 오는 CUSIP 보정 (앱 CUSIP_TICKER 와 같음)
 export const CUSIP_TICKER = { T19377109: "BSP" };
 // 회사가 그대로인데 CUSIP 만 1대1 로 바뀐 종목 (2026-12-26): 옛 CUSIP → [새 CUSIP, 티커]. 고치지 않으면 '전량 매도 + 신규 매수' 로 읽힌다
-// (퍼스트 이글 2026년 3분기: 절반 판 ONEOK 가 $1.0B, 16% 판 엑슨모빌이 $828M 신규 매수로 보이던 문제).
+// (퍼스트 이글 2026년 3분기: 거의 그대로 둔 ONEOK 가 $1.0B, 16% 판 엑슨모빌이 $828M 신규 매수로 보이던 문제).
 // 1대1 교환이고 분사가 섞이지 않은 것만 확인해 넣는다. 앱 CUSIP_SAME 과 같음
 export const CUSIP_SAME = {
   "30231G102": ["30233Q108", "XOM"], // 2026년 엑슨모빌 텍사스 지주회사 전환

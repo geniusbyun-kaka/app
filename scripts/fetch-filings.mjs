@@ -74,6 +74,13 @@ const KNOWN = {
   "M8769Q102": "TEVA",
   // 톰 게이너: 해외 법인이라 CUSIP 이 글자로 시작해 OpenFIGI 가 티커를 못 찾는 종목 (13F 1주당 가격과 2026-09-30 종가가 일치함을 확인)
   "G54950103": "LIN", "G1151C101": "ACN", "G7496G103": "RNR", "L8681T102": "SPOT",
+  // 다른 레전드의 해외 법인 종목 (2026-12-26, 모두 13F 1주당 가격과 2026-09-30 종가가 일치함을 확인)
+  "H01301128": "ALC", "G96629103": "WTW", "G5960L103": "MDT", "G65431127": "NE", "N5505D105": "MICC", "G0378L100": "AU", "G9600F104": "VGNT",
+  "Y2065G121": "DHT", "G1890L107": "CPRI", "N20944109": "CNH", "G61188101": "LBTYA", "G76279101": "ROIV", "G66721104": "NCLH", "G7997W102": "SDRL",
+  "H42097107": "UBS", "G3934V109": "GENI", "Y2106R110": "LPG", "Y62132108": "NVGS", "G87052109": "TEL", "Y7542C130": "STNG", "G9456A100": "GLNG",
+  "G0692U109": "AXS", "Y8162K204": "SBLK", "G39104107": "GTES", "T9224W109": "STVN", "Y2066G104": "DSX", "B9151N105": "TTAM", "G2R11M108": "DPC",
+  "H00501108": "AEBI", "L0175J138": "ASPS", "G4253H101": "JHX", "G8068L108": "SN", "G3730V105": "FTAI", "M20791105": "CAMT", "G6700G107": "NVT",
+  "G8473T100": "STE", "G3323L100": "FN", "T19377109": "BSP",
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -195,18 +202,19 @@ function aggregate(entries, dollarFloor) {
 async function loadCache(name) { try { return JSON.parse(await readFile(path.join(OUT_DIR, name), "utf8")); } catch { return null; } }
 
 // CUSIP → 티커 (OpenFIGI, 키 없이 분당 25회 · 요청당 10건)
+// 글자로 시작하는 해외 법인 번호(CINS)는 ID_CUSIP 으로는 안 나와 ID_CINS 로 묻는다. 이때 미국 상장이 없으면 해외 거래소 티커를 쓰지 않고 KNOWN 만 본다 (2026-12-26)
 async function mapTickers(cusips, cache) {
   const map = { ...(cache || {}) };
   const todo = cusips.filter((c) => !map[c]?.ticker);
   for (let i = 0; i < todo.length; i += 10) {
     const batch = todo.slice(i, i + 10);
     try {
-      const res = await fetch(`${FIGI_BASE}/v3/mapping`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch.map((c) => ({ idType: "ID_CUSIP", idValue: c }))), signal: AbortSignal.timeout(30000) });
+      const res = await fetch(`${FIGI_BASE}/v3/mapping`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch.map((c) => ({ idType: /^[A-Z]/.test(c) ? "ID_CINS" : "ID_CUSIP", idValue: c }))), signal: AbortSignal.timeout(30000) });
       if (!res.ok) throw new Error(`${res.status}`);
       const data = await res.json();
       batch.forEach((c, k) => {
         const hits = data[k]?.data || [];
-        const pick = hits.find((h) => h.exchCode === "US") || hits[0];
+        const pick = hits.find((h) => h.exchCode === "US") || (/^[A-Z]/.test(c) ? null : hits[0]);
         map[c] = pick?.ticker ? { ticker: pick.ticker.replace(/\//g, "-"), name: pick.name || null } : { ticker: KNOWN[c] || null, name: null };
       });
     } catch (err) {
@@ -218,6 +226,13 @@ async function mapTickers(cusips, cache) {
   return map;
 }
 
+// '추가 보유분(NEW HOLDINGS)' 이라고 표시했지만 실제로는 전체 목록을 다시 낸 정정 보고서인지 (2026-12-26).
+// 퍼스트 이글 2026년 2분기: 빠뜨린 엑슨모빌을 넣으며 424종목 전부를 다시 내, 원본에 더하면 모든 종목이 두 배가 되고 다음 분기는 전부 '절반 매도' 로 보였다.
+// 원본 종목의 80% 이상이 그대로 들어 있으면 전체 목록으로 보고 교체한다 (진짜 추가분은 1~4종목이라 겹치지 않는다)
+function isFullList(entries, added) {
+  const have = new Set(entries.map((e) => e.cusip)), more = new Set(added.map((e) => e.cusip));
+  return have.size > 0 && [...have].filter((c) => more.has(c)).length >= have.size * 0.8;
+}
 // 한 filer 의 13F 를 모아 분기별로 정리 (티커는 아직 없음)
 async function buildFiler(filer) {
   const prev = await loadCache(filer.file);
@@ -287,7 +302,7 @@ async function buildFiler(filer) {
     let entries = [...original.entries]; let filed = original.filed; let amended = false;
     for (const a of group.filter((f) => f.form === "13F-HR/A")) {
       amended = true; filed = a.filed;
-      if (a.amendmentType === "NEW HOLDINGS") entries = [...entries, ...a.entries];
+      if (a.amendmentType === "NEW HOLDINGS" && !isFullList(entries, a.entries)) entries = [...entries, ...a.entries];
       else if (a.entries.length) entries = [...a.entries];
     }
     const agg = aggregate(entries, filer.dollarFloor);
