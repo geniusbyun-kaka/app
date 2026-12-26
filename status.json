@@ -1,0 +1,199 @@
+{
+ "updated": "2026-12-26T19:19:00.839Z",
+ "late": [],
+ "datasets": [
+  {
+   "key": "market",
+   "name": "시세 (나스닥 선물·환율·코인)",
+   "branch": "data",
+   "file": "latest.json",
+   "schedule": "10분마다",
+   "updated": "2026-12-26T19:11:49.954Z",
+   "ageMin": 7,
+   "limitMin": 60,
+   "late": false,
+   "workflow": "market-data.yml",
+   "lastRun": {
+    "at": "2026-12-26T19:01:39Z",
+    "event": "workflow_dispatch",
+    "status": "in_progress",
+    "conclusion": null,
+    "lastSuccessAt": "2026-12-26T18:11:18Z"
+   }
+  },
+  {
+   "key": "news",
+   "name": "CNBC 뉴스",
+   "branch": "news",
+   "file": "news.json",
+   "schedule": "하루 4번 (6·12·18·0시 무렵)",
+   "updated": "2026-12-26T19:16:36.930Z",
+   "ageMin": 2,
+   "limitMin": 480,
+   "late": false,
+   "workflow": "news-data.yml",
+   "lastRun": {
+    "at": "2026-12-26T19:15:48Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T19:15:48Z"
+   }
+  },
+  {
+   "key": "stockNews",
+   "name": "종목 뉴스 (My Page)",
+   "branch": "news",
+   "file": "stock-news.json",
+   "schedule": "하루 4번 (6·12·18·0시 무렵)",
+   "updated": "2026-12-26T19:18:29.896Z",
+   "ageMin": 1,
+   "limitMin": 480,
+   "late": false,
+   "workflow": "news-data.yml",
+   "lastRun": {
+    "at": "2026-12-26T19:15:48Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T19:15:48Z"
+   }
+  },
+  {
+   "key": "stocks",
+   "name": "종목 가격·매수 가격",
+   "branch": "stocks",
+   "file": "index.json",
+   "schedule": "평일 아침 (뉴욕 마감 후)",
+   "updated": "2026-12-26T02:06:16.663Z",
+   "ageMin": 1033,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "stocks-data.yml",
+   "lastRun": {
+    "at": "2026-12-26T01:55:03Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T01:55:03Z"
+   },
+   "issues": {
+    "failed": [],
+    "ended": [
+     "ACA",
+     "BKH",
+     "BZH",
+     "CBZ",
+     "CCO",
+     "CMLSQ",
+     "DV",
+     "HZO",
+     "KVUE",
+     "MKTX",
+     "NWE",
+     "PSKY",
+     "PTB",
+     "ROKU",
+     "SLP",
+     "UTZ",
+     "WBD"
+    ]
+   }
+  },
+  {
+   "key": "divQuality",
+   "name": "배당 품질",
+   "branch": "stocks",
+   "file": "div-quality.json",
+   "schedule": "평일 아침 (종목 가격과 함께)",
+   "updated": "2026-12-26T02:08:16.787Z",
+   "ageMin": 1031,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "stocks-data.yml",
+   "lastRun": {
+    "at": "2026-12-26T01:55:03Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T01:55:03Z"
+   }
+  },
+  {
+   "key": "movers",
+   "name": "매일 주요 종목 뉴스",
+   "branch": "movers",
+   "file": "daily-movers.json",
+   "schedule": "화~토 아침",
+   "updated": "2026-12-25T09:00:04.704Z",
+   "ageMin": 2059,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "daily-movers.yml",
+   "lastRun": {
+    "at": "2026-12-26T02:08:35Z",
+    "event": "workflow_run",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T02:08:35Z"
+   }
+  },
+  {
+   "key": "filings",
+   "name": "레전드 13F·공시",
+   "branch": "filings",
+   "file": "events.json",
+   "schedule": "화~토 아침 (매수 알림 직전) · 매일 백업",
+   "updated": "2026-12-26T02:32:25.644Z",
+   "ageMin": 1007,
+   "limitMin": 1800,
+   "late": false,
+   "workflow": "filings-data.yml",
+   "lastRun": {
+    "at": "2026-12-26T01:52:35Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T01:52:35Z"
+   }
+  },
+  {
+   "key": "joker",
+   "name": "버핏 판정 시리즈",
+   "branch": "joker",
+   "file": "meta.json",
+   "schedule": "매주 토요일 아침",
+   "updated": "2026-12-26T10:26:41.228Z",
+   "ageMin": 532,
+   "limitMin": 11520,
+   "late": false,
+   "workflow": "joker-picks.yml",
+   "lastRun": {
+    "at": "2026-12-26T10:26:20Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T10:26:20Z"
+   }
+  },
+  {
+   "key": "pushAlerts",
+   "name": "매수 알림 발송",
+   "branch": null,
+   "file": null,
+   "schedule": "화~토 아침 (뉴욕 마감 15분 뒤)",
+   "updated": "2026-12-26T02:30:46Z",
+   "ageMin": 1008,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "push-alerts.yml",
+   "lastRun": {
+    "at": "2026-12-26T02:30:46Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2026-12-26T02:30:46Z"
+   }
+  }
+ ]
+}
