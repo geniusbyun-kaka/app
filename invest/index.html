@@ -612,6 +612,7 @@ details.mv-past .mv-past-body{padding:0 16px 16px}
 .jk-tbl td.nw,.jkv-tbl td.nw{white-space:nowrap}
 @media (max-width:480px){.jk-tbl td,.jk-tbl th{padding-left:4px;padding-right:4px}.jk-tbl td:nth-child(2),.jk-tbl td:nth-child(3){min-width:0}.jk-tbl td:first-child,.jk-tbl th:first-child{min-width:96px}}
 .jk-tbl td:not(.txt),.jk-tbl .tag{white-space:nowrap}
+@media (max-width:400px){.jk-tbl td,.jk-tbl th{font-size:12px;padding-left:3px;padding-right:3px}.jk-tbl td:first-child,.jk-tbl th:first-child{min-width:84px}.jk-tbl td:not(.txt),.jk-tbl .tag{white-space:normal}.jk-tbl .tag{padding-left:5px;padding-right:5px}.jk-tbl td .small{font-size:11px}}
 .jk-tbl tr.jk-gate td{background:var(--surface-2);text-align:left;font-family:var(--font)}
 .jkv-row:hover td{background:var(--surface-2)}
 .jkv-more{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
@@ -3788,7 +3789,7 @@ function runPortfolioCalc() {
   r.hidden = false;
 }
 // ── 버핏이 한국주식에 투자한다면? (버핏 판정 시리즈) ──
-// 2026-12-15 부터 제2 버크셔 투자원칙으로 판정한다. 2026-12-23 부터는 재무 원칙 4개(필수 기준 9줄) + 가점 1줄 + 스스로 판단하는 마지막 원칙('?')이다.
+// 2026-12-15 부터 제2 버크셔 투자원칙으로 판정한다. 2026-12-23 부터는 재무 원칙 4개(필수 기준 9줄, 2026-12-26 부터 11줄) + 가점 1줄 + 스스로 판단하는 마지막 원칙('?')이다.
 // 판정 로직은 scripts/buffett-rules.mjs 한 곳에만 있고, 화면은 그 결과(gates)를 그대로 그린다.
 // 2026-12-20 데이빗 결정: 트랙(T1·T2·T3)은 내부 계산용이라 회원 화면에 보이지 않는다 (트랙 분류 카드 · 기록 표의 트랙 열 · 트랙 칩 삭제).
 // 어느 트랙에도 안 들면 가격 줄이 '버크셔형 매수 유형 아님'으로 탈락한다.
@@ -3823,7 +3824,7 @@ function jkvFinOnly(r) {
   return { ...r, failKeys, verdict: onlyBiz ? "pass" : r.verdict, gates: [...r.gates.filter((g) => g.k !== "g1").map((g) => (g.note?.includes("원칙 1") ? { ...g, note: null } : g)), JK_G6] };
 }
 const jkShowItem = (i) => !(i.k === "rfAudit" && i.pass !== false);
-// 한 종목의 판정 근거 전체: 재무 원칙 4개 (필수 9줄) · 가점 · 스스로 판단하는 원칙 5 → (일시적 훼손 진단 · 관리자만) → 참고 지표
+// 한 종목의 판정 근거 전체: 재무 원칙 4개 (필수 11줄) · 가점 · 스스로 판단하는 원칙 5 → (일시적 훼손 진단 · 관리자만) → 참고 지표
 function jkJudgeHtml(r) {
   if (!r || r.rules !== JK_RULES || !r.gates) return '<p class="small faint">예전 기준으로 계산된 기록이라 새 기준 판정 근거가 없습니다.</p>';
   const yr = r.years && r.years < 10 ? ` · ${r.years}년 기준` : "";
@@ -3896,13 +3897,14 @@ function jkvDetailHtml(r) {
   if (!r.gates) return jkvBizHtml(r) + `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
   const v = jkvFinal(r);
   // 탈락은 원칙 칩 앞에 '탈락' 표시만 붙인다. 어느 기준에서 떨어졌는지는 아래 표에 있다 (2026-12-25 데이빗 결정)
-  const summary = v === "nodata" ? (r.gates.some((g) => g.items.some((i) => i.unknown)) ? "재무제표에 감가상각비가 따로 없어 빚을 감당할 수 있는지 확인하지 못했습니다." : "시세를 받지 못해 가격 게이트를 판정하지 못했습니다.")
+  const summary = v === "nodata" ? (r.gates.some((g) => g.items.some((i) => i.unknown)) ? "확인하지 못한 기준이 있어 통과라고 판정하지 않았습니다. 아래 표에서 '확인 못 함'으로 표시한 줄입니다." : "시세를 받지 못해 가격 게이트를 판정하지 못했습니다.")
     : "재무 원칙 4개를 모두 통과했습니다. 숫자가 기준을 만족했다는 뜻일 뿐 매수 추천이 아닙니다. 마지막 원칙인 <strong>10년 뒤에도 더 강할 사업인가</strong>는 직접 공부하고 판단해야 하며, 적정주가와 지금 가격의 매력도는 따로 판단해야 합니다.";
   const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표에 함께 올린 판정입니다.</span></div>`
     : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
   return `${jkvBizHtml(r)}${jkvPrinciplesHtml(r)}${v === "fail" ? "" : `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>`}
     ${extraBox}
     ${jkvBasisHtml(r)}
+    ${r.gates.some((g) => g.items.some((i) => i.k === "epsGrow")) ? "" : '<p class="small faint" style="margin-top:4px">3회차까지는 이익 성장 기준 2줄을 더하고 PER 상한을 15배로 낮추기 전의 기준으로 판정했습니다.</p>'}
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }

@@ -3,7 +3,7 @@
 // DART OpenAPI 에서 상장사들의 연간 사업보고서 재무제표 10년치를 받아 제2 버크셔 투자원칙
 // (scripts/buffett-rules.mjs · 2026-12-15 전면 적용)으로 판정한다.
 //   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류
-//   재무 원칙 4개(필수 기준 9줄): 정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 ·
+//   재무 원칙 4개(필수 기준 11줄): 정상 이익력 · 영구 훼손 레드플래그 · 최악에도 살아남는 재무 ·
 //                가격(정상 이익수익률 + 성장률 ≥ max(10%, 국고채 + 6%p))
 // 2026-12-18 데이빗 결정: 점수 1위를 뽑던 주간 조커픽을 없애고, 시총 순서대로 매주 코스피·코스닥 1종목씩
 // 판정하는 시리즈 하나로 정리했다. 회원 화면에는 100점 점수 대신 통과/탈락만 보인다.
@@ -267,8 +267,15 @@ function extractYear(list) {
   // 자기주식 취득·처분 (주주환원 수익률용 · 현금흐름표)
   const tsBuy = sumAbs(byNm(/자기주식.*취득/, CF));
   const tsSell = sumAbs(byNm(/자기주식.*처분/, CF));
+  // 기본주당이익과, 이 보고서가 다시 적은 전년 EPS·순이익 (분할·무상증자 보정용 · buffett-rules.mjs earnSeries)
+  const row = (pred) => list.find((it) => pred(it) && it.thstrm_amount && num(it.thstrm_amount) != null);
+  const notCommon = /우선주|중단|계속/;
+  const epsRow = row((it) => isIS(it) && it.account_id === "ifrs-full_BasicEarningsLossPerShare" && !notCommon.test(it.account_nm || ""))
+    ?? row(byNm(/기본.*주당.*(이익|손익|손실)/, isIS, notCommon)) ?? row(byNm(/^(보통주)?\s*주당\s*(순|당기순)?(이익|손익)/, isIS, /희석|우선주|중단|계속/));
+  const niRow = row((it) => isIS(it) && num(it.thstrm_amount) === ni && it.frmtrm_amount);
+  const eps = num(epsRow?.thstrm_amount), epsP = epsRow?.frmtrm_amount ? num(epsRow.frmtrm_amount) : null, niP = niRow ? num(niRow.frmtrm_amount) : null;
   if (ni == null || eq == null) return null; // 최소한 순이익·자본이 없으면 못 쓴다
-  return { rev, op, ni, eq, liab, cfo, capex, dep, cash, borrow, intExp, tsBuy, tsSell, x2: 1 }; // x2 = 보강된 추출기(영업수익·항목별 설비투자 폴백)로 뽑은 데이터
+  return { rev, op, ni, eq, liab, cfo, capex, dep, cash, borrow, intExp, tsBuy, tsSell, eps: epsRow ? eps : null, epsP, niP, x2: 1 }; // x2 = 보강된 추출기(영업수익·항목별 설비투자 폴백)로 뽑은 데이터
 }
 // 늘 연결(CFS)부터 찾고, 없을 때만 별도(OFS)를 쓴다. 예전에는 한 해라도 별도였던 회사는 그 뒤로 별도부터 찾아서,
 // 자회사가 생긴 뒤의 연도까지 별도 숫자가 섞였다 (2026-12-26 에코프로비엠 2025년 매출 9,650억 · 연결은 2조 5,316억)
@@ -628,7 +635,19 @@ async function main() {
         if (!left) delete e.cache.fs;
         await saveCache(e);
       }
-      // 2) 가장 오래된 연도가 12개월이 안 되면 뺀다 (분할·설립 첫해)
+      // 2) EPS 를 받기 전의 캐시는 EPS 세 항목만 채운다 (판정에 쓰는 다른 숫자는 건드리지 않는다)
+      const need = usableYears(e.cache.years, YEARS, kind).map((v) => v.year).filter((y) => e.cache.years[y].eps === undefined);
+      if (need.length) {
+        await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+          while (need.length && !budgetOut) {
+            const y = need.shift(), got = await fetchYear(e.corp, y);
+            if (got === undefined) continue; // 못 받았으면 다음 실행에서
+            Object.assign(e.cache.years[y], { eps: got?.data.eps ?? null, epsP: got?.data.epsP ?? null, niP: got?.data.niP ?? null });
+          }
+        }));
+        await saveCache(e);
+      }
+      // 3) 가장 오래된 연도가 12개월이 안 되면 뺀다 (분할·설립 첫해)
       for (let i = 0; i < 3; i++) {
         const y = usableYears(e.cache.years, YEARS, kind)[0]?.year;
         if (!y || e.cache.years[y].mon !== undefined || budgetOut) break;
@@ -640,6 +659,7 @@ async function main() {
         console.log(`[joker] ${e.corp.name} ${y}년은 ${mon}개월치 실적이라 판정에서 뺍니다`);
       }
     };
+    const epsMiss = []; // EPS 대신 순이익으로 이익 성장을 본 종목
     const verdictRow = async (t, market) => {
       const corp = byStock.get(t.t);
       const base = { market, name: corp?.name || t.n, ticker: t.t };
@@ -678,6 +698,8 @@ async function main() {
       // (레인보우로보틱스 6년). 추가 판정(회차 밖)은 금융·지주·리츠만
       const extra = kind !== "normal";
       const short = f.n < YEARS.length;
+      const ns = usableYears(e.cache.years, YEARS, fkind).slice(-f.n);
+      if (f.eg.name !== "EPS") epsMiss.push(`${corp.name}(${ns.filter((v) => !Number.isFinite(v.eps)).map((v) => v.year).join("·") || "전년 값 불일치"})`);
       const notes = [];
       if (f.n < YEARS.length) notes.push(`최근 ${f.n}년(${f.span}) 사업보고서 기준으로 계산했습니다. 10년 기준은 ${f.n}년으로 바꿔 적용합니다`);
       const cut = YEARS.find((y) => y < f.lastYear - f.n + 1 && shortYear(e.cache.years[y]));
@@ -792,11 +814,12 @@ async function main() {
       hurdle: hurdleOf(KTB10Y), ktb10y: KTB10Y,
       published, // 공개가 확정된 회차의 시장별 티커 순서 (다음 실행이 이어받아 순서를 지킨다)
       batchSize: 10, // (구버전 앱 호환용 · 현재 앱은 사용하지 않음)
-      note: "제2 버크셔 투자원칙의 재무 원칙 4개(필수 기준 9개)로 시총 상위 기업을 통과·탈락 판정합니다. 10년 뒤에도 더 강할 사업인지는 각자 판단할 몫으로 남깁니다. 통과는 추천이 아닙니다.",
+      note: "제2 버크셔 투자원칙의 재무 원칙 4개(필수 기준 11개)로 시총 상위 기업을 통과·탈락 판정합니다. 10년 뒤에도 더 강할 사업인지는 각자 판단할 몫으로 남깁니다. 통과는 추천이 아닙니다.",
       kospi: verdicts.kospi, kosdaq: verdicts.kosdaq,
     }, null, 1));
     const lockedRows = [...verdicts.kospi, ...verdicts.kosdaq].filter((r) => r.locked);
     console.log(`[joker] 공개 시점 판정으로 고정 ${lockedRows.length}개: ${lockedRows.map((r) => `${r.name}(${r.verdict}, 주가 ${r.priceDate || "날짜 없음"})`).join(", ") || "없음"}`);
+    console.log(`[joker] 이익 성장을 EPS 대신 순이익으로 본 종목 ${epsMiss.length}개: ${epsMiss.join(", ") || "없음"}`);
     console.log(`[joker] 버핏 판정 시리즈: 코스피 ${verdicts.kospi.length}개 · 코스닥 ${verdicts.kosdaq.length}개 판정 저장`);
   }
 
