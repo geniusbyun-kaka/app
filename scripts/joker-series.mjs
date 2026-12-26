@@ -49,6 +49,16 @@ export const unchecked = (r, confirmed = {}) => {
   return itemsOf(r).filter((i) => i.needCheck && !ok.includes(i.k));
 };
 const hasVerdict = (r) => !!r && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
+// 공개된 회차에서 숫자 한 줄만 바로잡기 (2026-12-26 데이빗 결정): 전환사채 · 유동성장기부채가 차입금에서 빠져 순현금이 조금 크게 적혔던 두 종목.
+// 적혀 있는 값이 from 과 똑같을 때만 바꾸고, 통과/탈락과 다른 숫자 · 주가는 그대로 둔다. 데이빗이 정한 것만 적는다
+const VALUE_FIX = {
+  "005930": { k: "ndEbitda", from: "순현금 1,017,598억원", to: "순현금 1,005,823억원" },
+  "196170": { k: "ndEbitda", from: "순현금 4,250억원", to: "순현금 4,234억원" },
+};
+const fixValue = (ticker, gates) => {
+  const x = VALUE_FIX[ticker];
+  return x ? gates.map((g) => ({ ...g, ...(g.items ? { items: g.items.map((i) => (i.k === x.k && i.value === x.from ? { ...i, value: x.to } : i)) } : {}) })) : gates;
+};
 export function lockRow(prev, live, prevDate) {
   // 2026-12-23 이전 행에 남은 옛 원칙 1(AI 판단, g1)은 화면(jkvFinOnly)과 똑같이 걷어낸 결과로 고정한다
   const failKeys = (prev.failKeys || []).filter((k) => !k.startsWith("biz"));
@@ -57,7 +67,7 @@ export function lockRow(prev, live, prevDate) {
   return {
     ...prev,
     ...(prev.failKeys ? { failKeys } : {}),
-    ...(prev.gates ? { gates: prev.gates.filter((g) => g.k !== "g1") } : {}),
+    ...(prev.gates ? { gates: fixValue(prev.ticker, prev.gates.filter((g) => g.k !== "g1")) } : {}),
     verdict: onlyBiz ? "pass" : prev.verdict,
     rank: live?.rank ?? prev.rank,
     judgedAt,
