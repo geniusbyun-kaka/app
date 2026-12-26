@@ -3896,7 +3896,7 @@ function jkvDetailHtml(r) {
   if (!r.gates) return jkvBizHtml(r) + `<div class="jk-verdict">${jkvTag(r)}<span>${escHtml(r.note || "판정 제외 종목입니다.")}</span></div>`;
   const v = jkvFinal(r);
   // 탈락은 원칙 칩 앞에 '탈락' 표시만 붙인다. 어느 기준에서 떨어졌는지는 아래 표에 있다 (2026-12-25 데이빗 결정)
-  const summary = v === "nodata" ? "시세를 받지 못해 가격 게이트를 판정하지 못했습니다."
+  const summary = v === "nodata" ? (r.gates.some((g) => g.items.some((i) => i.unknown)) ? "재무제표에 감가상각비가 따로 없어 빚을 감당할 수 있는지 확인하지 못했습니다." : "시세를 받지 못해 가격 게이트를 판정하지 못했습니다.")
     : "재무 원칙 4개를 모두 통과했습니다. 숫자가 기준을 만족했다는 뜻일 뿐 매수 추천이 아닙니다. 마지막 원칙인 <strong>10년 뒤에도 더 강할 사업인가</strong>는 직접 공부하고 판단해야 하며, 적정주가와 지금 가격의 매력도는 따로 판단해야 합니다.";
   const extraBox = r.extra ? `<div class="jk-verdict" style="margin-top:8px"><span class="tag new">추가 판정</span><span>${escHtml(r.note || "")} 회차(매주 집중분석)와 별도로 기록 표에 함께 올린 판정입니다.</span></div>`
     : r.note ? `<p class="small faint" style="margin-top:6px">${escHtml(r.note)}</p>` : "";
