@@ -4,6 +4,8 @@
 // 삼성SDI·원익IPS가 사라진 사례). 그래서 공개된 회차의 종목은 joker-verdicts.json 의 published
 // (시장별 티커 순서)에 기록해 두고 이후 실행에서도 그 순서를 그대로 지킨다.
 
+import { EPS_CALC } from "./buffett-rules.mjs";
+
 // 첫 공개 주의 월요일 (KST). 2026-12-15 데이빗 결정: 판정 기준을 제2 버크셔 투자원칙으로 전면 교체하면서
 // 시리즈를 1회차부터 다시 시작한다 (옛 기준 시리즈는 2026-10-05 ~ 12-14, 11회차까지 공개됐었음).
 // 2026-12-18 데이빗 결정: 1회차를 바로 공개하려고 12-21 에서 이번 주 월요일 12-14 로 당겼다 (2회차는 12-21 월요일).
@@ -35,8 +37,8 @@ export function publishedEpisodes(now) {
 // priceDate 를 적기 전에 만든 1·2회차는 2026-12-19(토) 오전 실행의 값이라 직전 거래일 12-18(금) 종가를 썼다.
 const PRICE_DATE_OF = { "2026-12-19": "2026-12-18" };
 // 2026-12-26 데이빗 결정: 최근 5년 EPS 성장률 기준과 PER 상한 15배는 이미 공개한 1~3회차에도 적용한다.
-// 그래서 직전 행에 이 기준이 없으면 한 번만 새로 계산하고(주가는 공개 당시 거래일 그대로), 그다음 실행부터 다시 고정한다
-export const needsRejudge = (r) => !(r?.gates || []).some((g) => (g.items || []).some((i) => i.k === "epsGrow"));
+// 그래서 직전 행에 이 기준이 없거나 예전 계산법(calc)이면 한 번만 새로 계산하고(주가는 공개 당시 거래일 그대로), 그다음 실행부터 다시 고정한다
+export const needsRejudge = (r) => !(r?.gates || []).some((g) => (g.items || []).some((i) => i.k === "epsGrow" && (i.calc ?? 1) >= EPS_CALC));
 const hasVerdict = (r) => !!r && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
 export function lockRow(prev, live, prevDate) {
   // 2026-12-23 이전 행에 남은 옛 원칙 1(AI 판단, g1)은 화면(jkvFinOnly)과 똑같이 걷어낸 결과로 고정한다

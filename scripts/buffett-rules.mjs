@@ -25,6 +25,7 @@
 //   기술 대체·원자재 정점·자사주로 만든 EPS 성장은 숫자로 판정하지 않고 운영진 검토에서 본다
 
 export const RULES_VERSION = 2;
+export const EPS_CALC = 2; // EPS 성장률 계산법 번호. 계산 오류를 고쳐 공개된 회차도 다시 계산해야 할 때만 올린다 (joker-series.mjs needsRejudge)
 export const R = {
   profitShare: 0.8, // 흑자 연도 비율 (10년 중 8년)
   roeNorm: 12, roeNormT3: 8, roeT1: 18, revT1: 5, roeT1Fin: 12,
@@ -75,7 +76,8 @@ export function usableYears(years, yearList, kind) {
 
 // 연도별 EPS 를 지금 주식수 기준으로 맞춘다. 분할·무상증자가 있으면 다음 해 보고서가 전년 EPS 를 새 주식수로 고쳐 적으므로,
 // (고쳐 적은 전년 EPS ÷ 원래 EPS) 를 순이익 재작성 비율로 나눈 값이 주식수 조정 비율이다 (삼성전자 2018년 50대 1 분할).
-// 한 해라도 확인이 안 되면 순이익으로 대신한다
+// 한 해라도 확인이 안 되면 순이익으로 대신한다. 고쳐 적지 않았는데 주식수(순이익 ÷ EPS)가 1.8배 넘게 뛴 해도 마찬가지다
+// (에코프로비엠 2022년 무상증자: 전년 EPS 가 옛 주식수 그대로라 5년 성장률이 연 -29% 로 잘못 나왔다 · 2026-12-26)
 function earnSeries(ys) {
   const ni = { vals: ys.map((v) => v.ni), name: "순이익" };
   if (!ys.every((v) => Number.isFinite(v.eps))) return ni;
@@ -90,6 +92,8 @@ function earnSeries(ys) {
       const tol = Math.max(0.02, 0.5 / Math.abs(o) + 0.5 / Math.abs(p)); // 원 단위 반올림 오차는 조정으로 보지 않는다
       if (Math.abs(r - 1) > tol) k *= r;
     }
+    const jump = p && np && ys[i].eps ? (ys[i].ni / ys[i].eps) / (np / p) : null; // 같은 보고서 안의 올해 주식수 ÷ 전년 주식수
+    if (jump > 0 && (jump > 1.8 || jump < 1 / 1.8)) return ni;
     vals[i - 1] = o * k;
   }
   return { vals, name: "EPS" };
@@ -97,7 +101,7 @@ function earnSeries(ys) {
 // 최근 5년 이익 성장: 5년 전과 지금을 견준 연평균 성장률 (%)
 // g 가 null 이면 5년 전이나 지금이 적자라 성장률을 잴 수 없고, short 면 사업보고서가 6년치가 안 된다
 export function earnGrowth(ys) {
-  const { vals, name } = earnSeries(ys), a = vals.at(-1 - R.epsSpan), b = vals.at(-1);
+  const { vals, name } = earnSeries(ys.slice(-1 - R.epsSpan)), a = vals.at(-1 - R.epsSpan), b = vals.at(-1);
   return { name, short: vals.length <= R.epsSpan, g: cagr(a, b, R.epsSpan), base: ys.at(-1 - R.epsSpan)?.year };
 }
 
@@ -192,7 +196,7 @@ function gate2(f, roeMin) {
   ];
   // 최근 5년 이익 성장 (2026-12-26 데이빗 결정). 이미 나온 숫자로만 보므로 확률은 쓰지 않는다
   const { name, short, g, base } = f.eg;
-  items.push({ k: "epsGrow", label: `최근 ${R.epsSpan}년 ${name} 성장률 (연평균)`, rule: `연 ${R.epsG}% 이상`,
+  items.push({ k: "epsGrow", calc: EPS_CALC, label: `최근 ${R.epsSpan}년 ${name} 성장률 (연평균)`, rule: `연 ${R.epsG}% 이상`,
     note: name === "EPS" ? null : "연도별 EPS 를 모두 확인하지 못해 순이익으로 계산했습니다",
     ...(short ? { value: "6년치 필요", pass: null, unknown: true } : { value: g == null ? `계산 불가 (${base}년 또는 최근 적자)` : `연 ${n1(g)}%`, pass: g != null && g >= R.epsG }) });
   if (f.fin) {
