@@ -72,6 +72,8 @@ const KNOWN = {
   "N3168P101": "FER",
   // 테바: 2026-09-14 ADS 가 보통주로 바뀌며 새로 생긴 CUSIP (OpenFIGI 가 티커를 못 찾음)
   "M8769Q102": "TEVA",
+  // 톰 게이너: 해외 법인이라 CUSIP 이 글자로 시작해 OpenFIGI 가 티커를 못 찾는 종목 (13F 1주당 가격과 2026-09-30 종가가 일치함을 확인)
+  "G54950103": "LIN", "G1151C101": "ACN", "G7496G103": "RNR", "L8681T102": "SPOT",
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
