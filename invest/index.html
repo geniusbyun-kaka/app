@@ -3789,7 +3789,7 @@ function runPortfolioCalc() {
   r.hidden = false;
 }
 // ── 버핏이 한국주식에 투자한다면? (버핏 판정 시리즈) ──
-// 2026-12-15 부터 제2 버크셔 투자원칙으로 판정한다. 2026-12-23 부터는 재무 원칙 4개(필수 기준 9줄, 2026-12-26 부터 11줄) + 가점 1줄 + 스스로 판단하는 마지막 원칙('?')이다.
+// 2026-12-15 부터 제2 버크셔 투자원칙으로 판정한다. 2026-12-23 부터는 재무 원칙 4개(필수 기준 9줄, 2026-12-26 부터 10줄) + 가점 1줄 + 스스로 판단하는 마지막 원칙('?')이다.
 // 판정 로직은 scripts/buffett-rules.mjs 한 곳에만 있고, 화면은 그 결과(gates)를 그대로 그린다.
 // 2026-12-20 데이빗 결정: 트랙(T1·T2·T3)은 내부 계산용이라 회원 화면에 보이지 않는다 (트랙 분류 카드 · 기록 표의 트랙 열 · 트랙 칩 삭제).
 // 어느 트랙에도 안 들면 가격 줄이 '버크셔형 매수 유형 아님'으로 탈락한다.
@@ -3824,7 +3824,7 @@ function jkvFinOnly(r) {
   return { ...r, failKeys, verdict: onlyBiz ? "pass" : r.verdict, gates: [...r.gates.filter((g) => g.k !== "g1").map((g) => (g.note?.includes("원칙 1") ? { ...g, note: null } : g)), JK_G6] };
 }
 const jkShowItem = (i) => !(i.k === "rfAudit" && i.pass !== false);
-// 한 종목의 판정 근거 전체: 재무 원칙 4개 (필수 11줄) · 가점 · 스스로 판단하는 원칙 5 → (일시적 훼손 진단 · 관리자만) → 참고 지표
+// 한 종목의 판정 근거 전체: 재무 원칙 4개 (필수 10줄) · 가점 · 스스로 판단하는 원칙 5 → (일시적 훼손 진단 · 관리자만) → 참고 지표
 function jkJudgeHtml(r) {
   if (!r || r.rules !== JK_RULES || !r.gates) return '<p class="small faint">예전 기준으로 계산된 기록이라 새 기준 판정 근거가 없습니다.</p>';
   const yr = r.years && r.years < 10 ? ` · ${r.years}년 기준` : "";
@@ -3904,7 +3904,7 @@ function jkvDetailHtml(r) {
   return `${jkvBizHtml(r)}${jkvPrinciplesHtml(r)}${v === "fail" ? "" : `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>`}
     ${extraBox}
     ${jkvBasisHtml(r)}
-    ${r.gates.some((g) => g.items.some((i) => i.k === "epsGrow")) ? "" : '<p class="small faint" style="margin-top:4px">3회차까지는 이익 성장 기준 2줄을 더하고 PER 상한을 15배로 낮추기 전의 기준으로 판정했습니다.</p>'}
+    ${r.gates.some((g) => g.items.some((i) => i.k === "epsGrow")) ? "" : '<p class="small faint" style="margin-top:4px">3회차까지는 5년 이익 성장 기준을 더하고 PER 상한을 15배로 낮추기 전의 기준으로 판정했습니다.</p>'}
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }

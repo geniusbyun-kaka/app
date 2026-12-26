@@ -5,7 +5,7 @@
 //   0단계 트랙 분류: T1 훌륭한 기업 · T2 일시적 훼손 할인 · T3 구조적 디스카운트 딥밸류
 //     트랙은 내부 계산용이다 (2026-12-20 데이빗 결정: 회원 화면에 T1·T2·T3 를 보이지 않는다). 트랙이 정하는 것은
 //     정상 ROE 커트라인(T3 8%)과 가격 조건(정상 PER 상한 · T3 PBR 1배)뿐이고, 어느 트랙에도 안 들면 가격 조건 탈락으로 보인다
-//   재무 원칙 4개 = 필수 기준 11줄 (하나라도 실패하면 탈락) + 가점 1줄 + 스스로 판단하는 마지막 원칙 (2026-12-23 데이빗 결정)
+//   재무 원칙 4개 = 필수 기준 10줄 (하나라도 실패하면 탈락) + 가점 1줄 + 스스로 판단하는 마지막 원칙 (2026-12-23 데이빗 결정)
 //     원칙 1 정상 이익력 (g2) ........................... ① 흑자 연도 ② 정상 ROE(중앙값) ③ 누적 FCF ÷ 누적 순이익
 //     원칙 2 영구 훼손 레드플래그 0개 (g3) ............... ④ 매출 정체(물가 미만이면 경보) ⑤ 영업이익률 하락 추세 (감사의견은 한정·부적정·의견거절일 때만 탈락 줄로 보임)
 //     원칙 3 최악에도 살아남는 재무 (g4) ................. ⑥ 순차입금 ÷ EBITDA ⑦ 이자보상배율 (금융은 ROA)
@@ -28,7 +28,7 @@ export const RULES_VERSION = 2;
 export const R = {
   profitShare: 0.8, // 흑자 연도 비율 (10년 중 8년)
   roeNorm: 12, roeNormT3: 8, roeT1: 18, revT1: 5, roeT1Fin: 12,
-  epsG: 7, epsSpan: 5, // 5년 단위 EPS 연평균 성장 (%) · 구간 길이 (2026-12-26 데이빗 결정)
+  epsG: 7, epsSpan: 5, // 최근 5년 EPS 연평균 성장 (%) · 햇수 (2026-12-26 데이빗 결정)
   fcfConv: 60, // 누적 FCF ÷ 누적 순이익 (%)
   inflation: 2, // 한국은행 물가안정목표 (%)
   ndEbitda: 2.5, ndEbitdaInfra: 3.5, intCov: 5, intCovInfra: 3, roaFin: 1.0,
@@ -94,17 +94,11 @@ function earnSeries(ys) {
   }
   return { vals, name: "EPS" };
 }
-// 5년씩 끊어 본 이익 성장: 연 7% 이상 늘어난 구간 수(fast)와 5년 뒤 이익이 더 많았던 구간 수(up)
+// 최근 5년 이익 성장: 5년 전과 지금을 견준 연평균 성장률 (%)
+// g 가 null 이면 5년 전이나 지금이 적자라 성장률을 잴 수 없고, short 면 사업보고서가 6년치가 안 된다
 export function earnGrowth(ys) {
-  const { vals, name } = earnSeries(ys), sp = R.epsSpan;
-  let w = 0, fast = 0, up = 0;
-  for (let i = 0; i + sp < vals.length; i++) {
-    const a = vals[i], b = vals[i + sp];
-    w++;
-    if (a > 0 && b >= a * (1 + R.epsG / 100) ** sp) fast++; // 적자에서 시작한 구간은 성장률을 잴 수 없어 세지 않는다
-    if (b > 0 && b > a) up++;
-  }
-  return { name, w, fast, up, last: w ? cagr(vals.at(-1 - sp), vals.at(-1), sp) : null };
+  const { vals, name } = earnSeries(ys), a = vals.at(-1 - R.epsSpan), b = vals.at(-1);
+  return { name, short: vals.length <= R.epsSpan, g: cagr(a, b, R.epsSpan), base: ys.at(-1 - R.epsSpan)?.year };
 }
 
 // 1단계: 시세 없이 계산되는 것 (원칙 1·2·3의 숫자, 정상 이익, 성장률 재료)
@@ -196,14 +190,11 @@ function gate2(f, roeMin) {
     { k: "profitYears", label: `흑자 연도 (최근 ${f.n}년)`, rule: `${f.profitNeed}년 이상`, value: `${f.profitYears}년`, pass: f.profitYears >= f.profitNeed },
     { k: "roeMed", label: `정상 ROE (${f.n}년 중앙값)`, rule: `${roeMin}% 이상`, note: roeMin === R.roeNormT3 ? "PER 10배 · PBR 1배 이하로 이익에 비해 아주 싼 회사는 8% 기준" : null, value: `${n1(f.roeMed)}%`, pass: f.roeMed >= roeMin },
   ];
-  // 이익 성장 2줄 (2026-12-26 데이빗 결정). 앞으로의 확률은 숫자로 잴 수 없어 지난 기록으로 본다
-  const { name, w, fast, up, last } = f.eg, few = { value: "6년치 필요", pass: null, unknown: true };
-  const how = `${R.epsSpan}년씩 끊어 본 지난 기록이며, 앞으로의 성장을 예측한 값이 아닙니다${name === "EPS" ? "" : ". 연도별 EPS 를 모두 확인하지 못해 순이익으로 계산했습니다"}`;
-  items.push(
-    { k: "epsGrow", label: `${name} 연 ${R.epsG}% 이상 성장 (${R.epsSpan}년 단위)`, rule: "절반 넘는 구간", note: how,
-      ...(w ? { value: `${w}구간 중 ${fast}구간${last == null ? "" : ` · 최근 연 ${n1(last)}%`}`, pass: fast / w > 0.5 } : few) },
-    { k: "epsUp", label: `${R.epsSpan}년 뒤 ${name}가 더 많았는가`.replace("순이익가", "순이익이"), rule: "모든 구간", ...(w ? { value: `${w}구간 중 ${up}구간`, pass: up === w } : few) },
-  );
+  // 최근 5년 이익 성장 (2026-12-26 데이빗 결정). 이미 나온 숫자로만 보므로 확률은 쓰지 않는다
+  const { name, short, g, base } = f.eg;
+  items.push({ k: "epsGrow", label: `최근 ${R.epsSpan}년 ${name} 성장률 (연평균)`, rule: `연 ${R.epsG}% 이상`,
+    note: name === "EPS" ? null : "연도별 EPS 를 모두 확인하지 못해 순이익으로 계산했습니다",
+    ...(short ? { value: "6년치 필요", pass: null, unknown: true } : { value: g == null ? `계산 불가 (${base}년 또는 최근 적자)` : `연 ${n1(g)}%`, pass: g != null && g >= R.epsG }) });
   if (f.fin) {
     const na = "금융업은 대출·투자가 영업현금흐름에 섞여 판정 불가";
     items.push({ k: "fcfConv", label: "FCF 전환율", rule: `${R.fcfConv}% 이상`, value: "–", pass: null, na });
@@ -386,7 +377,7 @@ export function judge(f, mkt = {}) {
 
 // 화면 표기용 짧은 이름
 export const FAIL_LABEL = {
-  track: "버크셔형 매수 유형 아님", profitYears: "흑자 연도", roeMed: "정상 ROE", epsGrow: "이익 연 7% 성장", epsUp: "5년 뒤 이익 증가", fcfConv: "FCF 전환율",
+  track: "버크셔형 매수 유형 아님", profitYears: "흑자 연도", roeMed: "정상 ROE", epsGrow: "5년 이익 성장", fcfConv: "FCF 전환율",
   rfRev: "매출 정체", rfMargin: "이익률 하락 추세", rfAudit: "감사의견", ndEbitda: "순차입금/EBITDA", intCov: "이자보상배율",
   roa: "ROA", hurdle: "기대수익률 허들", perCap: "PER 상한", pbrCap: "PBR 상한",
 };
