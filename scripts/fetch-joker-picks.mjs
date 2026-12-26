@@ -36,7 +36,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { yahooChart, withRetry } from "./yahoo.mjs";
 import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries } from "./joker-series.mjs";
-import { R, RULES_VERSION, fundamentals, prePass, judge, hurdleOf } from "./buffett-rules.mjs";
+import { R, RULES_VERSION, fundamentals, usableYears, shortYear, prePass, judge, hurdleOf } from "./buffett-rules.mjs";
 import { claudeReady } from "./claude-translate.mjs";
 import { bizSource, bizDescribe, BIZ_VERSION, DOC_PARSER } from "./joker-biz.mjs";
 import { sendAdminPush } from "./admin-push.mjs";
@@ -270,19 +270,32 @@ function extractYear(list) {
   if (ni == null || eq == null) return null; // 최소한 순이익·자본이 없으면 못 쓴다
   return { rev, op, ni, eq, liab, cfo, capex, dep, cash, borrow, intExp, tsBuy, tsSell, x2: 1 }; // x2 = 보강된 추출기(영업수익·항목별 설비투자 폴백)로 뽑은 데이터
 }
-// prefer 가 "OFS" 면 별도재무제표부터 조회한다 (연결이 없는 회사로 확인된 경우 호출 절약).
+// 늘 연결(CFS)부터 찾고, 없을 때만 별도(OFS)를 쓴다. 예전에는 한 해라도 별도였던 회사는 그 뒤로 별도부터 찾아서,
+// 자회사가 생긴 뒤의 연도까지 별도 숫자가 섞였다 (2026-12-26 에코프로비엠 2025년 매출 9,650억 · 연결은 2조 5,316억)
 // 반환: undefined = 한도 소진, null = 데이터 없음, { data, fs } = 성공(어느 재무제표였는지 포함)
-async function fetchYear(corp, year, prefer) {
-  const order = prefer === "OFS" ? ["OFS", "CFS"] : ["CFS", "OFS"];
-  for (const fs of order) {
+async function fetchYear(corp, year) {
+  for (const fs of ["CFS", "OFS"]) {
     const j = await dartJson("fnlttSinglAcntAll.json", { corp_code: corp.code, bsns_year: String(year), reprt_code: "11011", fs_div: fs });
     if (j == null) return undefined; // 한도 소진 — 캐시에 기록하지 않는다
+    // 013 = 자료 없음. 그 밖의 오류를 '연결 없음'으로 보고 별도를 저장하지 않게 다음 실행으로 미룬다
+    if (j.status !== "000" && j.status !== "013") { console.warn(`[joker] ${corp.name} ${year} ${fs}: status ${j.status} ${j.message || ""}`); return undefined; }
     if (j.status === "013" || !j.list?.length) continue;
-    if (j.status !== "000") { console.warn(`[joker] ${corp.name} ${year} ${fs}: status ${j.status} ${j.message || ""}`); continue; }
     const y = extractYear(j.list);
-    if (y) return { data: y, fs };
+    if (y) return { data: { ...y, fs }, fs };
   }
   return null; // 조회했지만 데이터 없음 (다시 받지 않는다)
+}
+
+// ── 그 해 실적이 몇 개월치인지 (주요계정 API 의 당기 기간). undefined = 못 받음, null = 기간을 알 수 없음 ──
+async function fetchMonths(corp, year) {
+  const j = await dartJson("fnlttSinglAcnt.json", { corp_code: corp.code, bsns_year: String(year), reprt_code: "11011" });
+  if (j == null || (j.status !== "000" && j.status !== "013")) return undefined;
+  let days = 0;
+  for (const it of j.list || []) {
+    const m = it.sj_div === "IS" && String(it.thstrm_dt || "").match(/(\d{4})\.(\d{2})\.(\d{2})\s*~\s*(\d{4})\.(\d{2})\.(\d{2})/);
+    if (m) days = Math.max(days, (Date.UTC(m[4], m[5] - 1, m[6]) - Date.UTC(m[1], m[2] - 1, m[3])) / 864e5 + 1);
+  }
+  return days > 0 ? Math.max(1, Math.round(days / 30.44)) : null;
 }
 
 // ── 발행주식수 (자사주 제외 유통주식수, 보통주) ──
@@ -497,7 +510,7 @@ async function main() {
       if (!f || !prePass(f)) continue;
       // 이자보상배율 도입 전 캐시는 intExp 가 없다. 후보는 여기서 바로 최신 연도를 다시 받아 채운다
       if (e.cache.years[LAST_YEAR] && (e.cache.years[LAST_YEAR].intExp === undefined || e.cache.years[LAST_YEAR].tsBuy === undefined) && !budgetOut) {
-        const got = await fetchYear(e.corp, LAST_YEAR, e.cache.fs);
+        const got = await fetchYear(e.corp, LAST_YEAR);
         if (got) e.cache.years[LAST_YEAR] = got.data;
         else if (got === null) { e.cache.years[LAST_YEAR].intExp = null; e.cache.years[LAST_YEAR].tsBuy = null; }
         if (got !== undefined) {
@@ -534,7 +547,7 @@ async function main() {
     let dirty = false;
     // 이자보상배율 도입으로 intExp 가 없는 예전 캐시는 최신 연도만 다시 받아 채운다 (회사당 1회)
     if (e.cache.years[LAST_YEAR] && (e.cache.years[LAST_YEAR].intExp === undefined || e.cache.years[LAST_YEAR].tsBuy === undefined) && !budgetOut && calls < COLLECT_CAP) {
-      const got = await fetchYear(e.corp, LAST_YEAR, e.cache.fs);
+      const got = await fetchYear(e.corp, LAST_YEAR);
       if (got) { e.cache.years[LAST_YEAR] = got.data; dirty = true; }
       else if (got === null) { e.cache.years[LAST_YEAR].intExp = null; e.cache.years[LAST_YEAR].tsBuy = null; dirty = true; } // 못 받으면 null 로 마킹해 반복 방지
     }
@@ -544,19 +557,17 @@ async function main() {
     for (const y of YEARS) {
       const v = e.cache.years[y];
       if (!v || v.x2 || (v.rev != null && v.capex != null) || budgetOut || calls >= COLLECT_CAP) continue;
-      const got = await fetchYear(e.corp, y, e.cache.fs);
+      const got = await fetchYear(e.corp, y);
       if (got === undefined) break; // 한도 소진 — 마킹하지 않고 다음 실행에서 이어서
       e.cache.years[y] = got ? got.data : { ...v, x2: 1 };
       dirty = true;
     }
-    // 최신 연도부터 조회: 최신이 없으면(신규 상장 등) 과거 조회를 건너뛰고,
-    // 연결재무제표가 없는 회사로 확인되면 다음 연도부터 별도를 먼저 조회해 호출을 아낀다
+    // 최신 연도부터 조회: 최신이 없으면(신규 상장 등) 과거 조회를 건너뛴다
     for (const y of [...YEARS].reverse()) {
       if (e.cache.years[y] !== undefined || budgetOut || calls >= COLLECT_CAP) continue;
-      const got = await fetchYear(e.corp, y, e.cache.fs);
+      const got = await fetchYear(e.corp, y);
       if (got === undefined) break; // 한도 소진
       e.cache.years[y] = got ? got.data : null;
-      if (got && got.fs === "OFS" && e.cache.fs !== "OFS") e.cache.fs = "OFS";
       dirty = true;
       if (y === LAST_YEAR && got === null) { for (const yy of YEARS) if (e.cache.years[yy] === undefined) { e.cache.years[yy] = null; } break; }
     }
@@ -598,6 +609,37 @@ async function main() {
   // 통과 종목만 소개하는 코너가 아니다: 탈락이면 어떤 기준에서 왜 탈락했는지를 그대로 보여준다.
   if (topcap) {
     const entryByStock = new Map([...entries, ...seriesExtra].map((e) => [e.corp.stock, e]));
+    // 판정에 쓰는 재무 숫자 바로잡기 (회사당 한 번, 결과는 캐시에 남는다)
+    const fixYears = async (e, kind) => {
+      // 1) 예전에 별도부터 찾던 회사(cache.fs)는 연도마다 연결부터 다시 받는다
+      if (e.cache.fs === "OFS") {
+        let left = 0;
+        const before = e.cache.years[LAST_YEAR]?.rev;
+        for (const y of YEARS) {
+          const v = e.cache.years[y];
+          if (!v || v.fs) continue;
+          const got = budgetOut ? undefined : await fetchYear(e.corp, y);
+          if (got === undefined) { left++; continue; }
+          e.cache.years[y] = got ? got.data : { ...v, fs: "OFS" };
+        }
+        const n = YEARS.filter((y) => e.cache.years[y]?.fs === "CFS").length;
+        const eok = (v) => (v == null ? "–" : Math.round(v / 1e8).toLocaleString());
+        console.log(`[joker] 연결 재확인 ${e.corp.name}: 연결 ${n}년치 · ${LAST_YEAR}년 매출 ${eok(before)}억 → ${eok(e.cache.years[LAST_YEAR]?.rev)}억${left ? ` · ${left}년치는 못 받아 다음 실행에서` : ""}`);
+        if (!left) delete e.cache.fs;
+        await saveCache(e);
+      }
+      // 2) 가장 오래된 연도가 12개월이 안 되면 뺀다 (분할·설립 첫해)
+      for (let i = 0; i < 3; i++) {
+        const y = usableYears(e.cache.years, YEARS, kind)[0]?.year;
+        if (!y || e.cache.years[y].mon !== undefined || budgetOut) break;
+        const mon = await fetchMonths(e.corp, y);
+        if (mon === undefined) break;
+        e.cache.years[y].mon = mon;
+        await saveCache(e);
+        if (!shortYear(e.cache.years[y])) break;
+        console.log(`[joker] ${e.corp.name} ${y}년은 ${mon}개월치 실적이라 판정에서 뺍니다`);
+      }
+    };
     const verdictRow = async (t, market) => {
       const corp = byStock.get(t.t);
       const base = { market, name: corp?.name || t.n, ticker: t.t };
@@ -608,11 +650,12 @@ async function main() {
       // 정식 판정(10년 완비)을 먼저 보고, 안 되면 추가 판정(최근 연속 SERIES_MIN_YEARS 년 이상)으로 계산
       const fkind = kind === "fin" ? "fin" : "normal";
       const fopts = { kind: fkind, name: corp.name, infra: t.k === "infra" || t.infra === true };
+      if (e) await fixYears(e, fkind);
       // 가점(주주환원 3년 평균)용: 직전 2개년 자사주 매입액이 없는 예전 캐시는 그 두 항목만 한 번 채운다 (판정에 쓰는 재무 숫자는 건드리지 않는다)
       for (const y of [LAST_YEAR - 1, LAST_YEAR - 2]) {
         const v = e?.cache.years[y];
         if (!v || v.tsBuy !== undefined || budgetOut) continue;
-        const got = await fetchYear(e.corp, y, e.cache.fs);
+        const got = await fetchYear(e.corp, y);
         if (got === undefined) continue; // DART 를 못 받았으면 다음 실행에서
         v.tsBuy = got?.data.tsBuy ?? null; v.tsSell = got?.data.tsSell ?? null;
         await saveCache(e);
@@ -620,7 +663,7 @@ async function main() {
       const f = e ? (kind !== "fin" && fundOf(e.cache.years, fopts)) || fundOf(e.cache.years, { ...fopts, minYears: SERIES_MIN_YEARS }) : null;
       if (!f) {
         // 사유를 구분해 보여준다: 연도 자체가 비면 상장 이력 문제, 연도는 다 있는데 항목이 비면 공시 항목 문제
-        const got = e ? YEARS.filter((y) => e.cache.years[y]).length : 0;
+        const got = e ? YEARS.filter((y) => e.cache.years[y] && !shortYear(e.cache.years[y])).length : 0;
         const firstGot = e ? YEARS.find((y) => e.cache.years[y]) : null;
         // 금융업은 DART 전자 재무제표가 2023년치부터만 조회된다 (2026-12 KB금융·신한지주·삼성생명 등 6개사 모두 2023~2025 3년치).
         // 상장 이력 문제로 적으면 사실과 다르므로 따로 안내한다
@@ -637,6 +680,8 @@ async function main() {
       const short = f.n < YEARS.length;
       const notes = [];
       if (f.n < YEARS.length) notes.push(`최근 ${f.n}년(${f.span}) 사업보고서 기준으로 계산했습니다. 10년 기준은 ${f.n}년으로 바꿔 적용합니다`);
+      const cut = YEARS.find((y) => y < f.lastYear - f.n + 1 && shortYear(e.cache.years[y]));
+      if (cut) notes.push(`${cut}년은 ${e.cache.years[cut].mon}개월치 실적이라 뺐습니다`);
       if (kind === "fin") notes.push(`금융주 트랙: FCF 전환율·매출 정체·이익률 추세는 판정 불가로 두고, 재무 생존은 ${f.insurer ? "보험 합산비율(계산 불가라 판정 불가)" : "ROA"}로 봅니다`);
       if (kind === "holding") notes.push("지주회사라 연결재무제표(자회사 실적 포함) 기준으로 일반 기업과 같은 기준을 적용합니다");
       if (kind === "reit") notes.push("리츠는 차입이 구조적이라 원칙 3(재무 생존) 결과를 감안해서 보세요");

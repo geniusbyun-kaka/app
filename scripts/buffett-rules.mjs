@@ -59,10 +59,14 @@ export function dcfFair(oeEok, netCashEok, shares, g, r, tg) {
   return (pv1 + pv2 + netCashEok * 1e8) / shares;
 }
 
+// 실적이 12개월이 안 되는 연도 (분할·설립 첫해, 결산월 변경). mon 은 판정 시리즈가 가장 오래된 연도에 채워 넣는다.
+// 예: LG에너지솔루션 2020년은 12월 한 달치라 매출 성장률이 부풀려졌다 (2026-12-26)
+export const shortYear = (v) => v?.mon > 0 && v.mon < 12;
+
 // 최근부터 끊김 없이 이어진 사용 가능한 연도 (오래된 → 최근 순)
 export function usableYears(years, yearList, kind) {
   const fin = kind === "fin";
-  const ok = (v) => !!v && v.eq > 0 && v.ni != null && (fin || (v.rev > 0 && v.op != null && v.cfo != null && v.capex != null));
+  const ok = (v) => !!v && !shortYear(v) && v.eq > 0 && v.ni != null && (fin || (v.rev > 0 && v.op != null && v.cfo != null && v.capex != null));
   const ys = [];
   for (const y of [...yearList].reverse()) { if (!ok(years[y])) break; ys.unshift({ ...years[y], year: y }); }
   return ys;
@@ -125,6 +129,9 @@ export function fundamentals(years, yearList, opts = {}) {
   const ebitda = last.op != null ? last.op + (last.dep ?? 0) : null;
   const netCash = netDebt <= 0;
   const ndEbitda = netCash ? null : ebitda > 0 ? netDebt / ebitda : Infinity;
+  // 감가상각비를 재무제표에 따로 적지 않는 회사는 EBITDA 가 실제보다 작게 잡힌다. 그 상태로 통과하면 확실한 통과지만,
+  // 상한을 넘으면 정말 넘는지 알 수 없으므로 탈락이 아니라 '확인 못 함'으로 둔다 (2026-12-26 데이빗 결정)
+  const ndUnknown = !fin && !netCash && last.dep == null && !(ndEbitda <= (opts.infra ? R.ndEbitdaInfra : R.ndEbitda));
   const intCov = !fin && last.intExp > 0 && last.op != null ? last.op / last.intExp : null;
   const insurer = fin && INSURER.test(opts.name || "");
   const roaMed = fin ? median(ys.map((v) => (v.liab > 0 ? (v.ni / (v.liab + v.eq)) * 100 : null))) : null;
@@ -137,7 +144,7 @@ export function fundamentals(years, yearList, opts = {}) {
     roes, roeMed, roe3, profitYears, profitNeed, fcfConv, revCagr, revCagr5, revDowns3, revUps, revYoY, hasRev,
     margins, mLast, m5, k5, marginDown5, marginShrink, opCv, revWarn, rfRev, rfMargin,
     niGrowth, niTrend, niBroken, roeDown, impaired, dips, recovered, lastNi: last.ni, eq: last.eq,
-    normNi, netDebt, netCash, ebitda, ndEbitda, intCov, roaMed, oeNorm,
+    normNi, netDebt, netCash, ebitda, ndEbitda, ndUnknown, intCov, roaMed, oeNorm,
     debtRatio: last.liab != null ? (last.liab / last.eq) * 100 : null,
     capexCfo: cfoSum > 0 ? (ys.reduce((s, v) => s + v.capex, 0) / cfoSum) * 100 : null,
     buyback: last.tsBuy != null ? (last.tsBuy ?? 0) - (last.tsSell ?? 0) : null, // 원
@@ -183,8 +190,10 @@ function gate4(f) {
   const ndCap = f.infra ? R.ndEbitdaInfra : R.ndEbitda, icMin = f.infra ? R.intCovInfra : R.intCov, infra = f.infra ? " (인프라)" : "";
   return [
     { k: "ndEbitda", label: "순차입금 ÷ EBITDA", rule: `${n1(ndCap)}배 이하 또는 순현금${infra}`,
-      value: f.netCash ? `순현금 ${n0(-f.netDebt / 1e8)}억원` : f.ndEbitda === Infinity ? "EBITDA 적자" : `${n1(f.ndEbitda)}배`, pass: f.netCash || f.ndEbitda <= ndCap },
-    { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: `${icMin}배 이상${infra}`, note: f.intCov == null && !f.netCash ? "이자비용을 따로 적지 않아 순차입금 기준으로 봅니다" : null,
+      value: f.netCash ? `순현금 ${n0(-f.netDebt / 1e8)}억원` : f.ndUnknown ? "감가상각비 미공시" : f.ndEbitda === Infinity ? "EBITDA 적자" : `${n1(f.ndEbitda)}배`,
+      pass: f.netCash ? true : f.ndUnknown ? null : f.ndEbitda <= ndCap,
+      ...(f.ndUnknown ? { unknown: true, note: "재무제표에 감가상각비가 따로 적혀 있지 않아 EBITDA 를 정확히 계산할 수 없습니다" } : {}) },
+    { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: `${icMin}배 이상${infra}`, note: f.intCov == null && !f.netCash && !f.ndUnknown ? "이자비용을 따로 적지 않아 순차입금 기준으로 봅니다" : null,
       value: f.intCov != null ? `${n1(f.intCov)}배` : f.netCash ? "순현금" : "미공시", pass: f.intCov != null ? f.intCov >= icMin : f.netCash ? true : null },
   ];
 }
@@ -192,7 +201,7 @@ function gate4(f) {
 // 시세 없이 미리 거를 수 있는지 (조커픽 스크리닝용 · T3 의 ROE 8% 하한까지 열어 둔다)
 export function prePass(f, audit = null) {
   const all = [...gate2(f, R.roeNormT3), ...gate3(f, audit), ...gate4(f)];
-  return all.every((i) => i.pass !== false);
+  return all.every((i) => i.pass !== false && !i.unknown);
 }
 
 export const hurdleOf = (ktb) => Math.max(R.hurdleFloor, ktb + R.hurdleSpread);
@@ -313,7 +322,8 @@ export function judge(f, mkt = {}) {
   const failKeys = [];
   for (const gt of gates) for (const i of gt.items) if (i.pass === false) failKeys.push(...(i.sub?.length ? i.sub : [i.k]));
   const missingPrice = !price || !shares;
-  const verdict = failKeys.length ? "fail" : missingPrice ? "nodata" : "pass";
+  // 빚을 확인하지 못한 종목은 나머지를 다 통과해도 '통과'라고 하지 않는다 (판정 불가)
+  const verdict = failKeys.length ? "fail" : missingPrice || f.ndUnknown ? "nodata" : "pass";
   const liq = mkt.avgValueEok != null ? { value: r1(mkt.avgValueEok), days: R.liqDays, min: R.liqEok, pass: mkt.avgValueEok >= R.liqEok } : null;
   return {
     rules: RULES_VERSION, verdict, failKeys, track, t1Quality: t1q, trackWhy, gates, t2,
