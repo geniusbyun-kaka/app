@@ -34,6 +34,10 @@ export function publishedEpisodes(now) {
 // 순위(rank)는 화면에 적지 않고 줄 순서에만 쓰므로 이번 실행 값을 따른다. judgedAt 은 판정을 계산한 날, priceDate 는 그때 쓴 주가의 거래일이다.
 // priceDate 를 적기 전에 만든 1·2회차는 2026-12-19(토) 오전 실행의 값이라 직전 거래일 12-18(금) 종가를 썼다.
 const PRICE_DATE_OF = { "2026-12-19": "2026-12-18" };
+// 2026-12-26 데이빗 결정: 최근 5년 EPS 성장률 기준과 PER 상한 15배는 이미 공개한 3회차부터 적용한다 (1·2회차는 그대로).
+// 그래서 3회차 이후인데 직전 행에 이 기준이 없으면 한 번만 새로 계산하고, 그다음 실행부터 다시 고정한다
+const EPS_FROM_EP = 3;
+const oldRules = (r) => !(r?.gates || []).some((g) => (g.items || []).some((i) => i.k === "epsGrow"));
 const hasVerdict = (r) => !!r && (r.verdict === "pass" || r.verdict === "fail" || r.verdict === "grey");
 export function lockRow(prev, live, prevDate) {
   // 2026-12-23 이전 행에 남은 옛 원칙 1(AI 판단, g1)은 화면(jkvFinOnly)과 똑같이 걷어낸 결과로 고정한다
@@ -66,6 +70,7 @@ export function freezeSeries(live, published, prevRows, target, { open = 0, prev
   while (ledger.length < target && queue.length) ledger.push(queue.shift().ticker);
   // 고정 종목이 이번 판정에서 일시적으로 판정 불가가 됐어도(데이터 장애) 공개했던 행을 그대로 쓴다
   const openSet = new Set((published || []).slice(0, open));
+  (published || []).slice(EPS_FROM_EP - 1, open).forEach((t) => { if (oldRules(prev.get(t)) && judgeable(byTicker.get(t))) openSet.delete(t); });
   const rowOf = (t) => {
     const r = byTicker.get(t);
     if (openSet.has(t) && judgeable(prev.get(t))) return lockRow(prev.get(t), r, prevDate);
