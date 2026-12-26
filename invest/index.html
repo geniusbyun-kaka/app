@@ -3904,7 +3904,7 @@ function jkvDetailHtml(r) {
   return `${jkvBizHtml(r)}${jkvPrinciplesHtml(r)}${v === "fail" ? "" : `<div class="jk-verdict">${jkvTag(r)}<span>${summary}</span></div>`}
     ${extraBox}
     ${jkvBasisHtml(r)}
-    ${r.gates.some((g) => g.items.some((i) => i.k === "epsGrow")) ? "" : '<p class="small faint" style="margin-top:4px">3회차까지는 5년 이익 성장 기준을 더하고 PER 상한을 15배로 낮추기 전의 기준으로 판정했습니다.</p>'}
+    ${r.gates.some((g) => g.items.some((i) => i.k === "epsGrow")) ? "" : '<p class="small faint" style="margin-top:4px">5년 이익 성장 기준을 더하고 PER 상한을 15배로 낮추기 전의 기준으로 판정했습니다.</p>'}
     ${jkJudgeHtml(r)}
     ${jkvNotes[r.ticker] ? `<div class="eyebrow" style="margin-top:14px">운영진 노트 · 숫자 밖의 맥락</div><p class="desc">${escHtml(jkvNotes[r.ticker])}</p>` : ""}`;
 }
