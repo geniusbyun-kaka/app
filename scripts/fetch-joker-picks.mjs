@@ -35,7 +35,7 @@ import { mkdir, writeFile, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
 import { yahooChart, withRetry } from "./yahoo.mjs";
-import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries, needsRejudge } from "./joker-series.mjs";
+import { SERIES_START, PUBLISHED_SEED, publishedEpisodes, freezeSeries, needsRejudge, unchecked } from "./joker-series.mjs";
 import { R, RULES_VERSION, fundamentals, usableYears, shortYear, prePass, judge, hurdleOf } from "./buffett-rules.mjs";
 import { claudeReady } from "./claude-translate.mjs";
 import { bizSource, bizDescribe, BIZ_VERSION, DOC_PARSER } from "./joker-biz.mjs";
@@ -68,6 +68,7 @@ const YEARS = Array.from({ length: 10 }, (_, i) => LAST_YEAR - 9 + i);
 
 let KTB10Y = Number(process.env.KTB10Y || 4.3); // 국고채 10년물 % · scripts/kr-topcap.json 의 ktb10y 로 갱신 (가격 게이트 허들·DCF 할인율)
 const BIZ_MAX = Number(process.env.BIZ_MAX || 40); // 한 번 실행에서 새로 만드는 사업 모델 설명 수 (나머지는 다음 주 · 시리즈 순서 앞쪽부터)
+const HELD_NOTICE_AHEAD = 4; // 확인이 필요한 종목은 차례가 오기 몇 자리 전부터 관리자에게 알릴지
 const MAX_PRICE_LOOKUPS = 200; // 주가·주식수 조회 상한 (시세 전 게이트 통과가 2026-12 기준 약 110개)
 
 // 금융업·스팩·리츠·지주사는 산식이 맞지 않아 이름으로 거른다 (보수적: 애매하면 제외)
@@ -416,35 +417,50 @@ async function fetchDividendInfo(corp, year) {
 
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fb; } };
 
+// 최근 사업보고서 원문 XML. 가장 최근 것이 원문 파일이 없는 '[첨부정정]' 문서면 그 앞의 같은 사업연도 보고서를 받는다
+// (2026-12-26: 한화에어로스페이스 · 삼성화재가 매주 이 이유로 실패했다)
+// 반환: { xml, item } · 사업보고서를 못 찾으면 null · DART 를 못 받으면 undefined
+async function fetchReport(corp) {
+  const j = await dartJson("list.json", { corp_code: corp.code, bgn_de: `${LAST_YEAR}0101`, pblntf_detail_ty: "A001", page_count: "20" });
+  if (!j) return undefined;
+  const all = (j.list || []).filter((x) => /사업보고서/.test(x.report_nm || ""));
+  if (!all.length) return null;
+  const period = (x) => (x.report_nm.match(/\((\d{4}\.\d{2})\)/) || [])[1];
+  for (const item of all.filter((x) => period(x) === period(all[0])).slice(0, 4)) {
+    const buf = await dartDocument(item.rcept_no, corp.name);
+    if (buf === false) continue; // 원문 파일이 없는 정정 문서
+    if (!buf) return undefined;
+    try {
+      let raw;
+      try { raw = unzipEntry(buf, new RegExp(`^${item.rcept_no}\\.xml$`)); } catch { raw = unzipEntry(buf, /\.xml$/i); }
+      const head = raw.subarray(0, 200).toString("latin1");
+      return { item, xml: /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8") };
+    } catch (e) {
+      // 압축이 깨졌거나 형식이 다르면 회사 이름만으로 쓰지 않고 다음 실행에서 다시 받는다
+      console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message}) — 다음 실행에서 다시`);
+      return undefined;
+    }
+  }
+  console.warn(`[joker] ${corp.name} 사업보고서 원문 파일이 DART 에 없습니다 — 다음 실행에서 다시`);
+  return undefined;
+}
+
 // 판정 시리즈 사업 모델 설명용: 최근 사업보고서 본문에서 '사업의 개요'·'주요 제품 및 서비스'를 꺼낸다 (회사당 2건 · 연 1회)
 // 반환: { overview, products, report } · 사업보고서를 못 찾으면 null · DART 를 못 받으면 undefined
 async function fetchBizSource(corp) {
-  const j = await dartJson("list.json", { corp_code: corp.code, bgn_de: `${LAST_YEAR}0101`, pblntf_detail_ty: "A001", page_count: "20" });
-  if (!j) return undefined;
-  const item = (j.list || []).find((x) => /사업보고서/.test(x.report_nm || ""));
-  if (!item) return null;
-  const buf = await dartDocument(item.rcept_no, corp.name);
-  if (!buf) return undefined; // 못 받았으면 설명을 만들지 않고 다음 실행에서 다시 (회사 이름만으로 쓰지 않는다)
-  try {
-    let raw;
-    try { raw = unzipEntry(buf, new RegExp(`^${item.rcept_no}\\.xml$`)); } catch { raw = unzipEntry(buf, /\.xml$/i); }
-    const head = raw.subarray(0, 200).toString("latin1");
-    const xml = /encoding=["']?(euc-kr|ks_c_5601)/i.test(head) ? new TextDecoder("euc-kr").decode(raw) : raw.toString("utf8");
-    const src = bizSource(xml);
-    if (!src.overview) {
-      // 다음에 고칠 수 있게 이 회사 보고서의 절 제목을 남긴다
-      const titles = [...xml.matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
-      console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명) · 제목 ${titles.length}개: ${titles.slice(0, 40).join(" / ").slice(0, 900)}`);
-    }
-    return { ...src, report: item.report_nm, noDoc: !src.overview };
-  } catch (e) {
-    // 압축이 깨졌거나 형식이 다르면 회사 이름만으로 쓰지 않고 다음 실행에서 다시 받는다
-    console.warn(`[joker] ${corp.name} 사업보고서 본문을 읽지 못했습니다 (${e.message}) — 다음 실행에서 다시`);
-    return undefined;
+  const got = await fetchReport(corp);
+  if (!got) return got; // 못 받았으면 설명을 만들지 않고 다음 실행에서 다시 (회사 이름만으로 쓰지 않는다)
+  const { xml, item } = got, src = bizSource(xml);
+  if (!src.overview) {
+    // 다음에 고칠 수 있게 이 회사 보고서의 절 제목을 남긴다
+    const titles = [...xml.matchAll(/<TITLE[^>]*>([\s\S]*?)<\/TITLE>/gi)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    console.warn(`[joker] ${corp.name} 사업보고서에서 '사업의 개요'를 찾지 못했습니다 (회사 이름으로만 설명) · 제목 ${titles.length}개: ${titles.slice(0, 40).join(" / ").slice(0, 900)}`);
   }
+  return { ...src, report: item.report_nm, noDoc: !src.overview };
 }
 // 사업보고서 본문 ZIP 은 큰 회사면 수십 MB 라 일반 조회의 30초 제한으로는 못 받는다
 // (2026-12-18 첫 실행에서 40개 중 30개가 시간 초과로 회사 이름만으로 설명됨). 따로 3분 제한, 3번까지 다시 시도한다
+// 반환: ZIP 버퍼 · 원문 파일이 없는 문서면 false · 못 받으면 null
 async function dartDocument(rcept, name) {
   let last;
   for (let a = 0; a < 3; a++) {
@@ -457,6 +473,7 @@ async function dartDocument(rcept, name) {
       // 정상 응답은 ZIP(PK). 아니면 DART 가 HTTP 200 으로 돌려준 오류 본문이다 (2026-12-18 한화에어로스페이스)
       if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) {
         const head = buf.subarray(0, 300).toString("utf8").replace(/\s+/g, " ");
+        if (/파일이 존재하지 않습니다/.test(head)) return false; // 다시 물어도 같은 답이라 재시도하지 않는다
         throw new Error(`ZIP 이 아닌 응답 ${buf.length}바이트: ${(head.match(/<message>([^<]*)/)?.[1] || head).slice(0, 120)}`);
       }
       return buf;
@@ -744,6 +761,8 @@ async function main() {
     // 바뀌거나 사라지지 않게 한다. 다음 월요일 회차(공개 회차 + 1)까지 이번 실행에서 확정한다.
     const prevVerdicts = await readJson(path.join(OUT_DIR, "joker-verdicts.json"), null);
     const published = { kospi: [], kosdaq: [] };
+    const confirmed = (await readJson(new URL("./joker-confirmed.json", import.meta.url).pathname, {})).confirmed || {}; // 데이빗이 확인한 종목
+    const held = []; // 자동으로 확인하지 못한 기준이 있어 데이빗의 확인을 기다리는 종목 (공개 목록에서 뺀다)
     const openEp = publishedEpisodes(now); // 이미 공개된 회차까지는 공개 시점의 판정과 숫자를 그대로 쓴다 (joker-series.mjs)
     const targetEp = openEp + 1;
     // 공개된 회차 중 새 기준으로 한 번 다시 판정할 종목이면 공개 당시 주가의 날짜, 아니면 null
@@ -769,7 +788,9 @@ async function main() {
       out.forEach((r, i) => (r.rank = i + 1)); // rank 는 항상 이번 실행의 실제 시총 순위로 둔다
       // 시리즈가 새로 시작됐으면(seriesStart 가 바뀌면) 예전 공개 순서를 이어받지 않는다 (2026-12-15 제2 원칙으로 1회차부터 다시)
       const same = prevVerdicts?.seriesStart === SERIES_START && prevVerdicts?.rules === RULES_VERSION;
-      const frozen = freezeSeries(out, same ? prevVerdicts?.published?.[key] ?? PUBLISHED_SEED[key] : PUBLISHED_SEED[key], same ? prevVerdicts?.[key] : null, targetEp, { open: openEp, prevDate: prevVerdicts?.updated });
+      const frozen = freezeSeries(out, same ? prevVerdicts?.published?.[key] ?? PUBLISHED_SEED[key] : PUBLISHED_SEED[key], same ? prevVerdicts?.[key] : null, targetEp, { open: openEp, prevDate: prevVerdicts?.updated, confirmed });
+      // near: 몇 회차 안에 차례가 올 종목인지 (미리 확인을 부탁할 만큼 가까운지)
+      for (const r of frozen.held) held.push({ r, items: unchecked(r, confirmed).map((i) => i.label.split(" (")[0]), near: r.rank <= (frozen.rows.filter((x) => frozen.published.includes(x.ticker)).at(-1)?.rank ?? 0) + HELD_NOTICE_AHEAD });
       verdicts[key] = frozen.rows;
       published[key] = frozen.published;
     }
@@ -828,7 +849,19 @@ async function main() {
       }).catch((e) => { console.warn(`[joker] 관리자 알림 실패: ${e.message}`); return false; });
       if (sent) biz.notified.push(...newFlags.map((r) => r.ticker));
     }
-    if (claudeReady() || newFlags.length) await writeFile(bizFile, JSON.stringify(biz, null, 1));
+    // 확인을 기다리는 종목: 차례가 가까운 것만 관리자 폰으로 한 번 알린다 (2026-12-26 데이빗 결정: 확인받지 못한 종목은 올리지 않는다)
+    if (held.length) console.log(`[joker] 자동으로 확인 못 해 공개를 멈춘 종목 ${held.length}개 (데이빗 확인 필요): ${held.map((h) => `${h.r.name}(${h.r.ticker} · ${h.items.join(", ")})`).join(", ")}`);
+    biz.heldNotified = (biz.heldNotified || []).filter((t) => held.some((h) => h.r.ticker === t));
+    const newHeld = held.filter((h) => h.near && !biz.heldNotified.includes(h.r.ticker));
+    if (newHeld.length) {
+      const sent = await sendAdminPush({
+        title: "버핏 판정 확인 필요",
+        body: `${newHeld.map((h) => `${h.r.name}(${h.items.join(", ")})`).join(" · ")}: 자동으로 확인하지 못했어요. 확인해 주시기 전까지 공개하지 않고 다음 종목을 먼저 올립니다.`,
+        url: "./?go=joker", tag: "mopick-joker-held",
+      }).catch((e) => { console.warn(`[joker] 관리자 알림 실패: ${e.message}`); return false; });
+      if (sent) biz.heldNotified.push(...newHeld.map((h) => h.r.ticker));
+    }
+    if (claudeReady() || newFlags.length || newHeld.length) await writeFile(bizFile, JSON.stringify(biz, null, 1));
     await writeFile(path.join(OUT_DIR, "joker-verdicts.json"), JSON.stringify({
       updated: now.toISOString().slice(0, 10),
       seriesStart: SERIES_START, // 첫 공개 주의 월요일. 앱이 이 날부터 매주 코스피·코스닥 1종목씩 공개한다
