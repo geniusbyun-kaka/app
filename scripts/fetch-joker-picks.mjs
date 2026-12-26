@@ -98,7 +98,7 @@ function corpKind(name, k) {
 
 let calls = 0, budgetOut = false, timeOut = false;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function dart(pathname, params = {}) {
+async function dart(pathname, params = {}, ms = 30000) {
   if (!timeOut && Date.now() - T0 > TIME_BUDGET_MIN * 60000) {
     timeOut = true;
     console.warn(`[joker] 시간 예산 ${TIME_BUDGET_MIN}분 도달 — 남은 조회는 다음 실행으로 미루고 지금까지의 캐시를 저장합니다`);
@@ -110,7 +110,7 @@ async function dart(pathname, params = {}) {
   let res;
   try {
     res = await withRetry(async () => {
-      const r = await fetch(url, { signal: AbortSignal.timeout(30000) }); // 매달리는 소켓은 30초에 끊고 재시도
+      const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); // 매달리는 소켓은 끊고 재시도 (본문까지 이 시간 안에 받아야 한다)
       if (!r.ok) throw new Error(`${r.status} for ${pathname}`);
       return r;
     });
@@ -169,9 +169,16 @@ function unzipEntry(buf, nameRe) {
 // 상장사 목록은 주 단위로 거의 안 변하므로, 재무 수집은 멈추더라도 기존 캐시와 야후 시세로
 // 주간 픽·판정 시리즈는 그대로 나온다.
 const UNIVERSE_RETRY_WAIT_MS = Number(process.env.UNIVERSE_RETRY_WAIT_MS || 90000);
+// 목록은 주 1회만 새로 받는다: 같은 주에 작업을 다시 돌리면 지난번 목록을 그대로 쓴다 (DART 에 같은 큰 파일을 거듭 요청하지 않게 · 2026-12-26)
+const UNIVERSE_FRESH_MS = 6 * 864e5;
 async function fetchUniverse() {
   const cachePath = path.join(OUT_DIR, "corp-code.json");
-  let corps = null;
+  let corps = null, reuse = false;
+  const saved = await readJson(cachePath, null);
+  if (saved?.corps?.length && now - new Date(saved.updated) < UNIVERSE_FRESH_MS) {
+    corps = saved.corps; reuse = true;
+    console.log(`[joker] 상장사 목록은 ${String(saved.updated).slice(0, 10)} 에 받은 것을 그대로 씁니다 (주 1회만 새로 받음)`);
+  }
   for (let attempt = 0; attempt < 2 && !corps; attempt++) {
     if (attempt) {
       if (timeOut) break; // 시간 예산 도달이면 재시도해도 소용없다
@@ -179,7 +186,7 @@ async function fetchUniverse() {
       await sleep(UNIVERSE_RETRY_WAIT_MS);
       budgetOut = false; // 네트워크 오류로 내려간 수집 플래그를 풀고 재시도 (또 실패하면 다시 내려간다)
     }
-    const res = await dart("corpCode.xml");
+    const res = await dart("corpCode.xml", {}, 180000); // 파일이 커서 30초로는 자주 끊겼다 (2026-11-28 이후 여러 번)
     if (!res) continue;
     let buf = null;
     try {
@@ -202,7 +209,7 @@ async function fetchUniverse() {
   }
   let universeSource = "live";
   if (corps) {
-    await writeFile(cachePath, JSON.stringify({ updated: now.toISOString(), corps }));
+    if (!reuse) await writeFile(cachePath, JSON.stringify({ updated: now.toISOString(), corps }));
   } else {
     const cached = await readJson(cachePath, null);
     if (cached?.corps?.length) {
