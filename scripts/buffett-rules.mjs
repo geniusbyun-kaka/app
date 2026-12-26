@@ -159,14 +159,21 @@ export function fundamentals(years, yearList, opts = {}) {
     }
   }
   // 재무 생존
-  const netDebt = (last.borrow ?? 0) - (last.cash ?? 0); // 원
+  // fl: 재무상태표에 차입금 줄이 없고 '금융부채' 로만 묶은 회사의 금융부채 합계. 주석에서 찾은 차입금(debt)이 있으면 그것을,
+  // 없으면 합계를 차입금의 최대치로 본다 (debtMax: 최대치로도 통과하면 확실한 통과, 넘으면 알 수 없음)
+  const debtMax = !(last.borrow > 0) && last.fl > 0 && last.debt == null;
+  const netDebt = (last.borrow > 0 ? last.borrow : last.debt ?? last.fl ?? 0) - (last.cash ?? 0); // 원
   const ebitda = last.op != null ? last.op + (last.dep ?? 0) : null;
   const netCash = netDebt <= 0;
   const ndEbitda = netCash ? null : ebitda > 0 ? netDebt / ebitda : Infinity;
   // 감가상각비를 재무제표에 따로 적지 않는 회사는 EBITDA 가 실제보다 작게 잡힌다. 그 상태로 통과하면 확실한 통과지만,
   // 상한을 넘으면 정말 넘는지 알 수 없으므로 탈락이 아니라 '확인 못 함'으로 둔다 (2026-12-26 데이빗 결정)
-  const ndUnknown = !fin && !netCash && last.dep == null && !(ndEbitda <= (opts.infra ? R.ndEbitdaInfra : R.ndEbitda));
-  const intCov = !fin && last.intExp > 0 && last.op != null ? last.op / last.intExp : null;
+  // 주석의 두 표에서 읽은 숫자가 서로 달라(depAlt · intAlt) 어느 쪽을 쓰느냐에 따라 결과가 갈릴 때도 '확인 못 함'이다
+  const ndCap = opts.infra ? R.ndEbitdaInfra : R.ndEbitda, ndOk = (d) => last.op + d > 0 && netDebt / (last.op + d) <= ndCap;
+  const ndUnknown = !fin && !netCash && ((last.dep == null || debtMax) && !(ndEbitda <= ndCap) || (last.depAlt > 0 && ndOk(last.dep) !== ndOk(last.depAlt)));
+  const icMin = opts.infra ? R.intCovInfra : R.intCov;
+  const intSplit = last.intAlt > 0 && last.op / last.intExp >= icMin !== last.op / last.intAlt >= icMin;
+  const intCov = !fin && last.intExp > 0 && last.op != null && !intSplit ? last.op / last.intExp : null;
   const insurer = fin && INSURER.test(opts.name || "");
   const roaMed = fin ? median(ys.map((v) => (v.liab > 0 ? (v.ni / (v.liab + v.eq)) * 100 : null))) : null;
   // 오너 어닝스 (정상 이익 기준): 정상 순이익 + 감가상각 − min(감가상각, CAPEX 중앙값)
@@ -178,7 +185,7 @@ export function fundamentals(years, yearList, opts = {}) {
     roes, roeMed, roe3, profitYears, profitNeed, eg, fcfConv, revCagr, revCagr5, revDowns3, revUps, revYoY, hasRev,
     margins, mLast, m5, k5, marginDown5, marginShrink, opCv, revWarn, rfRev, rfMargin,
     niGrowth, niTrend, niBroken, roeDown, impaired, dips, recovered, lastNi: last.ni, eq: last.eq,
-    normNi, netDebt, netCash, ebitda, ndEbitda, ndUnknown, intCov, roaMed, oeNorm,
+    normNi, netDebt, netCash, debtMax, ebitda, ndEbitda, ndUnknown, noteTried: !!last.nt, intCov, roaMed, oeNorm,
     debtRatio: last.liab != null ? (last.liab / last.eq) * 100 : null,
     capexCfo: cfoSum > 0 ? (ys.reduce((s, v) => s + v.capex, 0) / cfoSum) * 100 : null,
     buyback: last.tsBuy != null ? (last.tsBuy ?? 0) - (last.tsSell ?? 0) : null, // 원
@@ -227,13 +234,16 @@ function gate4(f) {
     return [{ k: "roa", label: `ROA (${f.n}년 중앙값 · 순이익 ÷ 총자산)`, rule: `${n1(R.roaFin)}% 이상`, value: f.roaMed == null ? "–" : `${n1(f.roaMed * 1)}%`, pass: f.roaMed == null ? null : f.roaMed >= R.roaFin }];
   }
   const ndCap = f.infra ? R.ndEbitdaInfra : R.ndEbitda, icMin = f.infra ? R.intCovInfra : R.intCov, infra = f.infra ? " (인프라)" : "";
+  // 자동으로 확인하지 못한 줄: needCheck 가 있으면 데이빗이 확인하기 전까지 공개하지 않고, retry 는 사업보고서 주석을 아직 못 받아 본 것 (joker-series.mjs)
+  const UNSURE = "자동으로 확인 못 함", mark = { needCheck: true, ...(f.noteTried ? {} : { retry: true }) };
+  const intUnknown = f.intCov == null && !f.netCash;
   return [
     { k: "ndEbitda", label: "순차입금 ÷ EBITDA", rule: `${n1(ndCap)}배 이하 또는 순현금${infra}`,
-      value: f.netCash ? `순현금 ${n0(-f.netDebt / 1e8)}억원` : f.ndUnknown ? "감가상각비 미공시" : f.ndEbitda === Infinity ? "EBITDA 적자" : `${n1(f.ndEbitda)}배`,
+      value: f.netCash ? `순현금 ${n0(-f.netDebt / 1e8)}억원${f.debtMax ? " 이상" : ""}` : f.ndUnknown ? UNSURE : f.ndEbitda === Infinity ? "EBITDA 적자" : `${n1(f.ndEbitda)}배${f.debtMax ? " 이하" : ""}`,
       pass: f.netCash ? true : f.ndUnknown ? null : f.ndEbitda <= ndCap,
-      ...(f.ndUnknown ? { unknown: true, note: "재무제표에 감가상각비가 따로 적혀 있지 않아 EBITDA 를 정확히 계산할 수 없습니다" } : {}) },
-    { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: `${icMin}배 이상${infra}`, note: f.intCov == null && !f.netCash && !f.ndUnknown ? "이자비용을 따로 적지 않아 순차입금 기준으로 봅니다" : null,
-      value: f.intCov != null ? `${n1(f.intCov)}배` : f.netCash ? "순현금" : "미공시", pass: f.intCov != null ? f.intCov >= icMin : f.netCash ? true : null },
+      ...(f.ndUnknown ? { ...mark, unknown: true, note: "사업보고서에서 차입금이나 감가상각비를 자동으로 확실히 읽지 못했습니다" } : {}) },
+    { k: "intCov", label: "이자보상배율 (영업이익 ÷ 이자비용)", rule: `${icMin}배 이상${infra}`, note: intUnknown ? "사업보고서에서 이자비용을 자동으로 확실히 읽지 못했습니다" : null, ...(intUnknown ? mark : {}),
+      value: f.intCov != null ? `${n1(f.intCov)}배` : f.netCash ? "순현금" : UNSURE, pass: f.intCov != null ? f.intCov >= icMin : f.netCash ? true : null },
   ];
 }
 
@@ -362,7 +372,8 @@ export function judge(f, mkt = {}) {
   for (const gt of gates) for (const i of gt.items) if (i.pass === false) failKeys.push(...(i.sub?.length ? i.sub : [i.k]));
   const missingPrice = !price || !shares;
   // 빚이나 이익 성장을 확인하지 못한 종목은 나머지를 다 통과해도 '통과'라고 하지 않는다 (판정 불가)
-  const verdict = failKeys.length ? "fail" : missingPrice || gates.some((gt) => gt.items.some((i) => i.unknown)) ? "nodata" : "pass";
+  const verdict = failKeys.length ? "fail" : missingPrice || gates.some((gt) => gt.items.some((i) => i.unknown && !i.needCheck)) ? "nodata"
+    : gates.some((gt) => gt.items.some((i) => i.needCheck)) ? "grey" : "pass"; // grey: 탈락은 없지만 자동으로 확인하지 못한 기준이 있음 (데이빗이 확인해야 공개된다)
   const liq = mkt.avgValueEok != null ? { value: r1(mkt.avgValueEok), days: R.liqDays, min: R.liqEok, pass: mkt.avgValueEok >= R.liqEok } : null;
   return {
     rules: RULES_VERSION, verdict, failKeys, track, t1Quality: t1q, trackWhy, gates, t2,
