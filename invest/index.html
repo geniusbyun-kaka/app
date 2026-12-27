@@ -486,7 +486,7 @@ html.gated,html.gated body{overflow:hidden}
 .guest-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:14px;line-height:1.55;color:var(--ink-2)}
 .guest-bar[hidden]{display:none}
 .guest-bar span{flex:1;min-width:200px}
-html.guest .tab[data-tab]:not([data-tab="intro"]):not([data-tab="news"]),html.guest .bottom-nav [data-bn]:not([data-bn="intro"]):not([data-bn="news"]){opacity:.5}
+html.guest .tab[data-tab]:not([data-tab="intro"]):not([data-tab="news"]):not([data-tab="support"]),html.guest .bottom-nav [data-bn]:not([data-bn="intro"]):not([data-bn="news"]){opacity:.5}
 /* 카카오 로그인: 카카오 디자인 가이드 색 (노랑 #FEE500 · 검정 라벨) */
 .gate-or{display:flex;align-items:center;gap:12px;color:var(--gate-ink-2);font-size:13px}
 .gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--gate-field-line)}
@@ -809,7 +809,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   </header>
 
   <div id="notice" class="notice" hidden></div>
-  <div class="guest-bar" id="guest-bar" hidden><span>로그인 없이 둘러보는 중입니다. 지금은 <b>홈</b>과 <b>뉴스</b>만 볼 수 있어요. 레전드 포트폴리오·매수 가격·알림은 무료 가입 후 이용할 수 있습니다.</span><button class="btn primary" type="button" id="guest-login">로그인 · 무료 가입</button></div>
+  <div class="guest-bar" id="guest-bar" hidden><span>로그인 없이 둘러보는 중입니다. 지금은 <b>홈</b>과 <b>뉴스</b>, <b>문의</b>만 볼 수 있어요. 레전드 포트폴리오·매수 가격·알림은 무료 가입 후 이용할 수 있습니다.</span><button class="btn primary" type="button" id="guest-login">로그인 · 무료 가입</button></div>
 
   <div class="strip" id="strip">
     <span class="strip-item" id="strip-nq"><span class="k">나스닥 선물</span><span class="v num">–</span></span>
@@ -1367,10 +1367,14 @@ function setAuthMsg(text, error) { auth.msg = text || ""; auth.msgError = !!erro
 const userName = () => auth.profile?.display_name || auth.user?.user_metadata?.display_name || "";
 const needName = () => !!(auth.user && auth.profile && !userName());
 // ── 로그인 없이 둘러보기 (2026-12-11) ──
-// 첫 화면에서 '로그인 없이 둘러보기'를 누르면 이 기기에 md:guest 를 기억하고 홈(소개)·뉴스 탭만 연다.
+// 첫 화면에서 '로그인 없이 둘러보기'를 누르면 이 기기에 md:guest 를 기억하고 홈(소개)·뉴스·문의 탭만 연다.
 // 다른 탭·My Page·라운지·요금제를 누르면 그때 로그인 화면을 띄우고(auth.gateAsk), '둘러보기로 돌아가기'로 닫을 수 있다.
 // 로그인하면 md:guest 를 지워, 나중에 로그아웃하면 다시 처음 로그인 화면이 보인다.
-const GUEST_TABS = ["intro", "news"];
+// 문의 탭은 비회원에게 입력 폼 대신 메일 주소를 보여준다 (2026-12-27, renderSupport)
+const GUEST_TABS = ["intro", "news", "support"];
+const SUPPORT_EMAIL = "mopick.support@gmail.com";
+const supportMailto = (subject) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
+const gateHelp = () => `<p class="gate-note gate-legal" style="text-align:center">로그인이 안 되나요? <a href="${supportMailto("[모픽] 로그인 문의")}">메일로 문의하기</a><br>${SUPPORT_EMAIL}</p>`;
 const AUTH_TOKEN_KEY = "sb-hzzmzpsjuovijtananmf-auth-token";
 function guestOn() { try { return localStorage.getItem("md:guest") === "1" && !localStorage.getItem(AUTH_TOKEN_KEY); } catch { return false; } }
 const isGuest = () => !!sb && !auth.user && guestOn();
@@ -1390,6 +1394,8 @@ function updateGate() {
   document.documentElement.classList.toggle("gated", show);
   document.documentElement.classList.toggle("guest", isGuest());
   $("#guest-bar").hidden = !isGuest();
+  // 문의 탭을 연 채 로그인·로그아웃하면 회원용 폼과 비회원용 메일 안내를 바꿔 그린다
+  if (state.curTab === "support" && $("#panel-support").dataset.mode !== supportMode()) renderSupport();
   if (show) { renderGate(); if (!was) $("#gate input")?.focus(); }
 }
 function renderGate() {
@@ -1435,7 +1441,8 @@ function renderGate() {
         ${msg}
         <button class="gate-btn" type="submit" ${dis}>${auth.busy ? "확인 중…" : "계속"}</button>
       </form>
-      <div class="gate-links"><button type="button" id="gate-resend" ${dis}>메일 다시 받기</button><button type="button" id="gate-back" ${dis}>다른 이메일로</button></div>`;
+      <div class="gate-links"><button type="button" id="gate-resend" ${dis}>메일 다시 받기</button><button type="button" id="gate-back" ${dis}>다른 이메일로</button></div>
+      ${gateHelp()}`;
     return;
   }
   const guestBack = auth.gateAsk && guestOn();
@@ -1456,7 +1463,8 @@ function renderGate() {
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.75 3 2.5 6.36 2.5 10.5c0 2.64 1.73 4.96 4.35 6.3l-.9 3.37c-.08.3.26.54.52.37l3.97-2.64c.5.06 1.02.1 1.56.1 5.25 0 9.5-3.36 9.5-7.5S17.25 3 12 3Z"/></svg>
       카카오로 계속하기
     </button>
-    <button class="gate-guest" type="button" id="gate-guest" ${dis}>${guestBack ? "둘러보기로 돌아가기" : "로그인 없이 둘러보기"}</button>`;
+    <button class="gate-guest" type="button" id="gate-guest" ${dis}>${guestBack ? "둘러보기로 돌아가기" : "로그인 없이 둘러보기"}</button>
+    ${gateHelp()}`;
 }
 // 카카오 OAuth: Supabase 의 카카오 공급자를 쓴다. 성공하면 카카오 동의 화면으로 이동했다가
 // 돌아오고, 세션은 supabase-js 가 주소의 토큰으로 자동 복원한다 (onAuthStateChange 가 받음).
@@ -4625,7 +4633,7 @@ function gotoStock(sym) {
   ensureStockIndex().then(() => selectStock(sym)).then(() => { $("#stock-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }); }).catch(() => {});
 }
 function selectTab(name, fromPop) {
-  // 둘러보기 중에는 홈·뉴스만. 다른 탭을 누르면 로그인 화면을 띄우고 지금 화면에 머문다 (처음 열 때는 홈으로)
+  // 둘러보기 중에는 홈·뉴스·문의만. 다른 탭을 누르면 로그인 화면을 띄우고 지금 화면에 머문다 (처음 열 때는 홈으로)
   if (isGuest() && !GUEST_TABS.includes(name)) {
     if (state.curTab && GUEST_TABS.includes(state.curTab)) { askLogin(); if (fromPop) { try { history.replaceState({ tab: state.curTab }, "", "#" + state.curTab); } catch {} } return; }
     name = "intro";
@@ -4686,9 +4694,24 @@ $("#my-open").addEventListener("click", () => selectTab("my"));
 // ── 문의 및 건의사항 탭 ─────────────────────────────────────────
 // 문의는 Supabase inquiries 테이블에 저장된다 (본인 것만 읽기·쓰기 가능, 답변·상태는 관리자가
 // 대시보드 Table Editor 에서). 아이디 칸은 가입 이메일을 자동으로 채운다.
+// 둘러보기 중인 비회원은 테이블에 쓸 수 없으므로 폼 대신 메일 주소를 보여준다.
 const SP_STATUS = { open: '<span class="tag new">접수됨</span>', answered: '<span class="tag inc">답변 완료</span>', closed: '<span class="tag">종료</span>' };
+const SP_NOTICE = `<p class="small faint" style="margin-top:14px">안내: 모픽은 공시 숫자에 정해진 산식을 적용해 보여주는 <strong>계산 도구</strong>이며, <strong>개인 맞춤형 종목 추천이나 개인 투자 자문은 제공하지 않습니다</strong>. "제 상황에서 이 종목을 사도 될까요?" 같은 개별 투자 판단 문의에는 답변드리지 못하는 점 양해 부탁드립니다. 투자 판단과 책임은 본인에게 있습니다.</p>`;
+function supportMode() { return auth.user ? "user" : isGuest() ? "guest" : "wait"; }
 function renderSupport() {
   const p = $("#panel-support");
+  p.dataset.mode = supportMode();
+  if (p.dataset.mode === "guest") {
+    p.innerHTML = `<div class="card">
+    <div class="card-head"><h3>문의 및 건의사항</h3><span class="small faint">보내신 메일 주소로 답변드립니다</span></div>
+    <p class="desc">로그인이 안 되거나 가입 전에 궁금한 점이 있으면 아래 주소로 메일을 보내주세요.</p>
+    <p style="margin:12px 0;font-size:17px;font-weight:600;user-select:all;overflow-wrap:anywhere">${SUPPORT_EMAIL}</p>
+    <div class="form-actions"><a class="btn primary" style="text-decoration:none" href="${supportMailto("[모픽] 문의")}">메일 보내기</a></div>
+    <p class="small faint" style="margin-top:12px">버튼을 눌러도 메일 앱이 열리지 않으면 위 주소를 복사해 보내주세요. 가입하시면 이 화면에서 바로 문의를 남기고 답변도 확인할 수 있습니다.</p>
+    ${SP_NOTICE}
+  </div>`;
+    return;
+  }
   const email = auth.user?.email || "";
   p.innerHTML = `<div class="card">
     <div class="card-head"><h3>문의 및 건의사항</h3><span class="small faint">가입 이메일로 답변드립니다</span></div>
@@ -4699,7 +4722,7 @@ function renderSupport() {
       <div class="field"><label for="sp-body">내용</label><textarea id="sp-body" rows="6" maxlength="4000" placeholder="문의하실 내용이나 건의사항을 자세히 적어주세요"></textarea></div>
       <div class="form-actions"><button class="btn primary" type="submit" id="sp-send">보내기</button><span class="small faint" id="sp-msg" role="status"></span></div>
     </form>
-    <p class="small faint" style="margin-top:14px">안내: 모픽은 공시 숫자에 정해진 산식을 적용해 보여주는 <strong>계산 도구</strong>이며, <strong>개인 맞춤형 종목 추천이나 개인 투자 자문은 제공하지 않습니다</strong>. "제 상황에서 이 종목을 사도 될까요?" 같은 개별 투자 판단 문의에는 답변드리지 못하는 점 양해 부탁드립니다. 투자 판단과 책임은 본인에게 있습니다.</p>
+    ${SP_NOTICE}
   </div>
   <div class="card" id="sp-list"><div class="card-head"><h3>내 문의 내역</h3></div><div class="empty">불러오는 중…</div></div>`;
   renderSupportList();
