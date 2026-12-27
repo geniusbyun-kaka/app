@@ -3672,10 +3672,16 @@ async function runBhCompare() {
     <div class="bh-split" style="height:22px;margin-top:8px"><i style="--c:var(--bench);width:${cashPct * 100}%"></i><i style="--c:var(--nq);width:${(1 - cashPct) * 100}%"></i></div>
     <div class="bh-legend" style="font-size:14px"><span><span class="sw" style="--c:var(--bench)"></span>현금 <b>${cashAmt}</b> (${fmt.n(cashPct * 100, 0)}%)</span><span><span class="sw" style="--c:var(--nq)"></span>주식 <b>${stockAmt}</b> (${fmt.n((1 - cashPct) * 100, 0)}%)</span></div>`;
   const decHeld = priced.filter((r) => { const s = signal(r.sym); return /확대 비추천/.test(s.tag); });
+  // 실탄 적정(30~60%) 안에서도 원칙(30~40%)보다 많으면 그렇게 적는다. 화면에 보이는 반올림한 %로 비교한다
+  const myPct = Math.round(myCashPct * 100), brkPct = brkCashPct != null ? Math.round(brkCashPct * 100) : null;
+  const cashFitNote = myPct <= 40 ? " 원칙 범위에 들어와 있습니다."
+    : brkPct == null ? " 원칙보다 많은 편입니다."
+    : Math.abs(myPct - brkPct) <= 10 ? ` 원칙보다 많지만 버크셔(${brkPct}%)와 비슷한 수준입니다.`
+    : ` 원칙보다 많지만 버크셔(${brkPct}%)보다는 ${myPct < brkPct ? "적습니다" : "많습니다"}.`;
   live.innerHTML = `<div class="eyebrow" style="margin-top:4px">나의 포트폴리오 vs 버크셔 · 총 ${bhWon(total)}</div>
     ${splitBar(myCashPct, "나의 구성", bhWon(pf.cash || 0), bhWon(stockTotal))}
     ${brkCashPct != null ? splitBar(brkCashPct, "버크셔의 구성 (투자자산 기준)", `$${fmt.n(brkCash / 1e9, 0)}B`, `$${fmt.n(brkStocks / 1e9, 0)}B`) : ""}
-    <div class="jk-verdict" style="margin-top:14px">${myCashPct < 0.3 ? '<span class="tag exit">실탄 부족</span>' : myCashPct > 0.6 ? '<span class="tag new">현금 많음</span>' : '<span class="tag inc">실탄 적정</span>'}<span>내 현금 비중은 <strong>${fmt.n(myCashPct * 100, 0)}%</strong>입니다. 버핏식 원칙은 <strong>여유 자금의 30~40%</strong>를 실탄으로 두는 것이고, 버크셔는 지금 <strong>${brkCashPct != null ? fmt.n(brkCashPct * 100, 0) : "–"}%</strong>를 현금·단기 국채로 들고 있습니다.${myCashPct < 0.3 ? " 시장이 흔들릴 때 살 실탄이 부족한 편이니, 새 돈은 먼저 현금을 채우는 쪽을 생각해 보세요." : myCashPct > 0.6 ? " 실탄은 충분하니 적립식으로 주식 비중을 천천히 늘려도 됩니다." : " 원칙 범위에 들어와 있습니다."}</span></div>
+    <div class="jk-verdict" style="margin-top:14px">${myCashPct < 0.3 ? '<span class="tag exit">실탄 부족</span>' : myCashPct > 0.6 ? '<span class="tag new">현금 많음</span>' : '<span class="tag inc">실탄 적정</span>'}<span>내 현금 비중은 <strong>${fmt.n(myCashPct * 100, 0)}%</strong>입니다. 버핏식 원칙은 <strong>여유 자금의 30~40%</strong>를 실탄으로 두는 것이고, 버크셔는 지금 <strong>${brkCashPct != null ? fmt.n(brkCashPct * 100, 0) : "–"}%</strong>를 현금·단기 국채로 들고 있습니다.${myCashPct < 0.3 ? " 시장이 흔들릴 때 살 실탄이 부족한 편이니, 새 돈은 먼저 현금을 채우는 쪽을 생각해 보세요." : myCashPct > 0.6 ? " 실탄은 충분하니 적립식으로 주식 비중을 천천히 늘려도 됩니다." : cashFitNote}</span></div>
     ${stockTotal > 0 ? sectorCompareHtml(priced, stockTotal, f.latest.holdings) : ""}
     <div class="eyebrow" style="margin-top:18px">내 보유 종목에 대한 버크셔의 최근 움직임</div>
     <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>종목</th><th>평가액</th><th>내 비중</th><th>버크셔 비중</th><th>신호</th><th>근거 (최근 13F)</th></tr></thead><tbody>
