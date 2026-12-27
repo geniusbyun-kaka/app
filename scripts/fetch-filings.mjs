@@ -8,7 +8,7 @@
 //   thirdpoint.json 러브 · greenlight.json 아인혼 · himalaya.json 리 루
 //   patient.json 매클레모어 · firsteagle.json 퍼스트 이글 · tci.json 크리스 혼
 //   markel.json 톰 게이너 (마켈 그룹)
-//   events.json      13F 사이의 매매 공시 (Form 4 · Schedule 13D/G, 최근 200일)
+//   events.json      13F 사이의 매매 공시 (Form 4 · Schedule 13D/G, 최근 200일. 이미 읽은 Form 4 는 계속 남긴다)
 //   cusips.json      CUSIP → 티커 매핑 캐시 (OpenFIGI). 다음 실행에서 재사용
 //   sched13-index.json  13D/G 공시별 발행사·지분율 캐시. 같은 회사의 직전 공시 지분율(prevPercent)을 찾는 데 쓴다
 //   events-seen.json 읽어 봤지만 레전드의 매매가 아니었던 Form 4 · 13D/G (임원의 자사주 거래 등). 다음 실행에서 다시 받지 않는다
@@ -370,6 +370,14 @@ async function readSched13(ev) {
   const pm = xml.match(/<(?:[a-zA-Z0-9]+:)?[a-zA-Z]*[pP]ercent[a-zA-Z]*>[^<0-9]*([\d.]+)/);
   return { form: ev.form, filed: ev.filed, url: folder, ticker: null, issuer, issuerCik: issuerCik && /\d/.test(issuerCik) ? String(Number(issuerCik)) : null, side: "stake", percent: pm ? Number(pm[1]) : null };
 }
+// 최근 소식으로 읽는 공시는 filer 당 최근 EVENT_RECENT 건이면 충분하다. 다만 Form 4 는 실제 매매 단가가 있어
+// '최근 매수가' · '추정 평균단가' 계산에 계속 필요하므로, 그보다 오래됐어도(200일 안) 모두 남긴다.
+// 전에는 Form 4 도 최근 12건 밖이면 이미 읽은 것까지 지워져, 버크셔의 레나 매수(2026-09-17 ~ 10-02)가 11월 공시들에 밀려 빠지고
+// 최근 매수가가 실제 단가 대신 13F 추정치로 돌아가 있었다 (2026-12-27).
+// 아직 읽지 않은 오래된 Form 4 는 filer 당 한 번에 EVENT_BACKFILL 건까지만 새로 받는다 (SEC 요청을 아끼려고 나머지는 다음 실행에서 이어서).
+const EVENT_RECENT = 12;
+const EVENT_BACKFILL = 20;
+const isForm4 = (e) => /^4/.test(e.form || "");
 // seen: { "레전드 파일|공시 주소|양식": 제출일 }. 끝까지 읽었는데 남길 매매가 없던 공시만 적는다. 읽기에 실패한 공시는 적지 않아 다음 날 다시 읽는다
 async function collectEvents(results, prevEvents = [], seen = {}) {
   // 매일 실행 대비: 지난 실행(events.json)에서 이미 파싱한 공시는 EDGAR 를 다시 받지 않고 그대로 쓴다
@@ -385,13 +393,17 @@ async function collectEvents(results, prevEvents = [], seen = {}) {
     // CIK 비교가 놓치는 표기 차이를 이름(expect 부분 문자열)으로 한 번 더 거른다.
     const selfWords = [...(r.filer.expect || []), ...(r.filer.skipIssuers || [])];
     const isSelf = (e) => selfWords.some((w) => `${e.issuer || ""} ${e.ticker || ""}`.toLowerCase().includes(w));
-    for (const ev of (r.rawEvents || []).slice(0, 12)) { // filer 당 최근 12건이면 충분
+    let backfill = 0;
+    for (const [i, ev] of (r.rawEvents || []).entries()) {
+      const old = i >= EVENT_RECENT;
+      if (old && !isForm4(ev)) continue;
       const folder = `${EDGAR_WWW}/Archives/edgar/data/${ev.cik}/${ev.accession.replace(/-/g, "")}`;
       const key = `${r.filer.file}|${folder}|${ev.form}`;
       if (seen[key]) continue;
       const cached = prevByKey.get(key);
       // 증권 종류(security)를 기록하기 전에 저장된 Form 4 는 한 번 다시 읽는다
       if (cached && !(/^4/.test(ev.form) && cached.some((e) => e.side !== "stake" && !e.security))) { out.push(...cached); continue; }
+      if (old && ++backfill > EVENT_BACKFILL) { if (cached) out.push(...cached); continue; }
       try {
         let found; // null = 아직 읽을 수 없음
         if (/^4/.test(ev.form)) found = await readForm4(ev);
@@ -402,8 +414,12 @@ async function collectEvents(results, prevEvents = [], seen = {}) {
       } catch (err) { console.warn(`[13f] 이벤트 공시 ${ev.form} ${ev.accession} 파싱 실패: ${err.message}`); }
     }
   }
+  // 200일이 지났거나 이번에 제출 목록·공시를 받지 못했어도, 이미 읽어 둔 Form 4 는 다시 받지 않고 그대로 둔다
+  const have = new Set(out.map((e) => `${e.guru}|${e.url}|${e.form}`));
+  const files = new Set(FILERS.map((f) => f.file));
+  for (const [k, list] of prevByKey) if (!have.has(k) && isForm4(list[0]) && files.has(list[0].guru)) out.push(...list);
   out.sort((a, b) => b.filed.localeCompare(a.filed));
-  return out.slice(0, 60);
+  return out.filter((e, i) => i < 60 || isForm4(e));
 }
 
 // ── 13D/G 직전 지분율 (2026-12-14) ──
