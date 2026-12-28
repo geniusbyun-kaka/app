@@ -2446,13 +2446,12 @@ const GURUS = [
   { id: "buffett", name: "워렌 버핏", org: "버크셔 해서웨이", filer: "버크셔", ready: true, desc: "가치투자의 레전드. 버크셔 해서웨이 13F를 바탕으로 연속으로 사 모으는 종목과 그 근거를 보여드립니다." },
   { id: "ackman", name: "빌 애크먼", org: "퍼싱 스퀘어", filer: "퍼싱 스퀘어", ready: true, file: "pershing.json", desc: "소수 종목에 집중하는 행동주의 투자자. 2026년부터는 상장 모회사 Pershing Square, Inc.(NYSE: PS)가 13F를 공시합니다." },
   { id: "klarman", name: "세스 클라르만", org: "바우포스트 그룹", filer: "바우포스트", ready: true, file: "baupost.json", desc: "『안전마진』의 저자. 철저한 저평가 매수를 고집하는 절대수익형 가치투자자입니다." },
-  { id: "loeb", name: "대니얼 러브", org: "서드 포인트", filer: "서드 포인트", ready: true, file: "thirdpoint.json", desc: "행동주의와 이벤트 드리븐 전략을 함께 쓰는 서드 포인트 창업자입니다." },
+  { id: "gayner", name: "톰 게이너", org: "마켈 그룹", filer: "마켈", ready: true, file: "markel.json", minBuy: 10e6, desc: "버크셔처럼 보험사 자금으로 우량주를 사서 오래 보유하는 마켈 그룹의 CEO. 100종목이 넘는 좋은 기업을 조금씩 꾸준히 사 모읍니다." },
+  { id: "tci", name: "크리스 혼", org: "TCI 펀드", filer: "TCI", ready: true, file: "tci.json", desc: "경쟁자가 넘보기 어려운 기업 10곳 안팎에 크게 투자해 오래 보유하는 영국의 투자자. 경영진에게 적극적으로 의견을 내는 행동주의로도 유명합니다." },
   { id: "einhorn", name: "데이비드 아인혼", org: "그린라이트 캐피털", filer: "그린라이트", ready: true, file: "greenlight.json", desc: "저평가 매수와 공매도를 함께 쓰는 가치투자자. 밸류에이션에 엄격합니다." },
   { id: "lilu", name: "리 루", org: "히말라야 캐피털", filer: "히말라야", ready: true, file: "himalaya.json", desc: "찰리 멍거가 자금을 맡겼던 투자자. 극소수 종목을 아주 오래 보유합니다." },
   { id: "mclemore", name: "서맨사 매클레모어", org: "페이션트 캐피털", filer: "페이션트 캐피털", ready: true, file: "patient.json", desc: "빌 밀러와 레그 메이슨 펀드를 함께 운용했던 후계자. 역발상 성장주에 집중합니다." },
   { id: "firsteagle", name: "퍼스트 이글", org: "퍼스트 이글 인베스트먼트", filer: "퍼스트 이글", ready: true, file: "firsteagle.json", desc: "금과 우량주를 함께 담는 글로벌 가치투자 명가. 하방을 지키는 운용으로 유명합니다." },
-  { id: "tci", name: "크리스 혼", org: "TCI 펀드", filer: "TCI", ready: true, file: "tci.json", desc: "경쟁자가 넘보기 어려운 기업 10곳 안팎에 크게 투자해 오래 보유하는 영국의 투자자. 경영진에게 적극적으로 의견을 내는 행동주의로도 유명합니다." },
-  { id: "gayner", name: "톰 게이너", org: "마켈 그룹", filer: "마켈", ready: true, file: "markel.json", minBuy: 10e6, desc: "버크셔처럼 보험사 자금으로 우량주를 사서 오래 보유하는 마켈 그룹의 CEO. 100종목이 넘는 좋은 기업을 조금씩 꾸준히 사 모읍니다." },
 ];
 let guruPlan = null; try { guruPlan = localStorage.getItem("md:plan"); } catch {}
 updateLoungeBtn();
@@ -3001,7 +3000,7 @@ const findHolding = (holdings, sym) => (holdings || []).find((x) => x.ticker ===
 // 미국 시가총액 상위 50 언저리 종목 (수동 관리 · 새 13F 분기가 나올 때 한 번씩 갱신)
 const TOP50_US = new Set(["NVDA", "MSFT", "AAPL", "GOOGL", "AMZN", "META", "AVGO", "TSLA", "BRK-B", "LLY", "WMT", "JPM", "V", "ORCL", "MA", "XOM", "NFLX", "COST", "JNJ", "PG", "HD", "ABBV", "BAC", "PLTR", "KO", "UNH", "CRM", "PM", "GE", "CSCO", "WFC", "IBM", "ABT", "CVX", "LIN", "MCD", "INTU", "AMD", "MS", "GS", "AXP", "T", "ISRG", "PEP", "NOW", "RTX", "VZ", "QCOM", "AMGN", "BKNG"]);
 const RECO_MIN_BUY = 10e6; // 추천 종목은 대가 한 명당 이번 분기 매수액 $10M 이상만 센다
-const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", loeb: "러브", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글", tci: "크리스 혼", gayner: "게이너" };
+const GURU_SHORT = { buffett: "버핏", ackman: "애크먼", klarman: "클라르만", gayner: "게이너", tci: "크리스 혼", einhorn: "아인혼", lilu: "리 루", mclemore: "매클레모어", firsteagle: "퍼스트 이글" };
 // 13F 밖 매매 소식: filings 브랜치의 events.json (SEC Form 4 · 13D/G 자동 수집) + guru-news.json (수기 등록)
 let guruEventsPromise = null;
 // 같은 Form 4 가 공동 제출자(예: 퍼싱스퀘어 두 법인) CIK 마다 한 번씩 잡혀 같은 매매가 두 줄로 나오던 문제 (2026-12-11).
@@ -3020,7 +3019,7 @@ function ensureGuruEvents() {
     fetch(`${FILINGS_BASE}events.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { events: [] })),
     fetch(`guru-news.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { items: [] })),
   ]).then(([a, m]) => ({
-    auto: dedupeGuruEvents((a.status === "fulfilled" && a.value.events) || []),
+    auto: dedupeGuruEvents((a.status === "fulfilled" && a.value.events) || []).filter((e) => GURUS.some((g) => guruEventFile(g.id) === e.guru)), // 목록에서 빠진 레전드의 공시는 이름 없이 나오지 않게 뺀다
     manual: (m.status === "fulfilled" && m.value.items) || [],
   }));
   return guruEventsPromise;
@@ -5414,7 +5413,8 @@ $("#panel-buffett").addEventListener("click", (e) => {
 
 // ───────────────────────── 마이 페이지 (관심 종목 · 관심 대가 · 뉴스) ─────────────────────────
 function favStocks() { return cacheGet("md:favStocks") || []; }
-function favGurus() { return cacheGet("md:favGurus") || []; }
+// 목록에서 빠진 레전드(2026-12-28 대니얼 러브)를 관심 등록해 둔 회원도 있으므로, 지금 있는 레전드만 돌려준다. 다음에 저장할 때 계정에서도 정리된다
+function favGurus() { return (cacheGet("md:favGurus") || []).filter((id) => GURUS.some((g) => g.id === id)); }
 const isFavStock = (s) => favStocks().includes(s);
 const isFavGuru = (id) => favGurus().includes(id);
 function toggleFav(key, v) { const l = cacheGet(key) || []; const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); cacheSet(key, l); }
