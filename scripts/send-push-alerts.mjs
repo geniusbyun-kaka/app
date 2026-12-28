@@ -25,13 +25,12 @@ const GURUS = [
   { id: "buffett", file: "berkshire.json", short: "버핏", name: "워렌 버핏" },
   { id: "ackman", file: "pershing.json", short: "애크먼", name: "빌 애크먼" },
   { id: "klarman", file: "baupost.json", short: "클라르만", name: "세스 클라르만" },
-  { id: "loeb", file: "thirdpoint.json", short: "러브", name: "대니얼 러브" },
+  { id: "gayner", file: "markel.json", short: "게이너", name: "톰 게이너", minBuy: 10e6 }, // 100종목 넘게 수백만 달러씩 사 모아, 13F 매수는 $10M 이상만 알린다
+  { id: "tci", file: "tci.json", short: "크리스 혼", name: "크리스 혼" }, // short 를 "혼" 으로 줄이지 않는다: 수기 뉴스의 "아인혼" 에도 걸린다
   { id: "einhorn", file: "greenlight.json", short: "아인혼", name: "데이비드 아인혼" },
   { id: "lilu", file: "himalaya.json", short: "리 루", name: "리 루" },
   { id: "mclemore", file: "patient.json", short: "매클레모어", name: "서맨사 매클레모어" },
   { id: "firsteagle", file: "firsteagle.json", short: "퍼스트 이글", name: "퍼스트 이글" },
-  { id: "tci", file: "tci.json", short: "크리스 혼", name: "크리스 혼" }, // short 를 "혼" 으로 줄이지 않는다: 수기 뉴스의 "아인혼" 에도 걸린다
-  { id: "gayner", file: "markel.json", short: "게이너", name: "톰 게이너", minBuy: 10e6 }, // 100종목 넘게 수백만 달러씩 사 모아, 13F 매수는 $10M 이상만 알린다
 ];
 const SHARE_CLASS_ALIAS = { GOOG: "GOOGL", "LEN-B": "LEN", "HEI-A": "HEI", "BRK-A": "BRK-B", LILAK: "LILA", LLYVK: "LLYVA" };
 const alias = (t) => SHARE_CLASS_ALIAS[t] || t;

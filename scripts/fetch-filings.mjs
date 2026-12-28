@@ -5,9 +5,8 @@
 //
 // 결과물 (출력 폴더 기준): FILERS 에 등록된 투자자마다 JSON 하나
 //   berkshire.json 버핏 · pershing.json 애크먼 · baupost.json 클라르만
-//   thirdpoint.json 러브 · greenlight.json 아인혼 · himalaya.json 리 루
-//   patient.json 매클레모어 · firsteagle.json 퍼스트 이글 · tci.json 크리스 혼
-//   markel.json 톰 게이너 (마켈 그룹)
+//   markel.json 톰 게이너 (마켈 그룹) · tci.json 크리스 혼 · greenlight.json 아인혼
+//   himalaya.json 리 루 · patient.json 매클레모어 · firsteagle.json 퍼스트 이글
 //   events.json      13F 사이의 매매 공시 (Form 4 · Schedule 13D/G, 최근 200일. 이미 읽은 Form 4 는 계속 남긴다)
 //   cusips.json      CUSIP → 티커 매핑 캐시 (OpenFIGI). 다음 실행에서 재사용
 //   sched13-index.json  13D/G 공시별 발행사·지분율 캐시. 같은 회사의 직전 공시 지분율(prevPercent)을 찾는 데 쓴다
@@ -36,13 +35,12 @@ const FILERS = [
   { file: "berkshire.json", cik: "0001067983", name: "Berkshire Hathaway Inc", expect: ["berkshire"], dollarFloor: 5e9 },
   { file: "pershing.json", cik: "0001336528", name: "Pershing Square Capital Management, L.P.", expect: ["pershing"], dollarFloor: 5e8 },
   { file: "baupost.json", cik: "0001061768", name: "The Baupost Group, L.L.C.", expect: ["baupost"], dollarFloor: 5e8 },
-  { file: "thirdpoint.json", cik: "0001040273", name: "Third Point LLC", expect: ["third point"], dollarFloor: 5e8 },
+  { file: "markel.json", cik: "0001096343", name: "Markel Group Inc.", expect: ["markel"], dollarFloor: 5e8, skipIssuers: ["hagerty"] },
+  { file: "tci.json", cik: "0001647251", name: "TCI Fund Management Ltd", expect: ["tci fund"], dollarFloor: 5e9 },
   { file: "greenlight.json", cik: "0001489933", name: "DME Capital Management, LP (Greenlight Capital)", expect: ["greenlight", "dme"], dollarFloor: 5e8 },
   { file: "himalaya.json", cik: "0001709323", name: "Himalaya Capital Management LLC", expect: ["himalaya"], dollarFloor: 5e8 },
   { file: "patient.json", cik: "0001854794", name: "Patient Capital Management, LLC", expect: ["patient capital"], dollarFloor: 5e7 },
   { file: "firsteagle.json", cik: "0001325447", name: "First Eagle Investment Management, LLC", expect: ["first eagle"], dollarFloor: 5e9 },
-  { file: "tci.json", cik: "0001647251", name: "TCI Fund Management Ltd", expect: ["tci fund"], dollarFloor: 5e9 },
-  { file: "markel.json", cik: "0001096343", name: "Markel Group Inc.", expect: ["markel"], dollarFloor: 5e8, skipIssuers: ["hagerty"] },
 ];
 const EDGAR_DATA = process.env.EDGAR_BASE || "https://data.sec.gov";
 const EDGAR_WWW = process.env.EDGAR_BASE || "https://www.sec.gov";
@@ -502,11 +500,13 @@ async function main() {
     const prevEvents = (await loadCache("events.json"))?.events || [];
     const seen = (await loadCache("events-seen.json")) || {};
     const seenFrom = new Date(Date.now() - 210 * 86400000).toISOString().slice(0, 10); // 이벤트로 보는 200일보다 오래된 기록은 지운다
-    for (const [k, filed] of Object.entries(seen)) if (!(filed >= seenFrom)) delete seen[k];
+    const files = new Set(FILERS.map((f) => f.file)); // 목록에서 빠진 투자자의 기록도 지운다
+    for (const [k, filed] of Object.entries(seen)) if (!(filed >= seenFrom) || !files.has(k.split("|")[0])) delete seen[k];
     const events = await collectEvents(results, prevEvents, seen);
     await writeFile(path.join(OUT_DIR, "events-seen.json"), JSON.stringify(seen));
     try {
       const index = (await loadCache("sched13-index.json")) || {};
+      for (const [k, x] of Object.entries(index)) if (!files.has(x.guru)) delete index[k];
       await addPrevStakes(events, results, index);
       await writeFile(path.join(OUT_DIR, "sched13-index.json"), JSON.stringify(index));
       console.log(`[13f] 13D/G 직전 지분율 ${events.filter((e) => e.prevPercent != null).length}/${events.filter((e) => e.side === "stake").length}건 연결`);

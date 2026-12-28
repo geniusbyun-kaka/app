@@ -23,7 +23,7 @@ const CONCURRENCY = Number(process.env.CONCURRENCY || 4);
 const ENDED_DAYS = 10;
 // 투자 대가 13F 스냅샷 (filings 브랜치). 대가 보유 종목도 차트·현재가를 쓸 수 있게 스냅샷에 포함시킨다.
 const FILINGS_BASE = process.env.FILINGS_BASE || `https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || "geniusbyun-kaka/app"}/filings`;
-const GURU_FILES = ["berkshire.json", "pershing.json", "baupost.json", "thirdpoint.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json", "tci.json", "markel.json"];
+const GURU_FILES = ["berkshire.json", "pershing.json", "baupost.json", "markel.json", "tci.json", "greenlight.json", "himalaya.json", "patient.json", "firsteagle.json"];
 
 // 비교 도구에서 자주 쓰는 ETF. S&P 500 구성종목 목록에 없는 것들.
 const ETFS = [
@@ -41,6 +41,10 @@ const ETFS = [
   ["DIVO", "Amplify CWP Enhanced Dividend Income"], ["QYLD", "Global X Nasdaq 100 Covered Call (월배당)"], ["XYLD", "Global X S&P 500 Covered Call (월배당)"], ["RYLD", "Global X Russell 2000 Covered Call (월배당)"],
   ["SPHD", "Invesco S&P 500 High Div Low Vol (월배당)"], ["TLTW", "iShares 20+ Treasury BuyWrite (월배당)"], ["MAIN", "Main Street Capital (월배당 BDC)"], ["ARCC", "Ares Capital (BDC)"],
 ];
+
+// 레전드 목록에서 뺀 투자자만 들고 있던 종목 (2026-12-28 서드 포인트). 종목 탭 검색·차트와 회원의 관심·보유 종목이 끊기지 않게 계속 받는다
+const KEEP_US = ["APG", "APLD", "ARDT", "ASIC", "ASML", "AUR", "BHC", "BLCO", "CNK", "CORZ", "CTEV", "CYH", "DOCU", "EROC", "FLUT", "FLYX", "FND", "HUT",
+  "MTZ", "PINS", "RAL", "RBA", "RIOT", "SABR", "SPCX", "SPRY", "TDS", "TLN", "TTAN", "UNM", "WIX", "WOLF"];
 
 // 국내 배당주 (유가증권시장 .KS). 이름은 야후 메타로 갱신된다.
 const KR_DIV = [
@@ -336,12 +340,12 @@ async function main() {
     .filter(([symbol]) => !/[0-9]/.test(symbol) && !/(USD|EUR|GBP|JPY|CHF)$/.test(symbol))
     .map(([symbol, name]) => ({ symbol, name, sector: "대가 보유", kind: "stock", preferYahooName: true }));
   console.log(`[stocks] 투자 대가 보유 종목 추가: ${guruItems.length}개${guruItems.length ? ` (${guruItems.slice(0, 12).map((x) => x.symbol).join(", ")}${guruItems.length > 12 ? " …" : ""})` : ""}`);
-  // 뉴스로 등록된 매수·매도 종목 중 아직 목록에 없는 티커 추가 (이름은 야후 메타로 교체)
+  // 뉴스로 등록된 매수·매도 종목과 KEEP_US 중 아직 목록에 없는 티커 추가 (이름은 야후 메타로 교체)
   const knownAll = new Set([...known, ...guruItems.map((x) => x.symbol)]);
-  const newsItems = (await newsTickers())
+  const newsItems = [...new Set([...(await newsTickers()), ...KEEP_US])]
     .filter((symbol) => !knownAll.has(symbol))
     .map((symbol) => ({ symbol, name: symbol, sector: "대가 보유", kind: "stock", preferYahooName: true }));
-  if (newsItems.length) console.log(`[stocks] 뉴스 등록 종목 추가: ${newsItems.map((x) => x.symbol).join(", ")}`);
+  if (newsItems.length) console.log(`[stocks] 뉴스 등록·유지 종목 추가: ${newsItems.map((x) => x.symbol).join(", ")}`);
   const items = [...baseItems, ...guruItems, ...newsItems];
 
   const prevItems = new Map((prevIndex?.items || []).map((x) => [x.symbol, x]));
