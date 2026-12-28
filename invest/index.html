@@ -243,6 +243,10 @@ details.follow-more>summary{cursor:pointer;padding:8px 2px;font-size:13.5px;font
 .dv-cats .chip{flex:1 1 auto;font-size:13.5px;font-weight:600;padding:8px 14px;text-align:center}
 .dv-cats .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .dv-cats#dv-market .chip{font-size:14.5px;padding:9px 14px}
+/* My Page 관심 레전드 고르기: 이름을 누르면 바로 넣고 뺀다 */
+.guru-picks{margin:0 0 8px}
+.guru-picks .chip{font-size:14px;font-weight:600;padding:8px 14px}
+.guru-picks .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .dv-toggle{width:100%;text-align:center;font-weight:600;padding:9px 12px}
 .dv-toggle[aria-expanded="false"]::after{content:" ▾"}
 .dv-toggle[aria-expanded="true"]::after{content:" ▴"}
@@ -5438,7 +5442,8 @@ document.addEventListener("click", (e) => {
   if (fg) toggleFav("md:favGurus", fg.dataset.favGuru);
   saveCloudFavs();
   updateFavButtons();
-  if (!$("#panel-my").hidden) renderMyPage();
+  if ($("#panel-my").hidden) return;
+  if (fs) renderMyPage(); else refreshMyGurus();
 });
 // ── 관심 목록을 로그인 계정과 동기화 (profiles.favorites · supabase/schema.sql 최신본 필요) ──
 // 클라우드에 저장된 값이 있으면 이 기기에 그대로 내려받아 PC·모바일이 똑같이 보이고,
@@ -5715,7 +5720,7 @@ function legendFreshCardHtml(fresh, n) {
       : `<div class="empty">최근 ${GURU_FRESH_DAYS}일 동안 나온 레전드 매수·매도 공시가 없습니다</div>`}</div>`;
 }
 function freshGuruCardHtml(fresh) {
-  return `<div class="card fresh-card"><div class="card-head"><h3>🔔 관심 레전드 새 소식</h3><span class="small faint">최근 ${GURU_FRESH_DAYS}일 매수·매도</span></div>
+  return `<div class="card fresh-card" id="my-fresh"><div class="card-head"><h3>🔔 관심 레전드 새 소식</h3><span class="small faint">최근 ${GURU_FRESH_DAYS}일 매수·매도</span></div>
     ${fresh.map((x) => `<div class="fresh-item"><span class="d">${escHtml(x.date.slice(5))}</span><span class="fresh-badge">NEW</span><span style="min-width:0">${x.html}${x.url ? ` · <a href="${escHtml(x.url)}" target="_blank" rel="noopener">보기</a>` : ""}</span></div>`).join("")}</div>`;
 }
 // ── 나의 포트폴리오 기록: 실제 보유 종목·주식 수·매입단가·현금성 자산 ──
@@ -5894,16 +5899,17 @@ const STATUS_URL = params.get("status") || `https://raw.githubusercontent.com/${
 // 공시(13F · Form 4 · 13D/G)나 등록된 뉴스로 확인되면, push-alerts 워크플로가 평일 아침 그 회원의 알림 켠 기기로 보낸다 (scripts/send-push-alerts.mjs).
 // 2026-12-23 부터 나의 포트폴리오에 적은 보유 종목도 대상이다 (scripts/trade-alert.mjs).
 // Pro 이상 전용 (2026-12-12): Pro 미만이면 설명과 Pro 구독 버튼만 보여 준다. 실제 발송은 서버가 계정 등급(pro·max) 또는 관리자로 거른다.
-// 관심 레전드와 합침 (2026-12-15, 운영자 요청): 한 카드에 관심 레전드 목록(누르면 그 레전드 카드로)과 매매 알림 켜기를 같이 두고,
+// 관심 레전드와 합침 (2026-12-15, 운영자 요청): 한 카드에 관심 레전드 목록과 매매 알림 켜기를 같이 두고,
 // 관심 레전드 카드들이 바로 아래에 이어진다. 바로가기 타일도 '관심 레전드' 하나로 합쳤다.
-function mySellCardHtml(guruObjs = []) {
+// 레전드 전원의 이름을 늘 같은 순서로 보여 주고, 이름을 누르면 그 자리에서 관심 레전드에 넣고 뺀다 (2026-12-28 데이빗 요청)
+const myGuruTileText = (n) => `${n ? `${n}명` : "등록하기"} · ${!adminOn && planRank() < PLAN_RANK.pro ? "알림 Pro" : "매매 알림"}`;
+const myFavCountText = (stocks, gurus) => `관심 종목 ${stocks} · 관심 레전드 ${gurus}`;
+function mySellCardHtml() {
   const locked = !adminOn && planRank() < PLAN_RANK.pro;
-  const chips = guruObjs.length
-    ? guruObjs.map((g) => `<button class="chip" type="button" data-mygo="my-guru-${g.id}">${escHtml(GURU_SHORT[g.id] || g.name)}</button>`).join(" ")
-    : `<span class="faint">아직 없습니다.</span>`;
-  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 레전드 · 매매 알림</h3><button class="btn" type="button" data-mytab="buffett" style="margin-left:auto">레전드 추가 →</button></div>
-    <p class="small" style="margin:0 0 6px"><strong>관심 레전드</strong> ${chips}</p>
-    <p class="small faint" style="margin:0 0 14px">레전드 포트폴리오 탭에서 레전드 이름 옆 <strong>☆ 관심 등록</strong>을 누르면 여기에 추가되고, 아래 그 레전드 카드에서 <strong>상세 보기</strong>를 누르면 최근 매수·매도가 펼쳐집니다.</p>
+  const chips = GURUS.filter((g) => g.ready).map((g) => `<button class="chip" type="button" data-guru-pick="${g.id}" aria-pressed="${isFavGuru(g.id)}">${escHtml(GURU_SHORT[g.id] || g.name)}</button>`).join("");
+  return `<div class="card" id="my-sell-card"><div class="card-head"><h3>관심 레전드 · 매매 알림</h3><button class="btn" type="button" data-mytab="buffett" style="margin-left:auto">레전드 포트폴리오 →</button></div>
+    <div class="chips guru-picks" role="group" aria-label="관심 레전드 고르기">${chips}</div>
+    <p class="small faint" style="margin:0 0 14px">이름을 누르면 관심 레전드에 추가되고, 다시 누르면 빠집니다. 추가한 레전드는 아래에 카드로 나오고, <strong>상세 보기</strong>를 누르면 최근 매수·매도가 펼쳐집니다.</p>
     <p class="desc" style="margin-top:0"><strong>레전드 매수·매도 알림</strong> ${locked ? planLink("pro", "Pro ›", { feat: "보유·관심 종목 레전드 매수·매도 알림", tag: true }) : '<span class="tag plan-pro">Pro</span>'} <span class="small faint">평일 아침 · 뉴욕 장 마감 15분 뒤</span><br>관심 종목(☆)이나 <strong>나의 포트폴리오에 적은 보유 종목</strong>을 레전드가 <strong>매수</strong>하거나 <strong>매도</strong>하면 알려 드립니다. 관심 레전드로 등록하지 않은 레전드의 매매도 알려 드립니다.</p>
     ${locked
       ? `<p class="small faint" style="margin:0">이 알림은 ${planLink("pro", "Pro 구독", { feat: "보유·관심 종목 레전드 매수·매도 알림" })}부터 받을 수 있습니다. <button class="chip" type="button" id="my-sell-upsell">구독 안내 →</button></p>`
@@ -5915,7 +5921,7 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
   const sellLocked = !adminOn && planRank() < PLAN_RANK.pro;
   const tiles = [
     stocks ? { go: "my-stocks", i: "⭐", t: "관심 종목", n: `${stocks}종목` } : null,
-    { go: "my-sell-card", i: "👤", t: "관심 레전드", n: `${gurus.length ? `${gurus.length}명` : "등록하기"} · ${sellLocked ? "알림 Pro" : "매매 알림"}`, id: "my-tile-push" },
+    { go: "my-sell-card", i: "👤", t: "관심 레전드", n: myGuruTileText(gurus.length), id: "my-tile-push" },
     stocks || gurus.length ? { go: "my-news", i: "📰", t: "뉴스·공시", n: "최신 소식" } : null,
     { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: myPfTileText(), id: "my-tile-pf" },
     { go: "my-price-card", i: "🎯", t: "매입가 알림", n: sellLocked ? "Pro" : maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기", id: "my-tile-price" },
@@ -6234,10 +6240,10 @@ async function renderMyPage() {
   const alive = () => state.mySeq === seq && !p.hidden;
   const stocks = favStocks(), gurus = favGurus();
   const guruObjs = gurus.map((id) => GURUS.find((g) => g.id === id)).filter(Boolean);
-  const head = `<div class="card"><div class="card-head"><h3>My Page</h3><span class="small faint">관심 종목 ${stocks.length} · 관심 레전드 ${gurus.length}</span></div>
-    <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆</strong>를 누르면 관심 종목으로, 레전드 포트폴리오 탭이나 레전드 화면에서 <strong>☆</strong>를 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
+  const head = `<div class="card"><div class="card-head"><h3>My Page</h3><span class="small faint" id="my-fav-count">${myFavCountText(stocks.length, gurus.length)}</span></div>
+    <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆</strong>를 누르면 관심 종목으로, <strong>관심 레전드 · 매매 알림</strong> 카드에서 이름을 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
   if (!stocks.length && !gurus.length) {
-    p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>레전드 포트폴리오 탭 제목 옆의 ☆를 눌러 보세요.</div>
+    p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>바로 아래 카드에서 관심 있는 레전드 이름을 눌러 보세요.</div>
       <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + mySellCardHtml() + myPfCardHtml() + myExtraCardsHtml();
     initCommaInputs(p); if (myPf().holdings.length) myPfFillNames();
     fillMyExtras(alive);
@@ -6248,39 +6254,74 @@ async function renderMyPage() {
     myTilesHtml({ stocks: stocks.length, gurus: guruObjs.map((g) => g.id) }),
     `<div id="my-fresh" hidden></div>`,
     stocks.length ? `<div class="card" id="my-stocks"><div class="card-head"><h3>관심 종목</h3><span class="small faint">레전드들의 최근 매수가와 비교</span></div><div id="my-stocks-body"><div class="empty">13F 와 주가 이력으로 추정 단가를 계산하는 중…</div></div></div>` : "",
-    mySellCardHtml(guruObjs),
-    guruObjs.map((g) => `<div class="card" id="my-guru-${g.id}"><div class="card-head"><h3>${guruTitle(g)}</h3></div><div class="empty">13F 데이터를 불러오는 중…</div></div>`).join(""),
+    mySellCardHtml(),
+    guruObjs.map(myGuruLoadingHtml).join(""),
     `<div class="card" id="my-news"><div class="card-head"><h3>뉴스 및 공시</h3></div><div id="my-news-body"><div class="empty">불러오는 중…</div></div></div>`,
     myPfCardHtml(),
     myExtraCardsHtml(),
   ].join("");
   initCommaInputs(p); if (myPf().holdings.length) myPfFillNames();
   fillMyExtras(alive);
+  await fillMyFavs(alive);
+}
+const myGuruLoadingHtml = (g) => `<div class="card" id="my-guru-${g.id}"><div class="card-head"><h3>${guruTitle(g)}</h3></div><div class="empty">13F 데이터를 불러오는 중…</div></div>`;
+// 위쪽 카드(새 소식 · 관심 종목 표)의 높이가 바뀌어도 누르고 있던 레전드 이름이 화면에서 밀려나지 않게, 관심 레전드 카드의 위치를 지킨다
+function myKeepPos(change) {
+  const top = () => $("#my-sell-card")?.getBoundingClientRect().top;
+  const before = top(); change(); const after = top();
+  if (before == null || after == null || before > window.innerHeight) return; // 아직 카드까지 내려오지 않았으면 그대로 둔다
+  if (Math.abs(after - before) >= 1) window.scrollBy({ top: after - before, behavior: "instant" });
+}
+// 관심 레전드를 넣고 뺄 때: My Page 를 통째로 다시 그리지 않고 이름 버튼 · 숫자 · 레전드 카드만 고친 뒤,
+// 관심 레전드에 따라 달라지는 새 소식 · 관심 종목 표 · 뉴스를 뒤에서 다시 채운다
+function refreshMyGurus() {
+  const p = $("#panel-my"), stocks = favStocks(), gurus = favGurus();
+  if (!$("#my-news") || (!stocks.length && !gurus.length)) return myKeepPos(renderMyPage); // 관심 목록이 비었거나 막 생기면 화면 구성이 달라진다
+  $$("#panel-my [data-guru-pick]").forEach((b) => b.setAttribute("aria-pressed", String(gurus.includes(b.dataset.guruPick))));
+  $("#my-fav-count").textContent = myFavCountText(stocks.length, gurus.length);
+  $("#my-tile-push").textContent = myGuruTileText(gurus.length);
+  $$('#panel-my > [id^="my-guru-"]').forEach((el) => { if (!gurus.includes(el.id.slice("my-guru-".length))) el.remove(); });
+  for (const id of gurus) if (!$(`#my-guru-${id}`)) $("#my-news").insertAdjacentHTML("beforebegin", myGuruLoadingHtml(GURUS.find((g) => g.id === id)));
+  const page = state.mySeq;
+  fillMyFavs(() => state.mySeq === page && !p.hidden, myKeepPos);
+}
+// 관심 종목·레전드에 따라 달라지는 칸을 채운다. put 은 위쪽 카드를 바꿀 때 감싸는 함수 (이름을 눌러 다시 채울 때는 화면 위치를 지킨다)
+async function fillMyFavs(pageAlive, put = (change) => change()) {
+  const seq = (state.myFavSeq = (state.myFavSeq || 0) + 1);
+  const alive = () => state.myFavSeq === seq && pageAlive();
+  const stocks = favStocks(), gurus = favGurus();
+  const guruObjs = gurus.map((id) => GURUS.find((g) => g.id === id));
   // 관심 레전드의 최근 7일 매수·매도 이벤트가 있으면 맨 위에 하이라이트 카드를 띄우고 '본 것'으로 기록
-  if (gurus.length) ensureGuruEvents().then((evs) => {
+  ensureGuruEvents().then((evs) => {
     if (!alive()) return;
     const fresh = freshGuruEvents(evs, gurus);
     const holder = $("#my-fresh");
-    if (holder && fresh.length) { holder.outerHTML = freshGuruCardHtml(fresh); }
-    cacheSet("md:guruNewsSeen", fresh.map((x) => x.key));
+    if (holder) put(() => { holder.outerHTML = fresh.length ? freshGuruCardHtml(fresh) : `<div id="my-fresh" hidden></div>`; });
+    if (gurus.length) cacheSet("md:guruNewsSeen", fresh.map((x) => x.key));
     setMyNewsDot(false);
   }).catch(() => {});
+  const fillGurus = async () => {
+    for (const g of guruObjs) {
+      const html = await myGuruCardHtml(g);
+      if (!alive()) return;
+      const el = $(`#my-guru-${g.id}`); if (el) el.outerHTML = html;
+    }
+  };
+  const fillStocks = async () => {
+    if (!stocks.length) return;
+    // 비교 대상 대가: 관심 대가 + 버핏(버크셔)은 기본 포함
+    const cmpGurus = [...new Set(["buffett", ...gurus])].map((id) => GURUS.find((g) => g.id === id)).filter((g) => g?.ready);
+    let html;
+    try { html = myStockTableHtml(await myStockRows(stocks, cmpGurus)); }
+    catch { html = `<div class="empty">비교 데이터를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.</div>`; }
+    if (alive() && $("#my-stocks-body")) put(() => { $("#my-stocks-body").innerHTML = html; });
+  };
   try { await ensureStockIndex(); } catch {}
   if (!alive()) return;
-  // 비교 대상 대가: 관심 대가 + 버핏(버크셔)은 기본 포함
-  const cmpGurus = [...new Set(["buffett", ...gurus])].map((id) => GURUS.find((g) => g.id === id)).filter((g) => g?.ready);
-  if (stocks.length) {
-    try {
-      const rows = await myStockRows(stocks, cmpGurus);
-      if (!alive()) return;
-      $("#my-stocks-body").innerHTML = myStockTableHtml(rows);
-    } catch { if ($("#my-stocks-body")) $("#my-stocks-body").innerHTML = `<div class="empty">비교 데이터를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.</div>`; }
-  }
-  for (const g of guruObjs) {
-    const html = await myGuruCardHtml(g);
-    if (!alive()) return;
-    const el = $(`#my-guru-${g.id}`); if (el) el.outerHTML = html;
-  }
+  await fillGurus(); // 방금 누른 레전드의 카드부터 채운다. 여기서 받은 13F 를 관심 종목 표가 그대로 쓴다
+  if (!alive()) return;
+  await fillStocks();
+  if (!alive()) return;
   const newsHtml = await myNewsHtml(stocks, guruObjs);
   if (!alive()) return;
   if ($("#my-news-body")) $("#my-news-body").innerHTML = newsHtml;
@@ -6297,6 +6338,8 @@ $("#panel-my").addEventListener("keydown", onMyPfKey);
 // 마이 페이지 안의 바로가기: 티커 → 종목 차트, data-mytab → 해당 탭, data-mygo → 그 카드로 스크롤
 $("#panel-my").addEventListener("click", (e) => {
   const mt = e.target.closest("[data-mytab]"); if (mt) return selectTab(mt.dataset.mytab);
+  const gp = e.target.closest("[data-guru-pick]"); // 관심 레전드 이름: 누르면 넣고 뺀다
+  if (gp) { toggleFav("md:favGurus", gp.dataset.guruPick); saveCloudFavs(); updateFavButtons(); return refreshMyGurus(); }
   const go = e.target.closest("[data-mygo]");
   if (go) { const el = document.getElementById(go.dataset.mygo); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (e.target.closest("#my-pro-upsell")) return openGuruModal({ need: "pro", feat: "관심 종목 레전드 판단·매수가 비교" });
