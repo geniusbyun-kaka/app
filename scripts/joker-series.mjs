@@ -4,7 +4,7 @@
 // 삼성SDI·원익IPS가 사라진 사례). 그래서 공개된 회차의 종목은 joker-verdicts.json 의 published
 // (시장별 티커 순서)에 기록해 두고 이후 실행에서도 그 순서를 그대로 지킨다.
 
-import { EPS_CALC } from "./buffett-rules.mjs";
+import { EPS_CALC, FCF_CALC } from "./buffett-rules.mjs";
 
 // 첫 공개 주의 월요일 (KST). 2026-12-15 데이빗 결정: 판정 기준을 제2 버크셔 투자원칙으로 전면 교체하면서
 // 시리즈를 1회차부터 다시 시작한다 (옛 기준 시리즈는 2026-10-05 ~ 12-14, 11회차까지 공개됐었음).
@@ -39,8 +39,10 @@ const PRICE_DATE_OF = { "2026-12-19": "2026-12-18" };
 // 2026-12-26 데이빗 결정: 최근 5년 EPS 성장률 기준과 PER 상한 15배는 이미 공개한 1~3회차에도 적용한다.
 // 그래서 직전 행에 이 기준이 없거나 예전 계산법(calc)이면 한 번만 새로 계산하고(주가는 공개 당시 거래일 그대로), 그다음 실행부터 다시 고정한다
 // 원칙 3 을 '미공시' 로 적었던 행(3회차)과, 사업보고서 주석을 아직 못 받아 본 행(retry)도 다시 계산한다 (2026-12-26 데이빗 결정)
+// 2026-12-29 데이빗 결정: FCF 전환율의 새 기준(성장 기업 35% · 일회성 이익 보정)도 이미 공개한 회차에 똑같이 한 번 적용한다
 const itemsOf = (r) => (r?.gates || []).flatMap((g) => g.items || []);
-export const needsRejudge = (r) => !itemsOf(r).some((i) => i.k === "epsGrow" && (i.calc ?? 1) >= EPS_CALC) || itemsOf(r).some((i) => i.retry || /미공시/.test(i.value || ""));
+const hasCalc = (r, k, calc) => itemsOf(r).some((i) => i.k === k && (i.calc ?? 1) >= calc);
+export const needsRejudge = (r) => !hasCalc(r, "epsGrow", EPS_CALC) || !hasCalc(r, "fcfConv", FCF_CALC) || itemsOf(r).some((i) => i.retry || /미공시/.test(i.value || ""));
 
 // 자동으로 확인하지 못한 기준(needCheck)이 있는 종목은 데이빗이 확인하기 전까지 공개하지 않는다 (2026-12-26 데이빗 결정).
 // confirmed: scripts/joker-confirmed.json 의 티커 → { year, items }. 확인한 사업연도와 기준에만 효력이 있다
