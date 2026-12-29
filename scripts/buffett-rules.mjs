@@ -26,11 +26,17 @@
 
 export const RULES_VERSION = 2;
 export const EPS_CALC = 2; // EPS 성장률 계산법 번호. 계산 오류를 고쳐 공개된 회차도 다시 계산해야 할 때만 올린다 (joker-series.mjs needsRejudge)
+export const FCF_CALC = 2; // FCF 전환율 계산법 번호 (2 = 2026-12-29 데이빗 결정: 성장 기업 35% · 일회성 이익 보정). 쓰임은 EPS_CALC 와 같다
 export const R = {
   profitShare: 0.8, // 흑자 연도 비율 (10년 중 8년)
   roeNorm: 12, roeNormT3: 8, roeT1: 18, revT1: 5, roeT1Fin: 12,
   epsG: 7, epsSpan: 5, // 최근 5년 EPS 연평균 성장 (%) · 햇수 (2026-12-26 데이빗 결정)
   fcfConv: 60, // 누적 FCF ÷ 누적 순이익 (%)
+  // 설비투자를 성장 몫까지 모두 빼는 식이라, 최근 5년 매출이 연 7% 이상 큰 회사는 35% 로 본다 (2026-12-29 데이빗 결정)
+  fcfConvG: 35, fcfGrow: 7,
+  // 일회성 이익이 난 해: 순이익이 영업이익의 2배를 넘고 그 회사 순이익 중앙값의 3배도 넘는 해 (NAVER 2021년 라인 처분이익).
+  // 해마다 지분 투자 이익이 나는 회사는 중앙값도 커서 걸리지 않는다. 그해 순이익은 세후 영업이익(세율 25% 어림)으로 바꿔 더한다
+  oneOffOp: 2, oneOffMed: 3, oneOffTax: 0.25,
   inflation: 2, // 한국은행 물가안정목표 (%)
   ndEbitda: 2.5, ndEbitdaInfra: 3.5, intCov: 5, intCovInfra: 3, roaFin: 1.0,
   shYieldBonus: 4, // 가점: 주주환원수익률 3년 평균 (%)
@@ -118,7 +124,10 @@ export function fundamentals(years, yearList, opts = {}) {
   const profitYears = ys.filter((v) => v.ni > 0).length;
   const profitNeed = Math.ceil(n * R.profitShare);
   const eg = earnGrowth(ys);
-  const niSum = ys.reduce((s, v) => s + v.ni, 0);
+  const niMed = Math.max(0, median(ys.map((v) => v.ni)));
+  const oneOff = fin ? [] : ys.filter((v) => v.op > 0 && v.ni > R.oneOffOp * v.op && v.ni > R.oneOffMed * niMed)
+    .map((v) => ({ year: v.year, ni: v.ni, to: v.op * (1 - R.oneOffTax) }));
+  const niSum = ys.reduce((s, v) => s + (oneOff.find((o) => o.year === v.year)?.to ?? v.ni), 0);
   const fcfSum = fin ? null : ys.reduce((s, v) => s + (v.cfo - v.capex), 0);
   const fcfConv = fin ? null : niSum > 0 ? (fcfSum / niSum) * 100 : null;
   // 매출 (금융업은 매출 항목이 맞지 않아 비운다)
@@ -182,7 +191,7 @@ export function fundamentals(years, yearList, opts = {}) {
   const cfoSum = fin ? 0 : ys.reduce((s, v) => s + v.cfo, 0);
   return {
     kind, fin, insurer, infra: !!opts.infra, n, span: `${ys[0].year}~${last.year}`, lastYear: last.year,
-    roes, roeMed, roe3, profitYears, profitNeed, eg, fcfConv, revCagr, revCagr5, revDowns3, revUps, revYoY, hasRev,
+    roes, roeMed, roe3, profitYears, profitNeed, eg, fcfConv, oneOff, fcfCut: revCagr5 >= R.fcfGrow ? R.fcfConvG : R.fcfConv, revCagr, revCagr5, revDowns3, revUps, revYoY, hasRev,
     margins, mLast, m5, k5, marginDown5, marginShrink, opCv, revWarn, rfRev, rfMargin,
     niGrowth, niTrend, niBroken, roeDown, impaired, dips, recovered, lastNi: last.ni, eq: last.eq,
     normNi, netDebt, netCash, debtMax, ebitda, ndEbitda, ndUnknown, noteTried: !!last.nt, intCov, roaMed, oeNorm,
@@ -208,10 +217,14 @@ function gate2(f, roeMin) {
     ...(short ? { value: "6년치 필요", pass: null, unknown: true } : { value: g == null ? `계산 불가 (${base}년 또는 최근 적자)` : `연 ${n1(g)}%`, pass: g != null && g >= R.epsG }) });
   if (f.fin) {
     const na = "금융업은 대출·투자가 영업현금흐름에 섞여 판정 불가";
-    items.push({ k: "fcfConv", label: "FCF 전환율", rule: `${R.fcfConv}% 이상`, value: "–", pass: null, na });
+    items.push({ k: "fcfConv", calc: FCF_CALC, label: "FCF 전환율", rule: `${R.fcfConv}% 이상`, value: "–", pass: null, na });
     return items;
   }
-  items.push({ k: "fcfConv", label: `FCF 전환율 (${f.n}년 누적 FCF ÷ 누적 순이익)`, rule: `${R.fcfConv}% 이상`, value: f.fcfConv == null ? "계산 불가 (누적 순이익 적자)" : `${n0(f.fcfConv)}%`, pass: f.fcfConv != null && f.fcfConv >= R.fcfConv });
+  const fcfNote = [
+    f.fcfCut !== R.fcfConv && `최근 ${f.k5}년 매출이 연 ${R.fcfGrow}% 이상 성장한 회사라, 성장을 위한 설비투자를 감안해 ${f.fcfCut}%로 봅니다 (기본 ${R.fcfConv}%)`,
+    f.oneOff.length && `${f.oneOff.map((o) => o.year).join("·")}년은 일회성 이익으로 순이익이 영업이익보다 훨씬 커서, 그해 순이익 대신 세후 영업이익으로 계산했습니다`,
+  ].filter(Boolean).join(". ") || null;
+  items.push({ k: "fcfConv", calc: FCF_CALC, label: `FCF 전환율 (${f.n}년 누적 FCF ÷ 누적 순이익)`, rule: `${f.fcfCut}% 이상`, note: fcfNote, value: f.fcfConv == null ? "계산 불가 (누적 순이익 적자)" : `${n0(f.fcfConv)}%`, pass: f.fcfConv != null && f.fcfConv >= f.fcfCut });
   return items;
 }
 function gate3(f, audit) {
