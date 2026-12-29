@@ -495,3 +495,81 @@ as $$
 $$;
 revoke all on function public.get_broadcast(uuid) from public, anon;
 grant execute on function public.get_broadcast(uuid) to authenticated;
+
+-- ── 방문 통계 (관리자 전용, 2026-12-29) ─────────────────────
+-- 모픽을 연 횟수를 한국 날짜별 합계 숫자로만 셉니다. 누가 방문했는지(회원·이메일·IP·기기 번호)는 저장하지 않습니다.
+--   visitors: 방문자 (기기마다 하루 한 번) · visits: 방문 (같은 기기는 30분에 한 번) · guests: '로그인 없이 둘러보기' 를 누른 수
+-- 앱이 log_visit 를 부르고, 합계는 관리자만 My Page 의 '방문 통계' 카드에서 봅니다 (admin_visit_stats). 표를 직접 읽거나 쓸 수는 없습니다.
+-- 로그인 전 방문도 세야 해서 log_visit 는 누구나 부를 수 있습니다. 누가 일부러 숫자를 부풀릴 수는 있으니 참고용으로 봅니다.
+-- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
+create table if not exists public.visit_stats (
+  day date primary key,
+  visitors integer not null default 0,
+  visits integer not null default 0,
+  guests integer not null default 0
+);
+alter table public.visit_stats enable row level security;
+revoke all on public.visit_stats from anon, authenticated;
+grant select, insert, update, delete on public.visit_stats to service_role;
+
+-- 방문 한 건 더하기. p_kind: visitor(그 기기의 오늘 첫 방문) · visit(다시 방문) · guest(둘러보기). 관리자 계정은 세지 않는다
+create or replace function public.log_visit(p_kind text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_kind is null or p_kind not in ('visitor', 'visit', 'guest') then
+    return;
+  end if;
+  if exists (select 1 from public.profiles a where a.id = (select auth.uid()) and a.is_admin) then
+    return;
+  end if;
+  insert into public.visit_stats as v (day, visitors, visits, guests)
+  values ((now() at time zone 'Asia/Seoul')::date,
+          case when p_kind = 'visitor' then 1 else 0 end,
+          case when p_kind in ('visitor', 'visit') then 1 else 0 end,
+          case when p_kind = 'guest' then 1 else 0 end)
+  on conflict (day) do update
+    set visitors = least(v.visitors + excluded.visitors, 1000000),
+        visits = least(v.visits + excluded.visits, 1000000),
+        guests = least(v.guests + excluded.guests, 1000000);
+end;
+$$;
+revoke all on function public.log_visit(text) from public;
+grant execute on function public.log_visit(text) to anon, authenticated;
+
+-- 관리자 전용: 오늘부터 거꾸로 p_days 일의 방문 합계와 가입 수 (한국 날짜). 가입은 메일 인증까지 마친 회원만, 관리자 제외.
+-- 집계를 시작하기 전 날짜는 방문 숫자가 null 이다 (0명과 구분)
+create or replace function public.admin_visit_stats(p_days integer default 30)
+returns table (day date, visitors integer, visits integer, guests integer, signups integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  today date := (now() at time zone 'Asia/Seoul')::date;
+  first_day date;
+begin
+  if not exists (select 1 from public.profiles a where a.id = (select auth.uid()) and a.is_admin) then
+    raise exception 'not admin';
+  end if;
+  select min(v.day) into first_day from public.visit_stats v;
+  return query
+    select d.day,
+           case when d.day >= first_day then coalesce(v.visitors, 0) end,
+           case when d.day >= first_day then coalesce(v.visits, 0) end,
+           case when d.day >= first_day then coalesce(v.guests, 0) end,
+           (select count(*)::integer from auth.users u
+             left join public.profiles p on p.id = u.id
+             where u.email_confirmed_at is not null and not coalesce(p.is_admin, false)
+               and (u.created_at at time zone 'Asia/Seoul')::date = d.day)
+    from (select today - n as day from generate_series(0, least(greatest(coalesce(p_days, 30), 1), 366) - 1) n) d
+    left join public.visit_stats v on v.day = d.day
+    order by d.day desc;
+end;
+$$;
+revoke all on function public.admin_visit_stats(integer) from public, anon;
+grant execute on function public.admin_visit_stats(integer) to authenticated;

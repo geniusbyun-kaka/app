@@ -1353,6 +1353,26 @@ function logPaidView(feature) {
   paidViewAt.set(k, now);
   sb.rpc("log_paid_view", { p_feature: feature, p_client_plan: guruPlan || null }).then(() => {}, () => {});
 }
+// ── 방문 수 집계 (2026-12-29 데이빗 요청) ──
+// 날짜별 합계 숫자만 Supabase visit_stats 에 더한다. 회원·이메일·기기 번호는 보내지 않고, 이 기기에는 마지막으로 센 시각만 적는다.
+// 방문자 = 기기마다 하루(한국 날짜) 한 번, 방문 = 같은 기기는 30분에 한 번. 관리자만 My Page '방문 통계' 카드에서 본다.
+// 관리자 계정은 서버(log_visit)가 세지 않고, 관리자로 로그인한 적이 있는 기기는 로그아웃 상태여도 보내지 않는다 (md:noVisit).
+// mopickapp.com 에서만 세고 검색 로봇은 뺀다. 표가 아직 없거나 실패해도 화면에는 영향이 없다
+const VISIT_ON = !!sb && /^(www\.)?mopickapp\.com$/.test(location.hostname) && !navigator.webdriver && !/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent);
+function sendVisit(kind) {
+  try { if (!VISIT_ON || localStorage.getItem("md:noVisit")) return; } catch { return; }
+  sb.rpc("log_visit", { p_kind: kind }).then(() => {}, () => {});
+}
+function logVisit() {
+  if (!VISIT_ON || document.visibilityState !== "visible") return;
+  const now = Date.now();
+  let last = 0; try { last = +localStorage.getItem("md:visitAt") || 0; } catch { return; } // 저장소가 막힌 브라우저는 중복을 가릴 수 없어 세지 않는다
+  const newDay = !last || kstDay(last) !== kstDay(now);
+  if (!newDay && now - last < 30 * 60e3) return;
+  try { localStorage.setItem("md:visitAt", String(now)); } catch { return; }
+  sendVisit(newDay ? "visitor" : "visit");
+}
+document.addEventListener("visibilitychange", logVisit); // 며칠씩 켜 둔 앱으로 돌아온 방문도 센다
 function authErrText(err) {
   const m = String(err?.message || err || "");
   const wait = m.match(/after (\d+) seconds?/i);
@@ -1385,6 +1405,7 @@ const isGuest = () => !!sb && !auth.user && guestOn();
 function askLogin() { auth.gateAsk = true; updateGate(); }
 function startGuest() {
   try { localStorage.setItem("md:guest", "1"); } catch {}
+  sendVisit("guest");
   auth.gateAsk = false; setAuthMsg(""); auth.step = "email";
   updateGate();
   if (!GUEST_TABS.includes(state.curTab)) selectTab("intro");
@@ -1599,6 +1620,7 @@ function applyAccount() {
   guruPlan = (PLAN_RANK[local] || 0) > (PLAN_RANK[acct] || 0) ? local : acct || local;
   updateLoungeBtn();
   adminByProfile = !!p?.is_admin;
+  if (adminByProfile) try { localStorage.setItem("md:noVisit", "1"); } catch {}
   const was = adminOn; adminOn = adminByHash || adminByProfile;
   if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } if (state.curTab === "my") renderMyPage(); }
   renderAuthUI();
@@ -5926,6 +5948,7 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
     { go: "mypf-card", i: "💼", t: "내 포트폴리오", n: myPfTileText(), id: "my-tile-pf" },
     { go: "my-price-card", i: "🎯", t: "매입가 알림", n: sellLocked ? "Pro" : maxAlerts().length ? `${maxAlerts().length}종목` : "등록하기", id: "my-tile-price" },
     { go: "my-alerts", i: "📬", t: "받은 알림", n: "확인 중", id: "my-tile-alerts" },
+    { go: "my-visits", i: "📈", t: "방문 통계", n: "관리자", admin: true },
     { go: "my-bc", i: "📣", t: "알림 보내기", n: "관리자", admin: true },
     { go: "my-lab", i: "🧪", t: "모픽 연구실", n: "관리자", admin: true },
     { go: "my-status", i: "🕒", t: "데이터 시각", n: "관리자", admin: true },
@@ -5935,6 +5958,7 @@ function myTilesHtml({ stocks = 0, gurus = [] } = {}) {
 }
 function myExtraCardsHtml() {
   return alertsCardHtml("my") + `<div class="card" id="my-alerts"><div class="card-head"><h3>받은 알림</h3><span class="small faint">매입 가격 · 레전드 매수·매도 · 속보</span></div><div id="my-alerts-body"><div class="empty">불러오는 중…</div></div></div>
+    <div class="card admin-only" id="my-visits"${adminOn ? "" : " hidden"}><div class="card-head"><h3>방문 통계 <span class="tag">관리자</span></h3><span class="small faint">한국 날짜 기준</span></div><div id="my-visits-body"><div class="empty">불러오는 중…</div></div></div>
     <div class="card admin-only" id="my-bc"${adminOn ? "" : " hidden"}><div class="card-head"><h3>알림 보내기 <span class="tag">관리자</span></h3><span class="small faint">Pro 이상 회원</span></div>
       <p class="desc">레전드 발언 같은 속보를 <strong>Pro 이상 회원</strong>(계정 등급 Pro·Max, 관리자 포함) 중 알림을 켠 기기로 바로 보냅니다. 회원의 '받은 알림' 에도 남습니다. 내용 끝에 출처와 "투자 권유 아님" 이 자동으로 붙습니다. 같은 내용은 24시간 안에 다시 보낼 수 없습니다.</p>
       <p class="small faint" style="margin:0 0 10px">특정 종목을 사라는 말로 읽히지 않게, "누가 무엇에 대해 이렇게 말했다" 는 사실 전달로 써 주세요. 예: 빌 애크먼, ○○에 "터무니없이 싸다" 발언</p>
@@ -5997,7 +6021,8 @@ function paidViewLabel(f) {
   if (f.startsWith("column:")) { const id = f.slice(7), c = (state.columns?.items || []).find((x) => x.id === id); return `칼럼 회원 전용 · ${c?.title || id}`; }
   return f;
 }
-const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const kstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+const kstToday = () => kstDay(Date.now());
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400e3);
 async function runPaidViews() {
   const out = $("#my-views-body"); if (!out) return;
@@ -6033,6 +6058,22 @@ async function runPaidViews() {
         `<tr><td class="txt">${escHtml(r.day)}</td><td class="txt">${escHtml(paidViewLabel(r.feature))}</td><td>${r.views}</td><td class="txt">${fmt.time(r.first_at)}</td><td class="txt">${fmt.time(r.last_at)}</td><td class="txt">${escHtml(PLAN_LABEL[r.plan] || r.plan || "–")}${r.client_plan && r.client_plan !== r.plan ? ` <span class="faint">(앱 ${escHtml(PLAN_LABEL[r.client_plan] || r.client_plan)})</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
        <p class="small faint" style="margin-top:8px">같은 화면은 30분에 한 번만 기록합니다. 날짜는 한국 날짜입니다.</p>`
     : `<div class="empty">${since ? "결제일 이후" : "지금까지"} 유료 화면 열람 기록이 없습니다.</div>`);
+}
+// ── 방문 통계 (관리자 전용, 2026-12-29) ──
+// 서버 함수 admin_visit_stats 가 관리자 계정인지 다시 확인하고 최근 30일 합계만 돌려준다. 집계를 시작하기 전 날은 방문 칸이 null
+const VISIT_COLS = ["visitors", "visits", "guests", "signups"];
+async function visitStatsHtml() {
+  if (!sb || !auth.user) return `<div class="empty">관리자 계정으로 로그인하면 볼 수 있습니다.</div>`;
+  const { data, error } = await sb.rpc("admin_visit_stats", { p_days: 30 });
+  if (error) return `<div class="empty">${/not admin/.test(error.message) ? "관리자 계정만 볼 수 있습니다." : /admin_visit_stats|schema cache|function/.test(error.message) ? "방문 통계 표가 아직 없습니다. supabase/schema.sql 의 '방문 통계' 블록을 실행해 주세요." : `불러오지 못했습니다. (${escHtml(error.message)})`}</div>`;
+  const days = data || [];
+  const sum = (n, c) => { const v = days.slice(0, n).map((d) => d[c]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const cell = (v) => `<td>${v == null ? "–" : fmt.n(v, 0)}</td>`;
+  const table = (first, rows) => `<div class="tablewrap"><table><thead><tr><th>${first}</th><th>방문자</th><th>방문</th><th>둘러보기</th><th>가입</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const row = (d) => `<tr><td class="txt">${escHtml(String(d.day).slice(5).replace("-", "/"))} (${"일월화수목금토"[new Date(`${d.day}T00:00:00Z`).getUTCDay()]})</td>${VISIT_COLS.map((c) => cell(d[c])).join("")}</tr>`;
+  return table("기간", [["오늘", 1], ["최근 7일", 7], ["최근 30일", 30]].map(([l, n]) => `<tr><td class="txt"><strong>${l}</strong></td>${VISIT_COLS.map((c) => cell(sum(n, c))).join("")}</tr>`).join(""))
+    + `<details class="my-alert-more"><summary>날짜별로 보기</summary>${table("날짜", days.map(row).join(""))}</details>
+    <p class="small faint" style="margin-top:8px"><strong>방문자</strong>는 기기마다 하루 한 번 셉니다. 며칠에 걸쳐 온 기기는 7일·30일 합계에 날마다 더해집니다. <strong>방문</strong>은 같은 기기에서 30분에 한 번, <strong>둘러보기</strong>는 '로그인 없이 둘러보기'를 누른 수, <strong>가입</strong>은 메일 인증까지 마친 회원입니다. 관리자 계정으로 로그인한 적이 있는 기기는 뺍니다. '–' 는 집계를 시작하기 전입니다.</p>`;
 }
 // ── 관리자 알림 보내기 (속보 알림, 2026-12-17) ──
 // 제목·내용·출처·링크를 적어 Supabase 서버 함수 admin-broadcast 로 Pro 이상 회원의 기기에 보낸다 (supabase/functions/admin-broadcast).
@@ -6219,6 +6260,7 @@ function dataStatusHtml(st) {
   return rows.join("") || `<div class="empty">아직 기록이 없습니다.</div>`;
 }
 async function fillMyExtras(alive) {
+  if (adminOn && $("#my-visits-body")) visitStatsHtml().catch(() => `<div class="empty">방문 통계를 불러오지 못했습니다.</div>`).then((h) => { if (alive() && $("#my-visits-body")) $("#my-visits-body").innerHTML = h; }); // 다른 카드를 기다리지 않는다
   const [alertsHtml, st] = await Promise.all([myAlertsHtml().catch(() => `<div class="empty">알림 기록을 불러오지 못했습니다.</div>`), loadDataStatus().catch(() => null)]);
   if (!alive()) return;
   if ($("#my-alerts-body")) $("#my-alerts-body").innerHTML = alertsHtml;
@@ -6582,6 +6624,7 @@ toggleMoreTabs(false);
 loadAll().then(() => { if (!$("#panel-backtest").hidden && !state.cmpLast) runCompare(true); });
 ensureColumns().catch(() => {}); // 새 칼럼 붉은 점
 ensureMovers(); // 라운지 카드 노출 여부(실제 데이터가 있는지)를 미리 알아 둔다
+logVisit();
 })();
 </script>
 </body>
