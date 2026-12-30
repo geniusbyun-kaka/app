@@ -5171,7 +5171,7 @@ function renderStockDetail() {
   $("#stock-detail").innerHTML = `
     <div class="stock-head">
       <div class="ttl"><h3>${d.name}</h3><div class="sub"><span class="num">${d.symbol}</span> · ${d.sector}${d.kind === "etf" ? " · ETF" : ""}</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${favStarHtml("stock", d.symbol, isFavStock(d.symbol))}<button class="btn" type="button" data-compare="${d.symbol}">다른 종목과 비교 →</button><span id="sd-legends"></span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${favStockStarHtml(d.symbol)}<button class="btn" type="button" data-compare="${d.symbol}">다른 종목과 비교 →</button><span id="sd-legends"></span></div>
     </div>
     <div id="sd-legends-panel" hidden></div>
     <div class="stock-price">
@@ -5527,13 +5527,15 @@ const isFavGuru = (id) => favGurus().includes(id);
 function toggleFav(key, v) { const l = cacheGet(key) || []; const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); cacheSet(key, l); }
 const favStarHtml = (kind, key, on, sm) => `<button class="fav-btn${sm ? " sm" : ""}${on ? " on" : ""}" type="button" data-fav-${kind}="${key}" aria-pressed="${on}" title="${on ? "관심 목록에서 제거" : "관심 목록에 추가"}">${on ? "★" : "☆"}</button>`;
 // 레전드 관심 등록용 큰 별표 (2026-12-15): 별 + '관심 등록'/'관심 레전드' 글자
-const favStarInner = (on) => `${on ? "★" : "☆"}<span class="fl">${on ? "관심 레전드" : "관심 등록"}</span>`;
+// 종목 상세의 별표도 같은 모양으로 (2026-12-30 데이빗 요청): '관심 등록'/'관심 종목'
+const favStarInner = (on, kind = "guru") => `${on ? "★" : "☆"}<span class="fl">${on ? (kind === "stock" ? "관심 종목" : "관심 레전드") : "관심 등록"}</span>`;
+const favStockStarHtml = (sym) => { const on = isFavStock(sym); return `<button class="fav-btn lg${on ? " on" : ""}" type="button" data-fav-stock="${sym}" data-fav-lg aria-pressed="${on}" title="${on ? "관심 목록에서 제거" : "관심 종목으로 등록"}">${favStarInner(on, "stock")}</button>`; };
 const favGuruStarHtml = (id) => { const on = isFavGuru(id); return `<button class="fav-btn lg${on ? " on" : ""}" type="button" data-fav-guru="${id}" data-fav-lg aria-pressed="${on}" title="${on ? "관심 목록에서 제거" : "관심 레전드로 등록"}">${favStarInner(on)}</button>`; };
 // 화면 어디에 있든 별표 버튼의 켜짐/꺼짐을 저장된 상태에 맞춘다
 function updateFavButtons() {
   $$("[data-fav-stock],[data-fav-guru]").forEach((b) => {
     const on = b.dataset.favStock ? isFavStock(b.dataset.favStock) : isFavGuru(b.dataset.favGuru);
-    b.classList.toggle("on", on); if (b.hasAttribute("data-fav-lg")) b.innerHTML = favStarInner(on); else b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("on", on); if (b.hasAttribute("data-fav-lg")) b.innerHTML = favStarInner(on, b.dataset.favStock ? "stock" : "guru"); else b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", String(on));
     b.title = on ? "관심 목록에서 제거" : "관심 목록에 추가";
   });
 }
@@ -6364,9 +6366,9 @@ async function renderMyPage() {
   const stocks = favStocks(), gurus = favGurus();
   const guruObjs = gurus.map((id) => GURUS.find((g) => g.id === id)).filter(Boolean);
   const head = `<div class="card"><div class="card-head"><h3>My Page</h3><span class="small faint" id="my-fav-count">${myFavCountText(stocks.length, gurus.length)}</span></div>
-    <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆</strong>를 누르면 관심 종목으로, <strong>관심 레전드 · 매매 알림</strong> 카드에서 이름을 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
+    <p class="desc">종목 탭에서 종목을 연 뒤 <strong>☆ 관심 등록</strong>을 누르면 관심 종목으로, <strong>관심 레전드 · 매매 알림</strong> 카드에서 이름을 누르면 관심 레전드로 등록됩니다. 관심 종목은 레전드들의 <strong>최근 매수가(추정)·추정 평균단가</strong>와 자동으로 비교됩니다.</p></div>`;
   if (!stocks.length && !gurus.length) {
-    p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆를 누르고,<br>바로 아래 카드에서 관심 있는 레전드 이름을 눌러 보세요.</div>
+    p.innerHTML = head + myTilesHtml() + `<div class="card"><div class="empty">아직 등록한 관심 종목·레전드가 없습니다.<br>예를 들어 종목 탭에서 GOOG 를 검색해 열고 ☆ 관심 등록을 누르고,<br>바로 아래 카드에서 관심 있는 레전드 이름을 눌러 보세요.</div>
       <div class="form-actions" style="justify-content:center"><button class="btn primary" type="button" data-mytab="stocks">종목 보러 가기</button><button class="btn" type="button" data-mytab="buffett">레전드 포트폴리오 보러 가기</button></div></div>` + mySellCardHtml() + myPfCardHtml() + myExtraCardsHtml();
     initCommaInputs(p); if (myPf().holdings.length) myPfFillNames();
     fillMyExtras(alive);
