@@ -580,6 +580,14 @@ footer a{color:inherit;text-decoration:underline}
 .jk-verdict{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--surface-2);font-size:15.5px;line-height:1.7}
 .jk-verdict .tag{margin-left:0;font-size:12.5px;padding:3px 10px;flex-shrink:0}
 /* 버핏 판정 시리즈: 쌓이는 기록 표의 행을 누르면 바로 아래에 기준 11개 판정 근거가 펼쳐진다 */
+/* 개장 전 핵심 뉴스 (이슈 카드는 매일 주요 종목 뉴스의 .mv-* 를 함께 쓴다) */
+.pm-item .mv-head{flex-wrap:nowrap}
+.pm-item .mv-head .tag{margin-left:auto;flex-shrink:0;align-self:flex-start}
+.pm-tks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pm-tks>span{background:var(--surface-2);border-radius:999px;padding:3px 11px;font-size:13px;color:var(--ink-2)}
+.pm-tks b{font-weight:700;margin-left:3px}
+.pm-tks .who{color:var(--accent);font-weight:600;margin-left:4px}
+#news-premarket details.mv-past{margin:12px 0 0}
 /* 간밤 미국 주요 종목 (Max 라운지 · 데일리 무버) */
 .mv-idx{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mv-idx span{background:var(--surface-2);border-radius:999px;padding:4px 12px;font-size:13.5px;color:var(--ink-2)}
@@ -908,6 +916,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   </section>
 
   <section class="panel" id="panel-news" role="tabpanel" hidden>
+    <div id="news-premarket"></div>
     <div id="news-movers"></div>
     <div class="card">
       <div class="card-head"><h3>오늘의 헤드라인 뉴스</h3><span class="small faint" id="news-status">불러오는 중</span></div>
@@ -1638,6 +1647,7 @@ function applyAccount() {
   if (adminByProfile) try { localStorage.setItem("md:noVisit", "1"); } catch {}
   const was = adminOn; adminOn = adminByHash || adminByProfile;
   if (was !== adminOn) { applyAdmin(); if (state.movers) renderMoversTeaser(); if (currentPortFilings()) renderBuffett(); if (state.columns) { updateColDot(); if (state.curTab === "column") renderColumnPanel(); } if (state.curTab === "my") renderMyPage(); }
+  refreshPremarket(true); // 로그인 · 관리자 확인이 끝났거나 로그아웃했을 때 (관리자가 아니면 카드를 비운다)
   renderAuthUI();
   if (auth.user) { pushKeyCheck(); loadPriceAlerts(); } else { priceAlerts = null; refreshAlertsCard(); }
 }
@@ -3273,6 +3283,42 @@ function sma200Signal() {
   const avg = sum / 200, last = s.close[s.close.length - 1];
   return { name: s.name, date: s.to || s.dates[s.dates.length - 1], last, avg, on: last > avg };
 }
+// ── 개장 전 핵심 뉴스 (2026-12-30 · 1단계 시험판: 관리자에게만) ──
+// 뉴욕 09:00 (한국 겨울 23:00 · 서머타임 22:00)에 그날 장의 이슈 최대 5개 (scripts/fetch-premarket.mjs).
+// 원문은 Supabase paid_content 'premarket' 행에만 있고 DB 가 관리자 계정에만 내준다 (min_plan: admin). 화면의 adminOn 은 카드를 그릴지만 정한다.
+// 2단계에서 공개할 때: 1~2개 무료, 5개 전부는 Plus 부터. 3단계 알림은 Plus 부터 원하는 사람만 (기본 꺼짐).
+let premarketAt = 0;
+function refreshPremarket(force) {
+  const el = document.getElementById("news-premarket");
+  if (!el) return;
+  if (!adminOn || !auth.user) { el.innerHTML = ""; premarketAt = 0; return; }
+  if (!force && Date.now() - premarketAt < 5 * 60e3) return; // 앱을 켜 둔 채 밤 11시를 넘겨도 돌아오면 새로 받는다
+  premarketAt = Date.now();
+  paidGet("premarket", 60e3).then((d) => { if (adminOn && auth.user) renderPremarket(d?.issues || []); });
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.curTab === "news") refreshPremarket(); });
+const pmMove = (x) => `<b class="${x.bp > 0 || x.chg > 0 ? "pos" : x.bp < 0 || x.chg < 0 ? "neg" : ""}">${x.bp != null ? `${x.bp > 0 ? "+" : ""}${fmt.n(x.bp / 100, 2)}%p` : `${x.chg > 0 ? "+" : ""}${fmt.n(x.chg, 1)}%`}</b>`;
+function pmBody(d) {
+  const strip = (d.market || []).map((m) => `<span>${escHtml(m.name)} ${fmt.n(m.value, m.unit ? 2 : 0)}${escHtml(m.unit || "")} ${pmMove(m)}</span>`).join("");
+  return `${strip ? `<div class="mv-idx">${strip}</div>` : ""}
+    ${(d.issues || []).map((it, i) => `<div class="mv-item pm-item">
+      <div class="mv-head"><span class="no">${i + 1}</span><span class="nm">${escHtml(it.title)}</span><span class="tag">${escHtml(it.kind)}</span></div>
+      <ul class="mv-lines">${it.lines.map((l) => `<li>${escHtml(l)}</li>`).join("")}</ul>
+      ${it.tickers?.length ? `<div class="pm-tks">${it.tickers.map((x) => `<span>${escHtml(x.name)}${x.chg != null ? ` ${pmMove(x)}` : ""}${x.who?.length ? `<span class="who">${escHtml(x.who[0])}${x.who.length > 1 ? ` 외 ${x.who.length - 1}인` : ""} 보유</span>` : ""}</span>`).join("")}</div>` : ""}
+      <div class="mv-foot"><span>출처 ${it.sources.map((x) => `<a href="${escHtml(x.u)}" target="_blank" rel="noopener">${escHtml(x.t)}</a>`).join(" · ")}</span>${it.unsure ? `<span class="tag dec">숫자 확인 필요: ${it.unsure.map((n) => `${escHtml(String(n))}%`).join(", ")}</span>` : ""}</div>
+    </div>`).join("") || `<p class="small faint" style="margin-top:12px">이날은 장에 영향을 줄 만한 뚜렷한 새 소식이 없었습니다.</p>`}`;
+}
+// 발행 시각은 한국시간, 날짜는 뉴욕 거래일
+const pmWhen = (d) => { const k = new Date(new Date(d.publishAt).getTime() + 9 * 3600e3), h = k.getUTCHours(); return `${mvTradeDay({ tradeDate: d.date })} ${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(k.getUTCMinutes()).padStart(2, "0")} 발행`; };
+function renderPremarket(list) {
+  const el = document.getElementById("news-premarket"), [d, ...past] = list;
+  const open = new Set([...el.querySelectorAll("details[open]")].map((x) => x.dataset.date));
+  el.innerHTML = `<div class="card">
+    <div class="card-head"><h3>개장 전 핵심 뉴스 <span class="tag">시험판 · 관리자만</span></h3><span class="small faint">${d ? escHtml(pmWhen(d)) : ""}</span></div>
+    ${d ? `${pmBody(d)}<p class="small faint" style="margin-top:12px">종목 등락은 발행 시점의 장전 거래 기준이고, 장이 열리면 달라질 수 있습니다.</p>` : `<p class="desc" style="margin-top:8px">아직 발행된 회차가 없습니다. 평일 밤, 미국 정규장이 열리기 30분 전에 올라옵니다.</p>`}
+    ${past.map((h) => `<details class="mv-past card" data-date="${escHtml(h.date)}"${open.has(h.date) ? " open" : ""}><summary><span class="t">${escHtml(mvTradeDay({ tradeDate: h.date }))}</span><span class="s">${escHtml((h.issues || []).map((x) => x.title).join(" · ") || "이슈 없음")}</span></summary><div class="mv-past-body">${pmBody(h)}</div></details>`).join("")}
+  </div>`;
+}
 // ── 매일 주요 종목 뉴스 (데일리 무버, 구 이름: 간밤 미국 주요 종목) ──
 // 매일 아침(뉴욕 종가 확정 뒤) 전날 크게 움직인 미국 종목 최대 15개와 이유를 2~3줄로 보여준다.
 // 선정: 시총 상위 ±3% · 테마·소형주 ±10% · 한국인 보유 상위 · 레전드 보유 종목 (scripts/fetch-daily-movers.mjs).
@@ -4705,7 +4751,7 @@ function selectTab(name, fromPop) {
   if (name === "dividend") ensureStockIndex().then(renderDividend).catch(() => {});
   if (name === "buffett") ensurePortfolio().catch(() => {});
   if (name === "starter") ensureLessons();
-  if (name === "news") { ensureNews(); refreshMoversIfStale(); ensureMovers(); }
+  if (name === "news") { ensureNews(); refreshMoversIfStale(); ensureMovers(); refreshPremarket(); }
   if (name === "column") { if (state.curTab !== "column" && !fromPop) state.colOpen = state.colOpenNext || null; state.colOpenNext = null; ensureColumns().then(() => { renderColumnPanel(); markColSeen(); }).catch(renderColumnPanel); renderColumnPanel(); }
   if (name === "crypto") { renderCoinTiles(); renderKimchi(); ensureStockIndex().then(renderCoinList).catch(() => {}); }
   try { localStorage.setItem("md:tab", name); } catch {}

@@ -1,0 +1,49 @@
+name: Premarket brief
+
+# 개장 전 핵심 뉴스 (2026-12-30 · 1단계 시험판, 관리자 화면에만 보임)
+# 뉴욕 09:00 (한국 겨울 23:00 · 서머타임 22:00), 정규장이 열리기 30분 전에 그날의 이슈를 최대 5개 정리해
+# Supabase paid_content 의 premarket 행(관리자만 읽기)에 올립니다. 공개 브랜치에는 아무것도 올리지 않습니다.
+#
+# GitHub 자체 예약은 몇 시간씩 밀려서 쓰지 않습니다. Claude 예약 작업이 평일 뉴욕 09:00 에 직접 실행합니다.
+# 뉴욕 08:30~09:30 이 아니거나 휴장일이면 아무것도 만들지 않고 성공으로 끝납니다. force 를 1 로 두면 언제든 만듭니다.
+#
+# 시크릿은 daily-movers 와 같습니다: CLAUDE_CODE_OAUTH_TOKEN 또는 ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "정해진 시간이 아니어도 만들기 (1이면 켜짐)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: premarket
+  cancel-in-progress: false
+
+jobs:
+  premarket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Anthropic SDK and Claude Code CLI
+        run: |
+          npm install --no-save --no-audit --no-fund @anthropic-ai/sdk
+          npm install -g --no-audit --no-fund @anthropic-ai/claude-code
+          claude --version
+
+      - name: Pick issues and summarize with Claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          PREMARKET_FORCE: ${{ inputs.force }}
+        run: node scripts/fetch-premarket.mjs
