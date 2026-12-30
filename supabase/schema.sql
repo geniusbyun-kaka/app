@@ -499,7 +499,7 @@ grant execute on function public.get_broadcast(uuid) to authenticated;
 -- ── 방문 통계 (관리자 전용, 2026-12-29) ─────────────────────
 -- 모픽을 연 횟수를 한국 날짜별 합계 숫자로만 셉니다. 누가 방문했는지(회원·이메일·IP·기기 번호)는 저장하지 않습니다.
 --   visitors: 방문자 (기기마다 하루 한 번) · visits: 방문 (같은 기기는 30분에 한 번) · guests: '로그인 없이 둘러보기' 를 누른 수
--- 앱이 log_visit 를 부르고, 합계는 관리자만 My Page 의 '방문 통계' 카드에서 봅니다 (admin_visit_stats). 표를 직접 읽거나 쓸 수는 없습니다.
+-- 앱이 log_visit 를 부르고 (화면을 누르거나 밀었을 때만, 2026-12-30), 합계는 관리자만 My Page 의 '방문 통계' 카드에서 봅니다 (admin_visit_stats). 표를 직접 읽거나 쓸 수는 없습니다.
 -- 로그인 전 방문도 세야 해서 log_visit 는 누구나 부를 수 있습니다. 누가 일부러 숫자를 부풀릴 수는 있으니 참고용으로 봅니다.
 -- 이 블록만 따로 실행해도 되고, 파일 전체를 다시 실행해도 안전합니다.
 create table if not exists public.visit_stats (

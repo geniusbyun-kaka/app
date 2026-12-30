@@ -1379,7 +1379,7 @@ function logPaidView(feature) {
 }
 // ── 방문 수 집계 (2026-12-29 데이빗 요청) ──
 // 날짜별 합계 숫자만 Supabase visit_stats 에 더한다. 회원·이메일·기기 번호는 보내지 않고, 이 기기에는 마지막으로 센 시각만 적는다.
-// 방문자 = 기기마다 하루(한국 날짜) 한 번, 방문 = 같은 기기는 30분에 한 번. 관리자만 My Page '방문 통계' 카드에서 본다.
+// 방문자 = 같은 기기·브라우저는 하루(한국 날짜) 한 번, 방문 = 30분에 한 번. 관리자만 My Page '방문 통계' 카드에서 본다.
 // 관리자 계정은 서버(log_visit)가 세지 않고, 관리자로 로그인한 적이 있는 기기는 로그아웃 상태여도 보내지 않는다 (md:noVisit).
 // mopickapp.com 에서만 세고 검색 로봇은 뺀다. 표가 아직 없거나 실패해도 화면에는 영향이 없다
 const VISIT_ON = !!sb && /^(www\.)?mopickapp\.com$/.test(location.hostname) && !navigator.webdriver && !/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent);
@@ -1387,7 +1387,10 @@ function sendVisit(kind) {
   try { if (!VISIT_ON || localStorage.getItem("md:noVisit")) return; } catch { return; }
   sb.rpc("log_visit", { p_kind: kind }).then(() => {}, () => {});
 }
-function logVisit() {
+// 화면을 누르거나 밀거나 키를 눌렀을 때만 센다 (2026-12-30 데이빗 요청). 일반 크롬으로 위장해 화면만 열고 가는 구글 서버 접속이
+// 하루 10건 중 4건이나 섞여 있었다. scroll 은 앱이 스스로 화면을 옮길 때도 생겨서 쓰지 않는다
+function logVisit(e) {
+  if (!e?.isTrusted) return;
   if (!VISIT_ON || document.visibilityState !== "visible") return;
   const now = Date.now();
   let last = 0; try { last = +localStorage.getItem("md:visitAt") || 0; } catch { return; } // 저장소가 막힌 브라우저는 중복을 가릴 수 없어 세지 않는다
@@ -1396,7 +1399,7 @@ function logVisit() {
   try { localStorage.setItem("md:visitAt", String(now)); } catch { return; }
   sendVisit(newDay ? "visitor" : "visit");
 }
-document.addEventListener("visibilitychange", logVisit); // 며칠씩 켜 둔 앱으로 돌아온 방문도 센다
+["pointerdown", "touchmove", "wheel", "keydown"].forEach((t) => window.addEventListener(t, logVisit, { capture: true, passive: true })); // 며칠씩 켜 둔 앱으로 돌아온 방문도 다시 누를 때 센다
 function authErrText(err) {
   const m = String(err?.message || err || "");
   const wait = m.match(/after (\d+) seconds?/i);
@@ -6154,9 +6157,10 @@ async function visitStatsHtml() {
   const cell = (v) => `<td>${v == null ? "–" : fmt.n(v, 0)}</td>`;
   const table = (first, rows) => `<div class="tablewrap"><table><thead><tr><th>${first}</th><th>방문자</th><th>방문</th><th>둘러보기</th><th>가입</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   const row = (d) => `<tr><td class="txt">${escHtml(String(d.day).slice(5).replace("-", "/"))} (${"일월화수목금토"[new Date(`${d.day}T00:00:00Z`).getUTCDay()]})</td>${VISIT_COLS.map((c) => cell(d[c])).join("")}</tr>`;
-  return table("기간", [["오늘", 1], ["최근 7일", 7], ["최근 30일", 30]].map(([l, n]) => `<tr><td class="txt"><strong>${l}</strong></td>${VISIT_COLS.map((c) => cell(sum(n, c))).join("")}</tr>`).join(""))
+  return `<p class="small faint" style="margin:0 0 8px"><strong>방문자</strong>는 들어온 사람 수(하루 한 번), <strong>방문</strong>은 들어온 횟수(30분에 한 번)입니다.</p>`
+    + table("기간", [["오늘", 1], ["최근 7일", 7], ["최근 30일", 30]].map(([l, n]) => `<tr><td class="txt"><strong>${l}</strong></td>${VISIT_COLS.map((c) => cell(sum(n, c))).join("")}</tr>`).join(""))
     + `<details class="my-alert-more"><summary>날짜별로 보기</summary>${table("날짜", days.map(row).join(""))}</details>
-    <p class="small faint" style="margin-top:8px"><strong>방문자</strong>는 기기마다 하루 한 번 셉니다. 며칠에 걸쳐 온 기기는 7일·30일 합계에 날마다 더해집니다. <strong>방문</strong>은 같은 기기에서 30분에 한 번, <strong>둘러보기</strong>는 '로그인 없이 둘러보기'를 누른 수, <strong>가입</strong>은 메일 인증까지 마친 회원입니다. 관리자 계정으로 로그인한 적이 있는 기기는 뺍니다. '–' 는 집계를 시작하기 전입니다.</p>`;
+    <p class="small faint" style="margin-top:8px">화면을 누르거나 밀었을 때만 세고, 열어만 보고 나간 접속은 세지 않습니다. 사람은 기기·브라우저로 구분해서, 한 사람이 카카오톡과 크롬으로 각각 열면 2명이 됩니다. 며칠에 걸쳐 온 기기는 7일·30일 합계에 날마다 더해집니다. <strong>둘러보기</strong>는 '로그인 없이 둘러보기'를 누른 수, <strong>가입</strong>은 메일 인증까지 마친 회원입니다. 관리자 계정으로 로그인한 적이 있는 기기는 뺍니다. '–' 는 집계를 시작하기 전입니다. 2026년 12월 30일까지의 숫자에는 자동 접속이 섞여 있습니다.</p>`;
 }
 // ── 관리자 알림 보내기 (속보 알림, 2026-12-17) ──
 // 제목·내용·출처·링크를 적어 Supabase 서버 함수 admin-broadcast 로 Pro 이상 회원의 기기에 보낸다 (supabase/functions/admin-broadcast).
@@ -6707,7 +6711,6 @@ toggleMoreTabs(false);
 loadAll().then(() => { if (!$("#panel-backtest").hidden && !state.cmpLast) runCompare(true); });
 ensureColumns().catch(() => {}); // 새 칼럼 붉은 점
 ensureMovers(); // 라운지 카드 노출 여부(실제 데이터가 있는지)를 미리 알아 둔다
-logVisit();
 })();
 </script>
 </body>
