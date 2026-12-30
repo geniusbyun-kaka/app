@@ -4127,6 +4127,16 @@ const divListed = (x) => !!(x && x.div && x.div.ttm > 0 && x.sector !== "국내 
 const divStale = (d) => (d.gapDays > 0 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 > d.gapDays * 1.5) || d.count12 < d.perYear / 2;
 const divAnnual = (d) => (divStale(d) ? d.ttm : d.regular * d.perYear);
 const divYield = (x) => (x.price > 0 ? divAnnual(x.div) / x.price : 0);
+// 종목 상세의 시가배당률 (2026-12-30): 배당 탭과 같은 기준(정기 배당 × 1년 지급 횟수 ÷ 현재가). 값이 없으면 null → 화면에는 '–'
+// 연 1회 결산배당은 배당락(12월 말) 뒤 금액이 정해지는 2~3월까지 최근 12개월 합계가 0 으로 비므로, 마지막 배당락이 450일 안이면 정기 배당으로 본다
+function stockDividend(d) {
+  const v = d.div, price = d.quote?.price;
+  if (!v || !(price > 0) || d.sector === "국내 리츠" || DIV_EXCLUDE.has(d.symbol)) return null;
+  const waiting = !(v.ttm > 0) && v.perYear === 1 && (Date.now() - Date.parse(v.lastEx)) / 86400e3 <= 450;
+  const annual = waiting ? v.regular : divAnnual(v);
+  if (!(annual > 0)) return null;
+  return { annual, yld: annual / price, actual: !waiting && divStale(v), once: v.regular, perYear: v.perYear };
+}
 // 나의 포트폴리오 중 종목 스냅샷에 배당 이력이 있는 종목. 금액은 전부 달러로 환산한다.
 function diviMyStocks() {
   const idx = state.stockIndex?.items || [], fx = dvFx(), pf = myPf().holdings;
@@ -5089,6 +5099,8 @@ function renderStockDetail() {
   const dir = chg > 0 ? "up" : chg < 0 ? "down" : "flat", arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
   const rangeLabel = { "1D": "당일", "5D": "5일", "1M": "1개월", "6M": "6개월", YTD: "연초 대비", "1Y": "1년", "5Y": "5년", MAX: `전체 (${d.daily.from.slice(0, 4)}년~)` }[range];
   const stat = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
+  const dv = ended ? null : stockDividend(d);
+  const dvAmt = (a) => (d.currency === "KRW" ? fmt.krw(a) : `$${fmt.n(a, a >= 1 ? 2 : 4)}`);
   $("#stock-detail").innerHTML = `
     <div class="stock-head">
       <div class="ttl"><h3>${d.name}</h3><div class="sub"><span class="num">${d.symbol}</span> · ${d.sector}${d.kind === "etf" ? " · ETF" : ""}</div></div>
@@ -5106,7 +5118,9 @@ function renderStockDetail() {
     <div class="stats">
       ${stat("시가", fmt.n(q.open))}${stat("고가", fmt.n(q.dayHigh))}${stat("저가", fmt.n(q.dayLow))}${stat("전일 종가", fmt.n(q.previousClose))}
       ${stat("52주 고가", fmt.n(q.fiftyTwoWeekHigh))}${stat("52주 저가", fmt.n(q.fiftyTwoWeekLow))}${stat("거래량", q.volume == null ? "–" : fmt.n(q.volume, 0))}${stat("데이터 시작", d.daily.from)}
-    </div>`;
+      ${stat("시가배당률", dv ? fmt.pct(dv.yld, 2, false) : "–")}${stat("연 배당금", dv ? dvAmt(dv.annual) : "–")}
+    </div>
+    ${dv ? `<p class="small faint" style="margin:8px 0 0">시가배당률은 연 배당금 ÷ 현재가입니다 (세전). 연 배당금은 ${dv.actual ? "최근 12개월 동안 실제로 지급한 금액입니다." : `정기 배당 ${dvAmt(dv.once)} × 연 ${dv.perYear}회로 계산한 예상 금액입니다.`}</p>` : ""}`;
   fillStockLegends(d.symbol);
   const color = dir === "down" ? css("--down") : css("--up");
   if (sl.kind === "intraday") {
