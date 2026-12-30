@@ -27,7 +27,6 @@ if (/\.github\.io$/.test(location.hostname)) location.replace("https://mopickapp
   --accent:#1E6E8C; --accent-ink:#FFFFFF; --up:#CF3639; --down:#2A62D4; --flat:#7B868D;
   --nq:#1E6E8C; --fx:#B0651C; --strat:#6A47B8; --c4:#2F8F5B; --c5:#B8476B; --c6:#8A6F1F; --c7:#2C7F7A; --bench:#7A868E; --grid:#E4E8E6;
   --shadow:0 1px 2px rgba(20,30,40,.06), 0 6px 20px -12px rgba(20,30,40,.18);
-  --tab-line:rgba(20,30,40,.18); --tab-bg:rgba(20,30,40,.035); --tab-press:rgba(20,30,40,.08);
   --radius:10px; --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --mt-green:#1E6B52; --mt-blue:#1F4E8C; --mt-red:#9E2B35;
 }
@@ -38,7 +37,6 @@ if (/\.github\.io$/.test(location.hostname)) location.replace("https://mopickapp
     --accent:#4FA3C4; --accent-ink:#0B1216; --up:#F0625F; --down:#6C93F0; --flat:#8A969E;
     --nq:#4FA3C4; --fx:#E1934A; --strat:#A48BE6; --c4:#5FC08A; --c5:#E07F9C; --c6:#CDB65C; --c7:#56B8AF; --bench:#8A969E; --grid:#232D33;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px -12px rgba(0,0,0,.6);
-    --tab-line:rgba(255,255,255,.18); --tab-bg:rgba(255,255,255,.035); --tab-press:rgba(255,255,255,.08);
     --mt-green:#56BD92; --mt-blue:#7AA5E8; --mt-red:#E4838D;
   }
 }
@@ -48,7 +46,6 @@ if (/\.github\.io$/.test(location.hostname)) location.replace("https://mopickapp
   --accent:#4FA3C4; --accent-ink:#0B1216; --up:#F0625F; --down:#6C93F0; --flat:#8A969E;
   --nq:#4FA3C4; --fx:#E1934A; --strat:#A48BE6; --c4:#5FC08A; --c5:#E07F9C; --c6:#CDB65C; --c7:#56B8AF; --bench:#8A969E; --grid:#232D33;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 20px -12px rgba(0,0,0,.6);
-  --tab-line:rgba(255,255,255,.18); --tab-bg:rgba(255,255,255,.035); --tab-press:rgba(255,255,255,.08);
   --mt-green:#56BD92; --mt-blue:#7AA5E8; --mt-red:#E4838D;
 }
 *{box-sizing:border-box}
@@ -111,7 +108,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 @keyframes pulse{50%{opacity:.5}}
 
 /* tabs */
-.tabs{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:6px;padding:8px;border:1px solid var(--tab-line);border-radius:16px;margin-bottom:16px}
+/* 메뉴 (2026-12-30): 아이콘 + 이름 5칸 × 2줄. 둘째 줄(tabs-extra)은 맨 아래 손잡이(#tab-more)로 펼치고 접는다 */
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:10px 8px 0;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);margin-bottom:16px}
 /* My Page 는 PC·모바일 모두 구독하기 옆 헤더 버튼. 열려 있는 동안은 눌린 상태로 표시 */
 #my-open{position:relative;font-weight:600;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 #my-open[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -121,7 +119,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .bottom-nav button{position:relative}
 .bottom-nav .news-dot{top:2px;right:calc(50% - 18px)}
 #tab-column{position:relative}
-.tabs .news-dot{top:7px;right:7px}
+.tabs .news-dot{top:6px;right:auto;left:calc(50% + 15px)}
 .fresh-card{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .fresh-item{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line-2);font-size:14px;line-height:1.55}
 .fresh-item:last-child{border-bottom:0}
@@ -134,13 +132,34 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
   .status{gap:8px}
   .status .btn{padding:5px 10px;font-size:13px}
 }
-.tab.more-toggle{padding:14px 16px;font-size:14.5px;color:var(--ink-3)}
-.tabs-extra{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.tabs-extra{grid-column:1/-1;display:grid;grid-template-columns:subgrid;gap:4px;animation:tabs-open .22s ease}
 .tabs-extra[hidden]{display:none}
-.tab{background:var(--tab-bg);border:0;border-radius:12px;padding:14px 0;text-align:center;font-size:16px;font-weight:600;color:var(--ink-2);white-space:nowrap;transition:background .2s ease,color .2s ease}
+@keyframes tabs-open{from{opacity:0;transform:translateY(-6px)}}
+.tab{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;background:none;border:0;border-radius:14px;padding:6px 0 8px;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--ink-2);white-space:nowrap;transition:color .2s ease}
+.tab .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--surface-2);color:var(--ink);transition:background .2s ease,color .2s ease,transform .15s ease}
+.tab .ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab .ic .f{fill:color-mix(in srgb,currentColor 16%,transparent)}
 .tab:hover{color:var(--ink)}
-.tab:active{background:var(--tab-press)}
-.tab[aria-selected="true"]{background:#4FA3C7;color:#0D1117}
+.tab:hover .ic{background:color-mix(in srgb,var(--accent) 18%,var(--surface-2))}
+.tab:active .ic{transform:scale(.93)}
+.tab[aria-selected="true"]{color:var(--accent);font-weight:700}
+.tab[aria-selected="true"] .ic{background:var(--accent);color:var(--accent-ink)}
+.tab[aria-selected="true"] .ic path[stroke^="var"]{stroke:currentColor} /* 소개 로고 세 봉우리: 선택되면 배경에 묻히지 않게 한 색으로 */
+.tab-more{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;margin:4px -8px 0;padding:0;background:none;border:0;border-top:1px solid var(--line-2);border-radius:0 0 19px 19px;font-size:13px;font-weight:600;color:var(--ink-3)}
+.tab-more:hover{color:var(--ink)}
+.tab-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tab-more b{font-weight:700;color:var(--accent)}
+.tab-more svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.tab-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* 좁은 화면: "레전드 포트폴리오" → "레전드" (하단 탭바와 같은 이름) */
+@media (max-width:899px){.tab-long{display:none}}
+@media (min-width:720px){
+  .tab{flex-direction:row;gap:10px;font-size:15.5px;padding:6px 0 6px 12%}
+  .tab .ic{width:40px;height:40px;border-radius:13px}
+  .tab .ic svg{width:21px;height:21px}
+  .tabs .news-dot{top:2px;left:calc(12% + 32px)}
+}
+@media (prefers-reduced-motion:reduce){.tabs-extra{animation:none}.tab .ic,.tab-more svg{transition:none}}
 .panel{display:grid;gap:14px}
 .panel>*{min-width:0}
 
@@ -718,10 +737,6 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-3);line-height:1.6}
 @media (max-width:480px){
   .card{padding:14px}
   .kpi .v{font-size:19px}
-  /* 핸드폰에서도 탭 글씨가 또렷이 보이도록 데스크톱과 거의 같은 크기를 유지 */
-  .tabs .tab{font-size:15.5px;padding:13px 0}
-  .tabs .tab.more-toggle{font-size:13.5px;padding:13px 10px}
-  .tab-long{display:none} /* 휴대폰: "레전드 포트폴리오" → "레전드" (하단 탭바와 같은 이름) */
 }
 /* 버핏 추모 */
 .tribute{border-color:color-mix(in srgb,var(--ink-3) 45%,var(--line));background:color-mix(in srgb,var(--ink-3) 7%,var(--surface))}
@@ -821,21 +836,21 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     <span class="strip-stale" id="strip-stale" hidden></span>
   </div>
 
-  <!-- 기본 탭 5개 + 더보기. 더보기를 누르면 아래 줄에 나머지 탭이 펼쳐진다 -->
+  <!-- 기본 탭 5개 + 더보기. 맨 아래 손잡이를 누르면 둘째 줄에 나머지 탭 5개가 펼쳐진다 -->
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-tab="intro" id="tab-intro">소개</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="starter" id="tab-starter">초보</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="news" id="tab-news">뉴스</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="column" id="tab-column">칼럼</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="buffett" id="tab-buffett">레전드<span class="tab-long"> 포트폴리오</span></button>
-    <button class="tab more-toggle" type="button" id="tab-more" aria-expanded="false">더보기 ▾</button>
+    <button class="tab" role="tab" aria-selected="true" data-tab="intro" id="tab-intro"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M2.5 19 9 8l6.5 11" stroke="var(--mt-green)"/><path class="f" d="M6 19 12.5 4.5 19 19" stroke="var(--mt-blue)"/><path class="f" d="m11.5 19 5-8 5 8" stroke="var(--mt-red)"/></svg></span><span class="nm">소개</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="starter" id="tab-starter"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9.5"/><path class="f" d="M12 12C12 7.8 9 5.5 4.5 5.5 4.5 9.7 7.5 12 12 12Z"/><path class="f" d="M12 15.5c0-3.7 2.8-5.8 7.5-5.8 0 3.8-2.8 5.8-7.5 5.8Z"/></svg></span><span class="nm">초보</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="news" id="tab-news"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="3" y="5" width="18" height="15" rx="2.5"/><path d="M7 9.5h6M7 13h10M7 16.5h10"/></svg></span><span class="nm">뉴스</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="column" id="tab-column"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 20H20"/><path class="f" d="M16.5 3.6a2.1 2.1 0 0 1 3 3L7.5 18.6l-4 1 1-4Z"/></svg></span><span class="nm">칼럼</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="buffett" id="tab-buffett"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.4l-5.3 2.8 1.1-5.9L3.5 9.2l5.9-.8Z"/></svg></span><span class="nm">레전드<span class="tab-long"> 포트폴리오</span></span></button>
     <div class="tabs-extra" id="tabs-extra" hidden>
-      <button class="tab" role="tab" aria-selected="false" data-tab="backtest" id="tab-backtest">백테스트</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="stocks" id="tab-stocks">종목</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="crypto" id="tab-crypto">코인</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="dividend" id="tab-dividend">배당</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="support" id="tab-support">문의</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="backtest" id="tab-backtest"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4.2 9.5A8.3 8.3 0 1 1 3.7 13"/><path d="M4 4.8v4.7h4.7M12 8v4.6l3.2 1.9"/></svg></span><span class="nm">백테스트</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="stocks" id="tab-stocks"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" stroke="none" d="m4 15.5 5-5 3.5 3L20 6v13H4Z"/><path d="m4 15.5 5-5 3.5 3L20 6M15.5 6H20v4.5M4 20h16"/></svg></span><span class="nm">종목</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="crypto" id="tab-crypto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="12" r="9"/><path d="M9.7 8h3.4a2 2 0 0 1 0 4H9.7Zm0 4h4a2 2 0 0 1 0 4h-4ZM11.7 6.3V8M11.7 16v1.7"/></svg></span><span class="nm">코인</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="dividend" id="tab-dividend"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M5 6.5V17.5c0 1.7 3.1 3 7 3s7-1.3 7-3V6.5"/><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><span class="nm">배당</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="support" id="tab-support"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-6L7.5 20v-3.5H6A2.5 2.5 0 0 1 3.5 14V7A2.5 2.5 0 0 1 6 4.5Z"/><path d="M8 9h8M8 12.3h5"/></svg></span><span class="nm">문의</span></button>
     </div>
+    <button class="tab-more" type="button" id="tab-more" aria-expanded="false" aria-controls="tabs-extra"><span id="tab-more-t">메뉴 더보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
 
   <!-- 모바일 전용 하단 고정 탭바 (640px 이하에서만 표시 · 위의 탭 줄은 그대로 유지) -->
@@ -4659,9 +4674,13 @@ const EXTRA_TABS = ["backtest", "stocks", "crypto", "dividend", "support"];
 function toggleMoreTabs(open) {
   const x = $("#tabs-extra"), open2 = open ?? x.hidden;
   x.hidden = !open2;
-  const b = $("#tab-more");
-  b.setAttribute("aria-expanded", String(open2));
-  b.textContent = open2 ? "접기 ▴" : "더보기 ▾";
+  $("#tab-more").setAttribute("aria-expanded", String(open2));
+  paintMoreTab();
+}
+// 손잡이 글자. 접힌 줄에 있는 탭을 보고 있으면 어디인지 알 수 있게 그 이름을 같이 적는다
+function paintMoreTab() {
+  const cur = $('#tabs-extra .tab[aria-selected="true"] .nm');
+  $("#tab-more-t").innerHTML = !$("#tabs-extra").hidden ? "접기" : cur ? `<b>${cur.textContent}</b> 보는 중 · 메뉴 더보기` : "메뉴 더보기";
 }
 // 티커 바로가기 (다른 화면 → 종목 탭): 종목을 열고, 검색창이 아니라 종목 상세 카드가 바로 보이게 스크롤
 function gotoStock(sym) {
@@ -4677,6 +4696,7 @@ function selectTab(name, fromPop) {
   $$(".tab[data-tab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
   $$("#bottom-nav [data-bn]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.bn === name)));
   if (EXTRA_TABS.includes(name) && $("#tabs-extra").hidden) toggleMoreTabs(true);
+  paintMoreTab();
   // 투자 레전드(panel-gurus)는 탭이 아니라 Max 라운지 안에서 보여준다
   ["intro", "starter", "buffett", "news", "column", "backtest", "stocks", "dividend", "crypto", "my", "support"].forEach((p) => { $(`#panel-${p}`).hidden = p !== name; });
   $("#my-open").setAttribute("aria-pressed", String(name === "my"));
