@@ -4123,10 +4123,21 @@ function searchStocks(q, limit = 8) {
 // 야후 기록이 늘 늦고(ESR 11월분 미반영, 지급이 끊긴 것으로 잘못 보일 수 있음), 감액 계획도 공시 문장으로만 나온다.
 // 메리츠금융지주는 2025 회계연도부터 현금배당 대신 자사주 소각(결산배당 0원). 종목 탭 시세에는 그대로 남는다
 const DIV_EXCLUDE = new Set(["138040.KS"]);
-const divListed = (x) => !!(x && x.div && x.div.ttm > 0 && x.sector !== "국내 리츠" && !DIV_EXCLUDE.has(x.symbol));
-const divStale = (d) => (d.gapDays > 0 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 > d.gapDays * 1.5) || d.count12 < d.perYear / 2;
+// 연 1회 결산배당은 배당락(12월 말)이 지나도 금액이 2~3월에야 정해져, 그동안 최근 12개월 합계가 0 으로 빈다 (2026-12-30: 삼성생명 · 한국전력 등이 목록에서 빠짐)
+// 마지막 배당락이 450일 안이면 '새 배당금 발표 전' 으로 보고 정기 배당을 그대로 쓴다. 450일이 지나도 새 기록이 없으면 배당이 끊긴 것으로 본다
+const divWaiting = (d) => !(d.ttm > 0) && d.perYear === 1 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 <= 450;
+const divListed = (x) => !!(x && x.div && (x.div.ttm > 0 || divWaiting(x.div)) && x.sector !== "국내 리츠" && !DIV_EXCLUDE.has(x.symbol));
+const divStale = (d) => !divWaiting(d) && ((d.gapDays > 0 && (Date.now() - Date.parse(d.lastEx)) / 86400e3 > d.gapDays * 1.5) || d.count12 < d.perYear / 2);
 const divAnnual = (d) => (divStale(d) ? d.ttm : d.regular * d.perYear);
 const divYield = (x) => (x.price > 0 ? divAnnual(x.div) / x.price : 0);
+// 종목 상세의 시가배당률 (2026-12-30): 배당 탭과 같은 기준(정기 배당 × 1년 지급 횟수 ÷ 현재가). 값이 없으면 null → 화면에는 '–'
+function stockDividend(d) {
+  const v = d.div, price = d.quote?.price;
+  if (!v || !(price > 0) || d.sector === "국내 리츠" || DIV_EXCLUDE.has(d.symbol)) return null;
+  const annual = divAnnual(v);
+  if (!(annual > 0)) return null;
+  return { annual, yld: annual / price, actual: divStale(v), once: v.regular, perYear: v.perYear };
+}
 // 나의 포트폴리오 중 종목 스냅샷에 배당 이력이 있는 종목. 금액은 전부 달러로 환산한다.
 function diviMyStocks() {
   const idx = state.stockIndex?.items || [], fx = dvFx(), pf = myPf().holdings;
@@ -5089,6 +5100,8 @@ function renderStockDetail() {
   const dir = chg > 0 ? "up" : chg < 0 ? "down" : "flat", arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
   const rangeLabel = { "1D": "당일", "5D": "5일", "1M": "1개월", "6M": "6개월", YTD: "연초 대비", "1Y": "1년", "5Y": "5년", MAX: `전체 (${d.daily.from.slice(0, 4)}년~)` }[range];
   const stat = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
+  const dv = ended ? null : stockDividend(d);
+  const dvAmt = (a) => (d.currency === "KRW" ? fmt.krw(a) : `$${fmt.n(a, a >= 1 ? 2 : 4)}`);
   $("#stock-detail").innerHTML = `
     <div class="stock-head">
       <div class="ttl"><h3>${d.name}</h3><div class="sub"><span class="num">${d.symbol}</span> · ${d.sector}${d.kind === "etf" ? " · ETF" : ""}</div></div>
@@ -5106,7 +5119,9 @@ function renderStockDetail() {
     <div class="stats">
       ${stat("시가", fmt.n(q.open))}${stat("고가", fmt.n(q.dayHigh))}${stat("저가", fmt.n(q.dayLow))}${stat("전일 종가", fmt.n(q.previousClose))}
       ${stat("52주 고가", fmt.n(q.fiftyTwoWeekHigh))}${stat("52주 저가", fmt.n(q.fiftyTwoWeekLow))}${stat("거래량", q.volume == null ? "–" : fmt.n(q.volume, 0))}${stat("데이터 시작", d.daily.from)}
-    </div>`;
+      ${stat("시가배당률", dv ? fmt.pct(dv.yld, 2, false) : "–")}${stat("연 배당금", dv ? dvAmt(dv.annual) : "–")}
+    </div>
+    ${dv ? `<p class="small faint" style="margin:8px 0 0">시가배당률은 연 배당금 ÷ 현재가입니다 (세전). 연 배당금은 ${dv.actual ? "최근 12개월 동안 실제로 지급한 금액입니다." : `정기 배당 ${dvAmt(dv.once)} × 연 ${dv.perYear}회로 계산한 예상 금액입니다.`}</p>` : ""}`;
   fillStockLegends(d.symbol);
   const color = dir === "down" ? css("--down") : css("--up");
   if (sl.kind === "intraday") {
@@ -6545,7 +6560,7 @@ function renderDividendList() {
     return `<div class="dv-row" data-sym="${x.symbol}">
       <div class="id"><span class="tk" data-stock="${x.symbol}">${x.symbol}</span><span class="freq ${d.freq === "monthly" ? "m" : ""}">${FREQ_LABEL[d.freq]}</span><span class="nm">${x.name}</span></div>
       <div class="dates">다음 배당락 <b>${d.nextEx || "–"}</b> <span class="est">${nextSoon ? "이번 달 · " : ""}예상</span><br>최근 <b>${d.lastEx}</b> · ${dvMoney(d.lastAmount, C)}</div>
-      <div class="yld"><div class="big">${fmt.pct(divYield(x), 2, false)}</div><div class="sub">${divStale(d) ? `최근 12개월 실제 지급 ${dvMoney(annual, C)} (지급이 끊긴 것으로 보임)` : `${dvMoney(d.regular, C)} × ${d.perYear} = ${dvMoney(annual, C)}`} · 세후 ${fmt.pct(divYield(x) * (1 - tax), 2, false)}</div></div>
+      <div class="yld"><div class="big">${fmt.pct(divYield(x), 2, false)}</div><div class="sub">${divStale(d) ? `최근 12개월 실제 지급 ${dvMoney(annual, C)} (지급이 끊긴 것으로 보임)` : `${dvMoney(d.regular, C)} × ${d.perYear} = ${dvMoney(annual, C)}${divWaiting(d) ? " (새 배당금 발표 전)" : ""}`} · 세후 ${fmt.pct(divYield(x) * (1 - tax), 2, false)}</div></div>
       <div class="qty"><span class="faint">현재가 ${C === "KRW" ? fmt.krw(x.price) : `$${fmt.n(x.price)}`}</span></div>
     </div>`;
   }).join("") : `<div class="empty">조건에 맞는 종목이 없습니다</div>`;
