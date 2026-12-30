@@ -16,6 +16,7 @@
 //   joker-notes      pro    운영진 노트 (invest/joker-notes.json)
 //   column:<id>      글마다 index.json 의 plan   칼럼의 '=== 회원 전용 ===' 아래
 //   buy-est          pro    레전드 매수 단가 추정 (scripts/buy-est.mjs 가 직접 올림 · .github/workflows/buy-est.yml)
+//   premarket        admin  개장 전 핵심 뉴스 시험판, 최근 10회 (scripts/fetch-premarket.mjs 가 직접 올림 · .github/workflows/premarket.yml)
 //
 // 사용법 (워크플로에서):
 //   node scripts/paid-content.mjs movers-restore <폴더>   Supabase 원문을 폴더에 되살린다 (발행 전)
