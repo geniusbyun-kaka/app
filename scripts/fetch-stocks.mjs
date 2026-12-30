@@ -211,8 +211,12 @@ function summarizeDividends(divs, tz, price) {
   const regular = amts.length ? amts[Math.floor((amts.length - 1) / 2)] : last.a;
   let nextEx = null;
   if (gap != null && freq !== "irregular") {
-    const d = new Date(last.d); d.setDate(d.getDate() + Math.round(gap));
-    while (d.toISOString().slice(0, 10) < today) d.setDate(d.getDate() + Math.round(gap)); // 이미 지난 예상일은 다음 주기로
+    // 연 1회 배당인데 최근 12개월 기록이 비었으면 올해 배당락은 이미 지났고 금액만 아직 안 나온 것이라, 1년씩 더해 다음 해로 넘긴다.
+    // 간격이 366~367일로 잡힌 종목은 예상일이 12-30·12-31 이 되어 지난 배당락이 앞으로 올 것처럼 보였다 (2026-12-30)
+    const passed = freq === "annual" && !ttmItems.length;
+    const step = passed ? 365 : Math.round(gap);
+    const d = new Date(last.d); d.setDate(d.getDate() + step);
+    while (d.toISOString().slice(0, 10) < today || (passed && (d - new Date(last.d)) / 86400000 < 450)) d.setDate(d.getDate() + step); // 이미 지난 예상일은 다음 주기로
     if (d.getUTCDay() === 6) d.setDate(d.getDate() + 2); if (d.getUTCDay() === 0) d.setDate(d.getDate() + 1);
     nextEx = d.toISOString().slice(0, 10);
   }
