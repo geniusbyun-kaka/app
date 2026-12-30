@@ -587,7 +587,8 @@ footer a{color:inherit;text-decoration:underline}
 .pm-tks>span{background:var(--surface-2);border-radius:999px;padding:3px 11px;font-size:13px;color:var(--ink-2)}
 .pm-tks b{font-weight:700;margin-left:3px}
 .pm-tks .who{color:var(--accent);font-weight:600;margin-left:4px}
-#news-premarket details.mv-past{margin:12px 0 0}
+#news-premarket details.mv-past,#news-premarket-past details.mv-past details.mv-past{margin:12px 0 0}
+#news-premarket-past .mv-past-list{margin-top:20px}
 /* 간밤 미국 주요 종목 (Max 라운지 · 데일리 무버) */
 .mv-idx{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mv-idx span{background:var(--surface-2);border-radius:999px;padding:4px 12px;font-size:13.5px;color:var(--ink-2)}
@@ -922,6 +923,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
       <div class="card-head"><h3>오늘의 헤드라인 뉴스</h3><span class="small faint" id="news-status">불러오는 중</span></div>
     </div>
     <div id="news-list"></div>
+    <div id="news-premarket-past"></div>
     <div id="news-movers-past"></div>
   </section>
 
@@ -3290,14 +3292,22 @@ function sma200Signal() {
 // 뉴욕 09:00 (한국 겨울 23:00 · 서머타임 22:00)에 그날 장의 이슈 최대 5개 (scripts/fetch-premarket.mjs).
 // 원문은 Supabase paid_content 'premarket' 행에만 있고 DB 가 관리자 계정에만 내준다 (min_plan: admin). 화면의 adminOn 은 카드를 그릴지만 정한다.
 // 2단계에서 공개할 때: 1~2개 무료, 5개 전부는 Plus 부터. 3단계 알림은 Plus 부터 원하는 사람만 (기본 꺼짐).
-let premarketAt = 0;
+// 아침에 같은 거래일의 '매일 주요 종목 뉴스'가 나오면 맨 위 카드를 접어 뉴스 탭 아래 '지난 개장 전 뉴스' 한 줄로 내린다 (2026-12-31 데이빗 결정).
+// 시각이 아니라 실제 발행 여부로 판단한다: 아침 발행이 늦거나 실패하면 펼친 채로 두고, 밤에 새 회차가 나오면 다시 맨 위에 펼친다.
+let premarketAt = 0, premarketList = null;
+const pmFolded = (d) => !!d && !!state.movers && !state.movers.sample && moversVisible() && String(state.movers.tradeDate) >= String(d.date);
+function clearPremarket() {
+  premarketList = null; premarketAt = 0;
+  ["news-premarket", "news-premarket-past"].forEach((id) => { const x = document.getElementById(id); if (x) x.innerHTML = ""; });
+}
 function refreshPremarket(force) {
   const el = document.getElementById("news-premarket");
   if (!el) return;
-  if (!adminOn || !auth.user) { el.innerHTML = ""; premarketAt = 0; return; }
+  if (!adminOn || !auth.user) return clearPremarket();
   if (!force && Date.now() - premarketAt < 5 * 60e3) return; // 앱을 켜 둔 채 밤 11시를 넘겨도 돌아오면 새로 받는다
   premarketAt = Date.now();
-  paidGet("premarket", 60e3).then((d) => { if (adminOn && auth.user) renderPremarket(d?.issues || []); });
+  // 아침 뉴스가 나왔는지 알아야 접을지 정할 수 있어 함께 기다린다 (펼쳤다가 바로 접히는 깜빡임 방지)
+  Promise.all([paidGet("premarket", 60e3), ensureMovers().catch(() => null)]).then(([d]) => { if (adminOn && auth.user) renderPremarket(d?.issues || []); });
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.curTab === "news") refreshPremarket(); });
 const pmMove = (x) => `<b class="${x.bp > 0 || x.chg > 0 ? "pos" : x.bp < 0 || x.chg < 0 ? "neg" : ""}">${x.bp != null ? `${x.bp > 0 ? "+" : ""}${fmt.n(x.bp / 100, 2)}%p` : `${x.chg > 0 ? "+" : ""}${fmt.n(x.chg, 1)}%`}</b>`;
@@ -3313,13 +3323,24 @@ function pmBody(d) {
 }
 // 발행 시각은 한국시간, 날짜는 뉴욕 거래일
 const pmWhen = (d) => { const k = new Date(new Date(d.publishAt).getTime() + 9 * 3600e3), h = k.getUTCHours(); return `${mvTradeDay({ tradeDate: d.date })} ${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(k.getUTCMinutes()).padStart(2, "0")} 발행`; };
+const pmPastRow = (h, open) => `<details class="mv-past card" data-date="${escHtml(h.date)}"${open.has(h.date) ? " open" : ""}><summary><span class="t">${escHtml(mvTradeDay({ tradeDate: h.date }))}</span><span class="s">${escHtml((h.issues || []).map((x) => x.title).join(" · ") || "이슈 없음")}</span></summary><div class="mv-past-body">${pmBody(h)}</div></details>`;
 function renderPremarket(list) {
-  const el = document.getElementById("news-premarket"), [d, ...past] = list;
-  const open = new Set([...el.querySelectorAll("details[open]")].map((x) => x.dataset.date));
+  premarketList = list;
+  const el = document.getElementById("news-premarket"), pastEl = document.getElementById("news-premarket-past"), [d, ...past] = list;
+  const open = new Set([...document.querySelectorAll("#news-premarket details[open], #news-premarket-past details[open]")].map((x) => x.dataset.date));
+  if (pmFolded(d)) {
+    el.innerHTML = "";
+    pastEl.innerHTML = `<div class="mv-past-list"><div class="eyebrow">지난 개장 전 뉴스 <span class="tag">시험판 · 관리자만</span></div>
+      ${pmPastRow(d, open)}
+      ${past.length ? `<details class="mv-past card" data-date="older"${open.has("older") ? " open" : ""}><summary><span class="t">이전 회차 ${past.length}개</span></summary><div class="mv-past-body">${past.map((h) => pmPastRow(h, open)).join("")}</div></details>` : ""}
+    </div>`;
+    return;
+  }
+  pastEl.innerHTML = "";
   el.innerHTML = `<div class="card">
     <div class="card-head"><h3>개장 전 핵심 뉴스 <span class="tag">시험판 · 관리자만</span></h3><span class="small faint">${d ? escHtml(pmWhen(d)) : ""}</span></div>
     ${d ? `${pmBody(d)}<p class="small faint" style="margin-top:12px">종목 등락은 발행 시점의 장전 거래 기준이고, 장이 열리면 달라질 수 있습니다.</p>` : `<p class="desc" style="margin-top:8px">아직 발행된 회차가 없습니다. 평일 밤, 미국 정규장이 열리기 30분 전에 올라옵니다.</p>`}
-    ${past.map((h) => `<details class="mv-past card" data-date="${escHtml(h.date)}"${open.has(h.date) ? " open" : ""}><summary><span class="t">${escHtml(mvTradeDay({ tradeDate: h.date }))}</span><span class="s">${escHtml((h.issues || []).map((x) => x.title).join(" · ") || "이슈 없음")}</span></summary><div class="mv-past-body">${pmBody(h)}</div></details>`).join("")}
+    ${past.map((h) => pmPastRow(h, open)).join("")}
   </div>`;
 }
 // ── 매일 주요 종목 뉴스 (데일리 무버, 구 이름: 간밤 미국 주요 종목) ──
@@ -3345,7 +3366,7 @@ function ensureMovers() {
     paidGet("movers", 60e3),
   ]).then(([pub, full]) => mvPick(pub, full))
     .then((d) => (d?.items?.length ? d : sample())).catch(() => null)
-    .then((d) => { d = mvClean(d); state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
+    .then((d) => { d = mvClean(d); state.movers = d || null; if (d && !d.sample) ensureMoversHistory(); renderMoversTeaser(); if (premarketList && adminOn && auth.user) renderPremarket(premarketList); if (!$("#max-page").hidden && $("#max-body").dataset.screen === "home") renderMaxHome(); return state.movers; });
   return moversPromise;
 }
 // 데이터 오류로 확인된 종목은 화면에서 뺀다 (movers 브랜치는 손으로 고치지 않으므로 앱에서 거른다).
