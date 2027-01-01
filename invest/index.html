@@ -1229,7 +1229,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 문의 및 건의사항 (내용은 renderSupport 가 채운다) -->
   <section class="panel" id="panel-support" role="tabpanel" hidden></section>
 
-  <footer>데이터: Yahoo Finance (지연 시세). NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
+  <footer>시세는 실시간이 아닌 지연 시세입니다. NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
 </div>
 
 <!-- Max 구독자 전용 라운지: 앱과 분리된 전체 화면 창 -->
@@ -4346,7 +4346,7 @@ function diviSectionsHtml(raw, demo) {
       <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>종목</th><th>연 배당</th><th>기여 비중</th><th>수익률 / 매입가 기준</th><th>다음 지급</th><th>점수</th></tr></thead><tbody>
         ${sorted.map((h) => `<tr><td class="txt"><strong>${h.sym}</strong><span class="nm">${escHtml(h.name)}</span></td><td>${amt$(h.income)}</td><td>${fmt.n((h.income / total) * 100, 1)}%</td><td>${fmt.n((h.dps / h.price) * 100, 1)}% / ${h.cost > 0 ? fmt.n((h.dps / h.cost) * 100, 1) + "%" : "–"}</td><td class="txt">${nextPay(h) ?? "–"}월</td><td class="txt">${h.score == null ? '<span class="tag">자료 준비 중</span>' : `${h.score >= 5 ? '<span class="tag inc">' : h.score >= 3 ? '<span class="tag new">' : '<span class="tag exit">'}${h.score}/6</span>`}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="small faint" style="margin-top:8px">점수 기준: 배당성향 60% 이하 2점(80% 이하 1점) · 이익 커버리지 2배 이상 2점(1.2배 이상 1점) · 10년 연속 증가 2점(3년 이상 1점). 배당성향·커버리지는 <strong>SEC 공시 주당순이익(최근 4개 분기 합)</strong>으로, 연속 증가 연수는 <strong>야후 배당 이력</strong>으로 매일 자동 계산하고, 일부 종목은 수기 근사값으로 보강합니다. 한국 주식·ETF 는 아직 자동 계산 대상이 아니라 자료 준비 중으로 남을 수 있습니다.</p>
+      <p class="small faint" style="margin-top:8px">점수 기준: 배당성향 60% 이하 2점(80% 이하 1점) · 이익 커버리지 2배 이상 2점(1.2배 이상 1점) · 10년 연속 증가 2점(3년 이상 1점). 배당성향·커버리지는 <strong>SEC 공시 주당순이익(최근 4개 분기 합)</strong>으로, 연속 증가 연수는 <strong>과거 배당 이력</strong>으로 매일 자동 계산하고, 일부 종목은 수기 근사값으로 보강합니다. 한국 주식·ETF 는 아직 자동 계산 대상이 아니라 자료 준비 중으로 남을 수 있습니다.</p>
     </div>`,
   ].join("");
 }
