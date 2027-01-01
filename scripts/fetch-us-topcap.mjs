@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// 미국 시가총액 TOP 50 (종목 탭 차트 아래, 2027-01-01 데이빗 요청).
+// 미국 시가총액 TOP 30 (종목 탭 차트 아래, 2027-01-01 데이빗 요청).
 // 종목 스냅샷(index.json)의 그날 종가 × 최근 분기 말 발행주식수로 계산한다. 주식수는 모든 클래스를 합친 값이다.
 //
 // 대상: S&P 500 기업 + EXTRA_US (지수 밖이지만 시총이 큰 미국 기업). 해외 기업의 미국 상장 주식(TSMC, ASML 등)은 넣지 않는다.
 // 결과물 (출력 폴더):
-//   us-topcap.json  앱이 읽는 상위 50 { updated, date, items: [{ s, n, cap, chg }] } (cap 은 억 달러)
+//   us-topcap.json  앱이 읽는 상위 30 { updated, date, items: [{ s, n, cap, chg }] } (cap 은 억 달러)
 //   us-shares.json  종목별 주식수 기록 (이번에 못 받은 종목은 지난 값을 쓴다)
 //
 // 사용법: node scripts/fetch-us-topcap.mjs [출력폴더=stocks-out]   fetch-stocks.mjs 실행 뒤 같은 폴더에서 돌린다.
@@ -13,7 +13,7 @@ import path from "node:path";
 import { fetchJson, withRetry, YAHOO_BASE } from "./yahoo.mjs";
 
 const OUT_DIR = process.argv[2] || "stocks-out";
-const TOP = 50;
+const TOP = 30;
 const EXTRA_US = ["SPCX"]; // 지수에 아직 없는 대형 미국 기업 (스페이스X). 새로 상장한 대형 기업은 여기에 더한다
 const SECOND_CLASS = new Set(["GOOG", "FOX", "NWS"]); // 같은 회사의 다른 클래스: 한 회사가 두 줄로 나오지 않게 뺀다
 const SHARE_UNIT = { "BRK-B": 1500 }; // 버크셔 주식수는 A주 기준으로 온다 (A주 1주 = B주 1,500주)

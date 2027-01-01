@@ -1326,7 +1326,7 @@ const state = { latest: null, intraday: null, history: null, charts: {}, lastBac
 const ADMIN_HASH = "5d1b227b062f8310e4f6ad013ea7fd6092c983c04fa13b8c243610bba6925302";
 let adminOn = false, adminByHash = false, adminByProfile = false;
 async function sha256hex(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
-function applyAdmin() { $$(".admin-only").forEach((el) => { el.hidden = !adminOn; }); if (state.topCap) renderTopCap(); }
+function applyAdmin() { $$(".admin-only").forEach((el) => { el.hidden = !adminOn; }); }
 async function initAdmin() {
   const q = params.get("admin");
   try {
@@ -5062,8 +5062,8 @@ function buildSymList() {
   const stocks = (state.stockIndex?.items || []).map((x) => `<option value="${x.symbol}">${x.name}</option>`);
   $("#sym-list").innerHTML = [...core, ...stocks].join("");
 }
-// ── 미국 시가총액 TOP 50 (종목 탭 차트 아래, 2027-01-01): stocks 브랜치의 us-topcap.json (scripts/fetch-us-topcap.mjs, 매일 종가 기준) ──
-const TOPCAP_SHORT = 10; // 처음에는 10위까지만 보이고 버튼으로 50위까지 펼친다
+// ── 미국 시가총액 TOP 30 (종목 탭 차트 아래, 2027-01-01): stocks 브랜치의 us-topcap.json (scripts/fetch-us-topcap.mjs, 매일 종가 기준) ──
+const TOPCAP_SHORT = 10; // 처음에는 10위까지만 보이고 버튼으로 30위까지 펼친다
 // 억 달러 → 1조 달러부터는 '4.90조', 그 아래는 '8,116억'
 const capText = (v) => (v >= 10000 ? `${fmt.n(v / 10000, 2)}조` : `${fmt.n(v, 0)}억`);
 function loadTopCap() {
@@ -5071,10 +5071,9 @@ function loadTopCap() {
 }
 function renderTopCap() {
   const el = $("#us-topcap"), d = state.topCap; if (!d?.items?.length) return;
-  if (!adminOn) { el.hidden = true; return; } // 데이빗이 공개를 결정하기 전까지 관리자만 (공개할 때 이 줄과 제목의 표시를 지운다)
   const open = !!state.topCapOpen, [, m, day] = d.date.split("-").map(Number);
   const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
-  el.innerHTML = `<div class="card-head"><h3>미국 시가총액 TOP ${d.items.length} <span class="small faint">관리자만</span></h3><span class="small faint">${m}월 ${day}일 종가 기준</span></div>
+  el.innerHTML = `<div class="card-head"><h3>미국 시가총액 TOP ${d.items.length}</h3><span class="small faint">${m}월 ${day}일 종가 기준</span></div>
     <table class="topcap"><thead><tr><th>순위</th><th>종목</th><th>시가총액 ($)</th><th>전일비</th></tr></thead><tbody>${d.items.slice(0, open ? undefined : TOPCAP_SHORT).map((x, i) => `<tr data-stock="${x.s}" tabindex="0">
       <td>${i + 1}</td><td class="txt"><b>${escHtml(KO_NAME[x.s] || x.n)}</b><span>${x.s}</span></td><td>${capText(x.cap)}</td><td class="${cls(x.chg)}">${x.chg == null ? "–" : `${fmt.signed(x.chg)}%`}</td></tr>`).join("")}</tbody></table>
     <div class="form-actions" style="margin-top:10px"><button class="chip" type="button" data-topcap-more aria-expanded="${open}">${open ? "접기 ▴" : `${d.items.length}위까지 보기 ▾`}</button></div>
