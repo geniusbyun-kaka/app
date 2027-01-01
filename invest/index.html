@@ -3189,7 +3189,7 @@ async function renderMaxCommon() {
   // ── 레전드별 이번 분기 대형 매수 추천: 대가당 $10M 이상 매수만 놓고, 근거가 많은 순으로 5종목 ──
   // '공통 매수'가 아니라 레전드별 대형 매수라, 카드 제목은 실제 표에 오른 레전드 이름을 그대로 따라간다 (2026-11-30)
   // 이 화면은 가격을 보지 않으므로 매수 적정·매수 고려 같은 가격 판단 어휘를 쓰지 않는다 (그건 Pro 의
-  // 매수 가격 따라가기 전용). 대신 근거 칸에 합의의 근거(인원·버핏/애크먼·시총)를 전부 보여준다.
+  // 매수 가격 따라가기 전용). 합의의 근거(인원·버핏/애크먼·시총)는 순위를 정하는 데만 쓰고 화면에는 적지 않는다 (2027-01-01 데이빗 결정).
   const reco = all.filter((e) => (e.qualified = e.holders.filter((x) => x.buyVal >= RECO_MIN_BUY)).length);
   reco.forEach((e) => {
     e.reasons = [];
@@ -3207,10 +3207,9 @@ async function renderMaxCommon() {
     ? `${recoNames.slice(0, 3).join("·")}${recoNames.length > 3 ? ` 외 ${recoNames.length - 3}명` : ""}의 이번 분기 매수 종목`
     : "레전드들의 이번 분기 매수 종목";
   const recoCard = `<div class="card"><div class="card-head"><h3>${recoTitle}</h3><span class="small faint">레전드당 $10M 이상 매수한 종목 중 TOP 5</span></div>
-    ${recoTop.length ? `<div class="tablewrap"><table><thead><tr><th>종목</th><th>매수 레전드 (추정 매수액)</th><th>근거</th><th>현재가</th></tr></thead><tbody>${recoTop.map((e) => `<tr>
+    ${recoTop.length ? `<div class="tablewrap"><table><thead><tr><th>종목</th><th>매수 레전드 (추정 매수액)</th><th>현재가</th></tr></thead><tbody>${recoTop.map((e) => `<tr>
       <td class="txt">${tickerCell(e)}</td>
       <td class="txt">${e.qualified.map((x) => `${GURU_SHORT[x.g.id] || x.g.name} (${fmtB(x.buyVal)})`).join(", ")}</td>
-      <td class="txt">${e.reasons.length ? e.reasons.join(" · ") : "–"}</td>
       <td>${e.price != null ? "$" + fmt.n(e.price) + e.priceNote : "–"}</td>
     </tr>`).join("")}</tbody></table></div>` : '<div class="empty">이번 분기에 $10M 이상 매수한 종목이 없습니다</div>'}</div>`;
   // 표는 이름만 간단히. 비중·보유/축소 상태는 인원수를 눌러 상세 창에서 본다.
