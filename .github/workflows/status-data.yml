@@ -11,6 +11,7 @@ on:
       - "CNBC news snapshot"
       - "Stock history snapshot"
       - "Daily US movers"
+      - "Premarket brief"
       - "Berkshire 13F snapshot"
       - "Joker picks (Buffett-style KR screen)"
       - "Strong-buy push alerts"
