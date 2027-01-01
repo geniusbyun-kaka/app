@@ -2422,7 +2422,7 @@ function renderNews() {
         ${a.keyPointsKo?.length ? `<ul class="news-kp">${a.keyPointsKo.map((k) => `<li>${escHtml(k)}</li>`).join("")}</ul>` : ""}
         <div class="news-paras">${shown.map((p) => `<p>${escHtml(p)}</p>`).join("")}</div>
         ${rest.length ? `<div class="news-paras" id="news-more-${i}" hidden>${rest.map((p) => `<p>${escHtml(p)}</p>`).join("")}</div><button class="btn" type="button" data-more="${i}">계속 읽기 (${rest.length}문단)</button>` : ""}
-        <div class="news-foot"><span>${a.published ? fmt.time(a.published) + " 발행" : ""}</span><a href="${escHtml(a.url)}" target="_blank" rel="noopener">원문 보기 →</a></div>
+        <div class="news-foot"><span>${a.published ? fmt.time(a.published) + " 발행 · " : ""}<span style="font-size:12px">CNBC</span></span><a href="${escHtml(a.url)}" target="_blank" rel="noopener">원문 보기 →</a></div>
       </div>
     </div>`;
   }).join("");
