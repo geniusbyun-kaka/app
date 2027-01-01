@@ -1,0 +1,144 @@
+{
+ "updated": "2027-01-01T14:09:22.955Z",
+ "issues": [
+  {
+   "date": "2026-12-31",
+   "issues": [
+    {
+     "kind": "국제 정세",
+     "lines": [
+      "트럼프 대통령이 이란에 대한 대규모 추가 공습을 검토 중이라는 뉴욕타임스 보도가 나왔습니다.",
+      "WTI는 5.7% 오른 80.71달러, 나스닥 100 선물은 0.8% 내린 27601.5를 기록했습니다."
+     ],
+     "title": "트럼프, 이란 추가 공습 검토 보도에 유가 급등",
+     "sources": [
+      {
+       "h": "Oil prices jump 6% on report Trump is weighing major new strikes on Iran, heads for biggest annual gain in 5 years",
+       "t": "CNBC",
+       "u": "https://www.cnbc.com/2026/12/31/oil-price-trump-iran-war-2026.html"
+      },
+      {
+       "h": "Oil prices up 6% after report that US is weighing new Iran strikes",
+       "t": "Reuters",
+       "u": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNMkF0elRIakw4V0NmeFFla2VLbmR5REJwSEl5RTVkem9jTDZvRUxRMUJaczZwNlE5TWhFUUFoNXpKam1hczNZQTlpS1JLWmg2NGgyU1JIcXUwRjJMeWNxTUN0bU5ld09UcERENTFmanNiRGM2TVljcTZCZ0cwUER3Y3h1SWFyOXRlYmlZclRxQUlSZC1jZks1NEJDQmU3dGdTNXBFb29ORUdaVmpjZGQxNDFKSQ?oc=5"
+      }
+     ],
+     "tickers": []
+    },
+    {
+     "kind": "금리·연준",
+     "lines": [
+      "연준 12월 회의 의사록에서 거의 모든 위원이 추가 금리 인상을 지지한 것으로 나타났습니다.",
+      "유가 급등까지 겹쳐 미국 10년물 금리는 8bp 오른 5.14%를 기록했습니다."
+     ],
+     "title": "연준 의사록 \"추가 금리 인상\"…10년물 5.14%",
+     "sources": [
+      {
+       "h": "'Almost all' US Fed officials support interest rate increases, minutes show",
+       "t": "The National",
+       "u": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNRjNHX25VUS1UcjBuU3lJb2RtY25COHRLYUlXb3o2N3VscWw3UDlGUktMZkc3X2RSMkNTMlE4ejBjWGJLSmhqRmZ3SEpUSmhTVDliR3RCVGRFRU5ZMWQ0TXYtTnFSeUpVNEpYamtlcEVTYVc0NkpYUDBmbjVvb285NlprWlVVR1lwOG93?oc=5"
+      },
+      {
+       "h": "10-year Treasury yield jumps above 5.1% as oil rallies on Iran report",
+       "t": "CNBC",
+       "u": "https://www.cnbc.com/2026/12/31/treasury-yields-iran-war.html"
+      }
+     ],
+     "tickers": []
+    },
+    {
+     "kind": "정책·규제",
+     "lines": [
+      "트럼프 대통령이 1월 1일부터 수입 정제 구리에 15% 관세를 매기고 2028년 30%로 올립니다.",
+      "발표 뒤 구리 선물 가격이 급등했고 프리포트 맥모란 등 구리 광산주도 상승했습니다."
+     ],
+     "title": "미국, 정제 구리에 15% 관세…1월 1일 시행",
+     "sources": [
+      {
+       "h": "Copper prices surge as Trump puts 15% tariff on refined product",
+       "t": "CNBC",
+       "u": "https://www.cnbc.com/2026/12/31/copper-prices-trump-tariff.html"
+      },
+      {
+       "h": "FCX Stock Tracks Best Session In Over 20 Months After Trump’s Copper Tariff, But This Analyst Warns Of Severe Supply Imbalance",
+       "t": "TradingView",
+       "u": "https://news.google.com/rss/articles/CBMilAJBVV95cUxQMTJfXzRNUmREa2pYdG9xZk1yVVBwRUZLVDlja1E1cS1XaFpJUVl2ejRGU1JaMXhFX3FTZ3cyakxKTEZ2S0MwaENIdVJVUEZfWV9ucWF2ZjU2SXJ4cVVVYzNtaHBFbjQ5dy03ZXNBeEVsbmZmVzY4djkxVGlfM3dTT3FVU0o0amdocHIzUUUtSFd4UnRKSzYwMEVoWjl2R2dQVG9zV29vdVRjV1BkY1NTWkFXQk9rUy1CU1lvbmNaMmh4TlNDTzRnSWI2REI4SnF1T3g2czkyb1F5NFlJR0ZiY1k2NHZVX21ELXFXcHVXaWd5ZlBmX3RzQnY1NEdQS3lrN0hfYWRXdm9PNXhBemw5b2RHUE4?oc=5"
+      }
+     ],
+     "tickers": [
+      {
+       "t": "FCX",
+       "chg": 11.8,
+       "name": "프리포트 맥모란"
+      }
+     ]
+    },
+    {
+     "kind": "정책·규제",
+     "lines": [
+      "뉴욕 연방법원 판사가 개별 주식 무기한 선물에 대한 승인의 효력을 정지했습니다.",
+      "칼시, 코인베이스 파생상품 부문, 비트노미얼이 대상이며 소송이 진행되는 동안 적용됩니다."
+     ],
+     "title": "법원, 개별 주식 무기한 선물 승인 효력 정지",
+     "sources": [
+      {
+       "h": "Bombshell court ruling takes down one of crypto’s hottest trades",
+       "t": "CNBC",
+       "u": "https://www.cnbc.com/2026/12/30/bombshell-court-ruling-takes-down-one-of-cryptos-hottest-trades.html"
+      }
+     ],
+     "tickers": [
+      {
+       "t": "COIN",
+       "chg": 3.8,
+       "name": "코인베이스"
+      }
+     ]
+    },
+    {
+     "kind": "기업",
+     "lines": [
+      "스냅이 아동의 소셜미디어 이용을 둘러싼 주 법무장관들과의 소송에서 합의했습니다.",
+      "합의금은 최대 5억달러이며, 법무장관 38명이 참여한 연합과의 사건이 마무리됐습니다."
+     ],
+     "title": "스냅, 청소년 SNS 소송 최대 5억달러 합의",
+     "sources": [
+      {
+       "h": "Snap agrees to pay up to $500 million in settlement with state AGs over child social media use",
+       "t": "CNBC",
+       "u": "https://www.cnbc.com/2026/12/30/snap-to-pay-up-to-500-million-in-settlement-child-social-media-use.html"
+      }
+     ],
+     "tickers": [
+      {
+       "t": "SNAP",
+       "chg": -0.7,
+       "name": "스냅"
+      }
+     ]
+    }
+   ],
+   "market": [
+    {
+     "chg": -0.8,
+     "name": "나스닥 100 선물",
+     "unit": "",
+     "value": 27601.5
+    },
+    {
+     "bp": 8,
+     "name": "미국 10년물 금리",
+     "unit": "%",
+     "value": 5.14
+    },
+    {
+     "chg": 5.7,
+     "name": "WTI 유가",
+     "unit": "달러",
+     "value": 80.71
+    }
+   ],
+   "publishAt": "2026-12-31T14:08:34.633Z"
+  }
+ ]
+}
