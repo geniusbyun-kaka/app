@@ -1,13 +1,14 @@
 name: Premarket brief
 
-# 개장 전 핵심 뉴스 (2026-12-30 · 1단계 시험판, 관리자 화면에만 보임)
+# 개장 전 핵심 뉴스 (2027-01-01 데이빗 결정으로 전체 공개 · 5개 모두 무료)
 # 뉴욕 09:00 (한국 겨울 23:00 · 서머타임 22:00), 정규장이 열리기 30분 전에 그날의 이슈를 최대 5개 정리해
-# Supabase paid_content 의 premarket 행(관리자만 읽기)에 올립니다. 공개 브랜치에는 아무것도 올리지 않습니다.
+# `premarket` 브랜치에 올립니다 (premarket.json, 최근 10회). 앱 뉴스 탭이 이 파일을 읽습니다.
 #
 # GitHub 자체 예약은 몇 시간씩 밀려서 쓰지 않습니다. Claude 예약 작업이 평일 뉴욕 09:00 에 직접 실행합니다.
 # 뉴욕 08:30~09:30 이 아니거나 휴장일이면 아무것도 만들지 않고 성공으로 끝납니다. force 를 1 로 두면 언제든 만듭니다.
 #
-# 시크릿은 daily-movers 와 같습니다: CLAUDE_CODE_OAUTH_TOKEN 또는 ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE
+# 시크릿은 daily-movers 와 같습니다: CLAUDE_CODE_OAUTH_TOKEN 또는 ANTHROPIC_API_KEY
+# SUPABASE_SERVICE_ROLE 은 브랜치가 아직 없는 첫 실행에서 시험판 회차를 옮겨 올 때만 씁니다
 on:
   workflow_dispatch:
     inputs:
@@ -16,7 +17,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: premarket
@@ -39,6 +40,15 @@ jobs:
           npm install -g --no-audit --no-fund @anthropic-ai/claude-code
           claude --version
 
+      # 브랜치가 아직 없을 때만 빈 폴더로 시작합니다. 통신 오류면 여기서 멈춰 지난 회차를 지우지 않습니다
+      - name: Restore previous editions
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}.git"
+          rc=0; git ls-remote --exit-code --heads "$url" refs/heads/premarket >/dev/null || rc=$?
+          if [ "$rc" = 0 ]; then git clone -q --depth 1 --branch premarket "$url" out && rm -rf out/.git
+          elif [ "$rc" = 2 ]; then mkdir -p out
+          else echo "premarket 브랜치를 확인하지 못했습니다 ($rc)"; exit 1; fi
+
       - name: Pick issues and summarize with Claude
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -46,4 +56,17 @@ jobs:
           SUPABASE_URL: "https://hzzmzpsjuovijtananmf.supabase.co"
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
           PREMARKET_FORCE: ${{ inputs.force }}
-        run: node scripts/fetch-premarket.mjs
+        run: node scripts/fetch-premarket.mjs out
+
+      - name: Publish to premarket branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f out/premarket.json ] || { echo "발행할 파일이 없습니다"; exit 0; }
+          cd out
+          git init -q -b premarket
+          git config user.name "premarket-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add .
+          git commit -q -m "Premarket brief $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" premarket

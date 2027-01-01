@@ -27,7 +27,7 @@ mopick 의 GitHub Pages 가 mopickapp.com 으로 서비스합니다.
 | `docs/mopick-logic.md` | 모픽 판정 로직, 운영 캘린더, **결정 로그**. 로직이나 운영을 바꾸면 결정 로그에 한 줄 추가합니다 |
 | `supabase/` | 로그인 DB 스키마와 인증 메일 템플릿 |
 
-데이터는 코드 브랜치가 아니라 데이터 전용 브랜치(`data`, `stocks`, `filings`, `news`, `joker`)에 워크플로가 올립니다.
+데이터는 코드 브랜치가 아니라 데이터 전용 브랜치(`data`, `stocks`, `filings`, `news`, `premarket`, `joker`)에 워크플로가 올립니다.
 이 브랜치들은 손으로 고치지 않습니다.
 
 ## 모픽 운영 원칙
