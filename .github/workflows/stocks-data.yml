@@ -42,6 +42,11 @@ jobs:
           EDGAR_USER_AGENT: ${{ secrets.EDGAR_USER_AGENT }}
         run: node scripts/fetch-div-quality.mjs out
 
+      # 미국 시가총액 TOP 30: 종가 × 발행주식수 (실패하면 지난 순위를 그대로 두고 시세 스냅샷은 올린다)
+      - name: Rank US top 30 by market cap
+        continue-on-error: true
+        run: node scripts/fetch-us-topcap.mjs out
+
       # 갱신 실패·새로 거래 종료된 종목은 화면에 쓰지 않고 관리자 기기로만 알린다 (2026-12-15, scripts/check-stocks.mjs)
       - name: Notify admins about stock update problems
         continue-on-error: true

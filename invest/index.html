@@ -245,6 +245,8 @@ details.follow-more>summary{cursor:pointer;padding:8px 2px;font-size:13.5px;font
   .tablewrap.scrolled th:first-child,.tablewrap.scrolled td:first-child{max-width:none}
 }
 .pos{color:var(--up)} .neg{color:var(--down)}
+.topcap{width:100%} .topcap tr[data-stock]{cursor:pointer} .topcap th:first-child,.topcap td:first-child{width:38px;text-align:center;padding-left:0;padding-right:4px;color:var(--ink-3)}
+.topcap th:nth-child(2),.topcap td.txt{text-align:left;white-space:normal} .topcap td.txt b{font-weight:600;margin-right:6px} .topcap td.txt span{display:inline-block;font-size:12px;color:var(--ink-3)}
 
 /* backtest form */
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 14px}
@@ -1122,6 +1124,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
     <div class="card" id="stock-detail">
       <div class="empty">종목을 선택하면 30년 차트가 여기에 표시됩니다</div>
     </div>
+    <div class="card" id="us-topcap" hidden></div>
   </section>
 
 
@@ -1229,7 +1232,7 @@ try { var tk = localStorage.getItem("sb-hzzmzpsjuovijtananmf-auth-token"); if (t
   <!-- 문의 및 건의사항 (내용은 renderSupport 가 채운다) -->
   <section class="panel" id="panel-support" role="tabpanel" hidden></section>
 
-  <footer>데이터: Yahoo Finance (지연 시세). NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
+  <footer>시세는 실시간이 아닌 지연 시세입니다. NQ 1계약 = 지수 × $20, 마이크로(MNQ) = 지수 × $2. 화면 색상은 한국식(상승 빨강, 하락 파랑)입니다.<br>모픽은 「자본시장과 금융투자업에 관한 법률」에 따른 유사투자자문업자로, 불특정 다수에게 같은 정보를 제공하며 개별적인 투자 상담과 자금 운용은 하지 않습니다. 모든 투자는 원금 손실이 발생할 수 있으며 그 손실은 투자자 본인에게 귀속됩니다. 수익을 보장하거나 손실을 보전하지 않습니다.<br><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="delete-account.html" target="_blank" rel="noopener">계정 삭제 안내</a><br>© 2026 모픽(Mopick). All rights reserved. 모픽의 화면·코드·글·데이터 가공물은 저작권법으로 보호되며, 허락 없이 복제·배포하거나 다른 서비스에 사용할 수 없습니다.</footer>
 </div>
 
 <!-- Max 구독자 전용 라운지: 앱과 분리된 전체 화면 창 -->
@@ -4180,7 +4183,7 @@ const diviQty = () => cacheGet("md:diviQty") || {}; // { SYM: { sh: 보유 수�
 // 2026-12-23 부터 배당 대시보드는 따로 기록하지 않고 나의 포트폴리오(md:myPf)의 배당주를 그대로 쓴다.
 // md:diviQty · md:diviList 는 합치기 전 배당 기록 원본이다. myPfMerge 가 한 번 읽어 합치고, 그 뒤로는 고치지 않는다.
 // 미국 종목의 한글 이름 (검색용). 한국 종목은 원래 이름이 한글이라 따로 필요 없다
-const KO_NAME = {"DVA":"다비타","LLYVA":"리버티 라이브","LPX":"루이지애나퍼시픽","M":"메이시스","AAPL":"애플","MSFT":"마이크로소프트","GOOGL":"알파벳 구글","GOOG":"알파벳 구글 C","AMZN":"아마존","META":"메타 페이스북","NVDA":"엔비디아","TSLA":"테슬라","AVGO":"브로드컴","BRK-B":"버크셔 해서웨이","LLY":"일라이릴리","WMT":"월마트","JPM":"JP모건","V":"비자","MA":"마스터카드","ORCL":"오라클","XOM":"엑슨모빌","NFLX":"넷플릭스","COST":"코스트코","JNJ":"존슨앤드존슨","PG":"프록터앤드갬블 P&G","HD":"홈디포","ABBV":"애브비","BAC":"뱅크오브아메리카","KO":"코카콜라","PEP":"펩시코","CVX":"쉐브론","MRK":"머크","PFE":"화이자","UNH":"유나이티드헬스","CSCO":"시스코","IBM":"IBM 아이비엠","ABT":"애보트","MCD":"맥도날드","T":"AT&T 에이티앤티","VZ":"버라이즌","INTC":"인텔","AMD":"AMD","QCOM":"퀄컴","TXN":"텍사스인스트루먼트","MO":"알트리아","PM":"필립모리스","O":"리얼티인컴","MAIN":"메인스트리트캐피털","SCHD":"슈왑 미국배당 SCHD","JEPI":"JP모건 커버드콜 JEPI","JEPQ":"JP모건 나스닥 커버드콜 JEPQ","VOO":"뱅가드 S&P500","SPY":"SPDR S&P500","QQQ":"인베스코 나스닥100","VYM":"뱅가드 고배당","VIG":"뱅가드 배당성장","DGRO":"아이셰어즈 배당성장","DIA":"다우존스 ETF","VTI":"뱅가드 미국전체","QYLD":"나스닥 커버드콜 QYLD","TLT":"미국 장기국채 ETF","SPHD":"고배당 저변동 ETF","HDV":"아이셰어즈 고배당","NKE":"나이키","SBUX":"스타벅스","DIS":"디즈니","KHC":"크래프트하인즈","KR":"크로거","OXY":"옥시덴탈","CB":"처브","AXP":"아메리칸익스프레스 아멕스","MCO":"무디스","GS":"골드만삭스","MS":"모건스탠리","WFC":"웰스파고","C":"씨티그룹","SCHW":"찰스슈왑","BLK":"블랙록","UPS":"UPS 유피에스","CAT":"캐터필러","DE":"디어","MMM":"3M 쓰리엠","LMT":"록히드마틴","RTX":"RTX 레이시온","GE":"GE 제너럴일렉트릭","BA":"보잉","HON":"하니웰","LOW":"로우스","TGT":"타겟","CL":"콜게이트","KMB":"킴벌리클라크","GIS":"제너럴밀스","HSY":"허쉬","MDLZ":"몬델리즈","ADP":"ADP","TMO":"써모피셔","AMGN":"암젠","GILD":"길리어드","BMY":"브리스톨마이어스","CVS":"CVS","SO":"서던컴퍼니","DUK":"듀크에너지","NEE":"넥스트에라에너지","D":"도미니언에너지","EPD":"엔터프라이즈프로덕츠","ET":"에너지트랜스퍼","WPC":"WP케어리","PLD":"프로로지스","AMT":"아메리칸타워","SPG":"사이먼프로퍼티","ADBE":"어도비","CRM":"세일즈포스","PLTR":"팔란티어","TSM":"TSMC 대만반도체","MU":"마이크론","UBER":"우버","ABNB":"에어비앤비","PYPL":"페이팔","SOFI":"소파이","COIN":"코인베이스","SIRI":"시리우스XM","DAL":"델타항공","LEN":"레나","LEN-B":"레나 B","BSP":"벤딩스푼스","VRSN":"베리사인","COF":"캐피털원","NUE":"뉴코어","NYT":"뉴욕타임스","AON":"에이온","DPZ":"도미노피자","OKE":"원오크","VICI":"비씨아이 프로퍼티","DVN":"데본에너지","CMCSA":"컴캐스트","TROW":"티로우프라이스","ITW":"일리노이툴웍스","SWK":"스탠리블랙앤데커","ED":"콘솔리데이티드에디슨","XLK":"기술 섹터 ETF","SOXX":"반도체 ETF SOXX","SMH":"반도체 ETF SMH","TQQQ":"나스닥 3배 레버리지","GLD":"금 ETF","SLV":"은 ETF","BND":"뱅가드 채권","SPYD":"S&P500 고배당","NOBL":"배당귀족 ETF"};
+const KO_NAME = {"SPCX":"스페이스X","PANW":"팔로알토 네트웍스","ANET":"아리스타 네트웍스","CRWD":"크라우드스트라이크","LIN":"린데","DELL":"델 테크놀로지스","DVA":"다비타","LLYVA":"리버티 라이브","LPX":"루이지애나퍼시픽","M":"메이시스","AAPL":"애플","MSFT":"마이크로소프트","GOOGL":"알파벳 구글","GOOG":"알파벳 구글 C","AMZN":"아마존","META":"메타 페이스북","NVDA":"엔비디아","TSLA":"테슬라","AVGO":"브로드컴","BRK-B":"버크셔 해서웨이","LLY":"일라이릴리","WMT":"월마트","JPM":"JP모건","V":"비자","MA":"마스터카드","ORCL":"오라클","XOM":"엑슨모빌","NFLX":"넷플릭스","COST":"코스트코","JNJ":"존슨앤드존슨","PG":"프록터앤드갬블 P&G","HD":"홈디포","ABBV":"애브비","BAC":"뱅크오브아메리카","KO":"코카콜라","PEP":"펩시코","CVX":"쉐브론","MRK":"머크","PFE":"화이자","UNH":"유나이티드헬스","CSCO":"시스코","IBM":"IBM 아이비엠","ABT":"애보트","MCD":"맥도날드","T":"AT&T 에이티앤티","VZ":"버라이즌","INTC":"인텔","AMD":"AMD","QCOM":"퀄컴","TXN":"텍사스인스트루먼트","MO":"알트리아","PM":"필립모리스","O":"리얼티인컴","MAIN":"메인스트리트캐피털","SCHD":"슈왑 미국배당 SCHD","JEPI":"JP모건 커버드콜 JEPI","JEPQ":"JP모건 나스닥 커버드콜 JEPQ","VOO":"뱅가드 S&P500","SPY":"SPDR S&P500","QQQ":"인베스코 나스닥100","VYM":"뱅가드 고배당","VIG":"뱅가드 배당성장","DGRO":"아이셰어즈 배당성장","DIA":"다우존스 ETF","VTI":"뱅가드 미국전체","QYLD":"나스닥 커버드콜 QYLD","TLT":"미국 장기국채 ETF","SPHD":"고배당 저변동 ETF","HDV":"아이셰어즈 고배당","NKE":"나이키","SBUX":"스타벅스","DIS":"디즈니","KHC":"크래프트하인즈","KR":"크로거","OXY":"옥시덴탈","CB":"처브","AXP":"아메리칸익스프레스 아멕스","MCO":"무디스","GS":"골드만삭스","MS":"모건스탠리","WFC":"웰스파고","C":"씨티그룹","SCHW":"찰스슈왑","BLK":"블랙록","UPS":"UPS 유피에스","CAT":"캐터필러","DE":"디어","MMM":"3M 쓰리엠","LMT":"록히드마틴","RTX":"RTX 레이시온","GE":"GE 제너럴일렉트릭","BA":"보잉","HON":"하니웰","LOW":"로우스","TGT":"타겟","CL":"콜게이트","KMB":"킴벌리클라크","GIS":"제너럴밀스","HSY":"허쉬","MDLZ":"몬델리즈","ADP":"ADP","TMO":"써모피셔","AMGN":"암젠","GILD":"길리어드","BMY":"브리스톨마이어스","CVS":"CVS","SO":"서던컴퍼니","DUK":"듀크에너지","NEE":"넥스트에라에너지","D":"도미니언에너지","EPD":"엔터프라이즈프로덕츠","ET":"에너지트랜스퍼","WPC":"WP케어리","PLD":"프로로지스","AMT":"아메리칸타워","SPG":"사이먼프로퍼티","ADBE":"어도비","CRM":"세일즈포스","PLTR":"팔란티어","TSM":"TSMC 대만반도체","MU":"마이크론","UBER":"우버","ABNB":"에어비앤비","PYPL":"페이팔","SOFI":"소파이","COIN":"코인베이스","SIRI":"시리우스XM","DAL":"델타항공","LEN":"레나","LEN-B":"레나 B","BSP":"벤딩스푼스","VRSN":"베리사인","COF":"캐피털원","NUE":"뉴코어","NYT":"뉴욕타임스","AON":"에이온","DPZ":"도미노피자","OKE":"원오크","VICI":"비씨아이 프로퍼티","DVN":"데본에너지","CMCSA":"컴캐스트","TROW":"티로우프라이스","ITW":"일리노이툴웍스","SWK":"스탠리블랙앤데커","ED":"콘솔리데이티드에디슨","XLK":"기술 섹터 ETF","SOXX":"반도체 ETF SOXX","SMH":"반도체 ETF SMH","TQQQ":"나스닥 3배 레버리지","GLD":"금 ETF","SLV":"은 ETF","BND":"뱅가드 채권","SPYD":"S&P500 고배당","NOBL":"배당귀족 ETF"};
 // 간단 검색: 띄어쓰기·대소문자 무시, 티커·영문 이름·한글 이름 어디로 찾아도 된다 (코인은 제외)
 function searchStocks(q, limit = 8) {
   const norm = (t) => String(t || "").toLowerCase().replace(/[\s.\-&,()]/g, "");
@@ -4346,7 +4349,7 @@ function diviSectionsHtml(raw, demo) {
       <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>종목</th><th>연 배당</th><th>기여 비중</th><th>수익률 / 매입가 기준</th><th>다음 지급</th><th>점수</th></tr></thead><tbody>
         ${sorted.map((h) => `<tr><td class="txt"><strong>${h.sym}</strong><span class="nm">${escHtml(h.name)}</span></td><td>${amt$(h.income)}</td><td>${fmt.n((h.income / total) * 100, 1)}%</td><td>${fmt.n((h.dps / h.price) * 100, 1)}% / ${h.cost > 0 ? fmt.n((h.dps / h.cost) * 100, 1) + "%" : "–"}</td><td class="txt">${nextPay(h) ?? "–"}월</td><td class="txt">${h.score == null ? '<span class="tag">자료 준비 중</span>' : `${h.score >= 5 ? '<span class="tag inc">' : h.score >= 3 ? '<span class="tag new">' : '<span class="tag exit">'}${h.score}/6</span>`}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="small faint" style="margin-top:8px">점수 기준: 배당성향 60% 이하 2점(80% 이하 1점) · 이익 커버리지 2배 이상 2점(1.2배 이상 1점) · 10년 연속 증가 2점(3년 이상 1점). 배당성향·커버리지는 <strong>SEC 공시 주당순이익(최근 4개 분기 합)</strong>으로, 연속 증가 연수는 <strong>야후 배당 이력</strong>으로 매일 자동 계산하고, 일부 종목은 수기 근사값으로 보강합니다. 한국 주식·ETF 는 아직 자동 계산 대상이 아니라 자료 준비 중으로 남을 수 있습니다.</p>
+      <p class="small faint" style="margin-top:8px">점수 기준: 배당성향 60% 이하 2점(80% 이하 1점) · 이익 커버리지 2배 이상 2점(1.2배 이상 1점) · 10년 연속 증가 2점(3년 이상 1점). 배당성향·커버리지는 <strong>SEC 공시 주당순이익(최근 4개 분기 합)</strong>으로, 연속 증가 연수는 <strong>과거 배당 이력</strong>으로 매일 자동 계산하고, 일부 종목은 수기 근사값으로 보강합니다. 한국 주식·ETF 는 아직 자동 계산 대상이 아니라 자료 준비 중으로 남을 수 있습니다.</p>
     </div>`,
   ].join("");
 }
@@ -4986,6 +4989,11 @@ window.addEventListener("resize", queueTableHints);
 queueTableHints();
 $("#stock-search").addEventListener("keydown", (e) => { if (e.key === "Enter") { const first = $("#stock-table tbody tr[data-sym]"); if (first) selectStock(first.dataset.sym); } });
 $("#stock-table").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-sym]"); if (tr) selectStock(tr.dataset.sym); });
+$("#us-topcap").addEventListener("click", (e) => {
+  if (e.target.closest("[data-topcap-more]")) { state.topCapOpen = !state.topCapOpen; renderTopCap(); if (!state.topCapOpen) $("#us-topcap").scrollIntoView({ block: "start" }); return; }
+  const t = e.target.closest("[data-stock]"); if (t) gotoStock(t.dataset.stock);
+});
+$("#us-topcap").addEventListener("keydown", (e) => { const t = e.key === "Enter" && e.target.closest("tr[data-stock]"); if (t) gotoStock(t.dataset.stock); });
 $("#stock-detail").addEventListener("click", (e) => {
   const r = e.target.closest("[data-range]"); if (r) { state.stockRange = r.dataset.range; try { localStorage.setItem("md:range", state.stockRange); } catch {} renderStockDetail(); }
   const c = e.target.closest("[data-compare]"); if (c) { addToCompare(c.dataset.compare); }
@@ -5054,6 +5062,24 @@ function buildSymList() {
   const stocks = (state.stockIndex?.items || []).map((x) => `<option value="${x.symbol}">${x.name}</option>`);
   $("#sym-list").innerHTML = [...core, ...stocks].join("");
 }
+// ── 미국 시가총액 TOP 30 (종목 탭 차트 아래, 2027-01-01): stocks 브랜치의 us-topcap.json (scripts/fetch-us-topcap.mjs, 매일 종가 기준) ──
+const TOPCAP_SHORT = 10; // 처음에는 10위까지만 보이고 버튼으로 30위까지 펼친다
+// 억 달러 → 1조 달러부터는 '4.90조', 그 아래는 '8,116억'
+const capText = (v) => (v >= 10000 ? `${fmt.n(v / 10000, 2)}조` : `${fmt.n(v, 0)}억`);
+function loadTopCap() {
+  getStocksJson("us-topcap.json").then((d) => { state.topCap = d; renderTopCap(); }).catch(() => {}); // 파일이 아직 없으면 카드를 띄우지 않는다
+}
+function renderTopCap() {
+  const el = $("#us-topcap"), d = state.topCap; if (!d?.items?.length) return;
+  const open = !!state.topCapOpen, [, m, day] = d.date.split("-").map(Number);
+  const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+  el.innerHTML = `<div class="card-head"><h3>미국 시가총액 TOP ${d.items.length}</h3><span class="small faint">${m}월 ${day}일 종가 기준</span></div>
+    <table class="topcap"><thead><tr><th>순위</th><th>종목</th><th>시가총액 ($)</th><th>전일비</th></tr></thead><tbody>${d.items.slice(0, open ? undefined : TOPCAP_SHORT).map((x, i) => `<tr data-stock="${x.s}" tabindex="0">
+      <td>${i + 1}</td><td class="txt"><b>${escHtml(KO_NAME[x.s] || x.n)}</b><span>${x.s}</span></td><td>${capText(x.cap)}</td><td class="${cls(x.chg)}">${x.chg == null ? "–" : `${fmt.signed(x.chg)}%`}</td></tr>`).join("")}</tbody></table>
+    <div class="form-actions" style="margin-top:10px"><button class="chip" type="button" data-topcap-more aria-expanded="${open}">${open ? "접기 ▴" : `${d.items.length}위까지 보기 ▾`}</button></div>
+    <p class="small faint" style="margin:8px 0 0">종가 × 최근 분기 말 발행주식수로 계산해 다른 곳의 숫자와 조금 다를 수 있습니다. S&amp;P 500 기업과 스페이스X를 대상으로 하며, TSMC 같은 해외 기업은 넣지 않습니다.</p>`;
+  el.hidden = false;
+}
 let stockIndexPromise = null;
 function ensureStockIndex() {
   if (!stockIndexPromise) stockIndexPromise = getStocksJson("index.json").then((idx) => {
@@ -5063,6 +5089,7 @@ function ensureStockIndex() {
     $("#stocks-status").textContent = `${idx.count}종목 · ${fmt.time(idx.updated)} 기준`;
     buildSymList();
     renderStockList();
+    loadTopCap();
     const pick = idx.items.find((x) => x.symbol === state.stockSel) || idx.items.find((x) => x.symbol === "AAPL") || idx.items[0];
     if (pick) selectStock(pick.symbol);
     return idx;
