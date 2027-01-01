@@ -30,6 +30,7 @@ const DATASETS = [
   { key: "stockNews", name: "종목 뉴스 (My Page)", branch: "news", file: "stock-news.json", field: "updated", schedule: "하루 4번 (6·12·18·0시 무렵)", limitMin: 8 * H, workflow: "news-data.yml" },
   { key: "stocks", name: "종목 가격·매수 가격", branch: "stocks", file: "index.json", field: "updated", schedule: "평일 아침 (뉴욕 마감 후)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml", issues: true },
   { key: "divQuality", name: "배당 품질", branch: "stocks", file: "div-quality.json", field: "updated", schedule: "평일 아침 (종목 가격과 함께)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml" },
+  { key: "usTopcap", name: "미국 시가총액 TOP 50", branch: "stocks", file: "us-topcap.json", field: "updated", schedule: "평일 아침 (종목 가격과 함께)", limitMin: 30 * H, weekday: true, workflow: "stocks-data.yml" },
   { key: "movers", name: "매일 주요 종목 뉴스", branch: "movers", file: "daily-movers.json", field: "publishAt", schedule: "화~토 아침", limitMin: 30 * H, weekday: true, workflow: "daily-movers.yml" },
   { key: "premarket", name: "개장 전 핵심 뉴스", branch: "premarket", file: "premarket.json", field: "updated", schedule: "평일 밤 (뉴욕 개장 30분 전)", limitMin: 30 * H, weekday: true, workflow: "premarket.yml" },
   { key: "filings", name: "레전드 13F·공시", branch: "filings", file: "events.json", field: "updated", schedule: "화~토 아침 (매수 알림 직전) · 매일 백업", limitMin: 30 * H, workflow: "filings-data.yml" },
