@@ -5526,9 +5526,12 @@ function renderBuffett() {
   const streaks = L.holdings.filter((h) => h.streak >= 2).sort((a, b) => b.streak - a.streak || b.weight - a.weight);
   const often = L.holdings.filter((h) => h.streak < 2 && h.buys8 >= 2 && !h.sold8).sort((a, b) => b.buys8 - a.buys8 || b.weight - a.weight);
   const newOnes = L.holdings.filter((h) => h.change === "new");
+  // 이번 분기에 일부만 판 종목 (전량 매도는 옆의 '청산' 칸). 판 금액(줄인 주식수 × 분기 말 주가)이 큰 순서
+  const soldAmt = (h) => h.value * (-h.pct / (1 + h.pct));
+  const sells = L.holdings.filter((h) => h.change === "dec").sort((a, b) => soldAmt(b) - soldAmt(a));
   $("#bf-head").innerHTML = [
     kpi("포트폴리오 평가액", fmtB(L.totalValue), `${L.count}종목 · ${L.period} 기준`),
-    adminOn ? kpi("연속 매수 중", `${streaks.length}종목`, streaks.slice(0, 4).map((h) => h.ticker || h.name.split(" ")[0]).join(", ") || "없음") : "",
+    kpi("이번 분기 매도", `${sells.length}종목`, sells.length ? sells.slice(0, 5).map((h) => h.ticker || h.name.split(" ")[0]).join(", ") + (sells.length > 5 ? ` 외 ${sells.length - 5}종목` : "") : "없음"),
     kpi("이번 분기 신규", `${newOnes.length}종목`, newOnes.map((h) => h.ticker || h.name.split(" ")[0]).join(", ") || "없음"),
     kpi("이번 분기 청산", `${L.exits.length}종목`, L.exits.map((h) => h.ticker || h.name.split(" ")[0]).join(", ") || "없음"),
   ].join("");
