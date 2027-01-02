@@ -1,0 +1,179 @@
+{
+ "free": [
+  "IONQ",
+  "MSTR",
+  "FCX"
+ ],
+ "items": [
+  {
+   "chg": 12.53,
+   "name": "프리포트 맥모란",
+   "group": "copper",
+   "lines": [
+    "트럼프 대통령이 15% 구리 관세를 부과한다는 소식에 구리 가격이 뛰며 12.53% 올랐습니다.",
+    "프리포트는 세계적인 구리 생산 업체로, 트레코 메탈스 등 다른 광산주도 함께 올랐습니다.",
+    "한편 웰스파고가 투자의견을 낮췄고, 회장이 주식 매도 신고를 했다는 보도도 있었습니다."
+   ],
+   "price": 56.3,
+   "badges": [
+    "공시·규제"
+   ],
+   "ticker": "FCX",
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/trekor-metals-soars-14-freeport-161936042.html"
+    },
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/commodities/article/copper-prices-jump-after-trump-imposes-new-tariff-163444170.html"
+    }
+   ],
+   "verified": true
+  },
+  {
+   "chg": 2.69,
+   "name": "스트래티지",
+   "group": "bitcoin",
+   "lines": [
+    "비트코인이 5만 1,000달러를 넘어서자 장중 5%까지 올랐다가 2.69% 상승으로 마감했습니다.",
+    "미국 당국이 암호화 기술에 대한 평가가 바뀌지 않았다고 밝힌 뒤 나온 움직임입니다.",
+    "스트래티지는 비트코인을 대량 보유해 주가가 비트코인 가격에 민감한 회사입니다."
+   ],
+   "price": 64.1,
+   "badges": [
+    "테마",
+    "한국인 보유 상위"
+   ],
+   "ticker": "MSTR",
+   "sources": [
+    {
+     "t": "TIKR",
+     "u": "https://finance.yahoo.com/markets/crypto/articles/strategy-soars-5-bitcoin-tops-162017287.html"
+    },
+    {
+     "t": "Yahoo Finance",
+     "u": "https://finance.yahoo.com/markets/crypto/article/bitcoin-gets-some-year-end-relief-after-a-historically-brutal-2026-162432554.html"
+    }
+   ],
+   "verified": true
+  },
+  {
+   "chg": -4.22,
+   "name": "아이온큐",
+   "group": "quantum",
+   "lines": [
+    "양자컴퓨터 관련주의 열기가 식는 흐름 속에 4.22% 내렸습니다.",
+    "같은 업종의 디웨이브 퀀텀도 장중 5%가량 하락했습니다.",
+    "지수 편입과 12억 달러 수주 잔고를 다룬 기사도 나왔지만 주가는 약세였습니다."
+   ],
+   "price": 32.4900016784668,
+   "badges": [
+    "테마",
+    "한국인 보유 상위"
+   ],
+   "ticker": "IONQ",
+   "sources": [
+    {
+     "t": "24/7 Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/d-wave-quantum-down-5-165245202.html"
+    },
+    {
+     "t": "24/7 Wall St.",
+     "u": "https://finance.yahoo.com/markets/stocks/articles/prediction-ionq-1-2-billion-160357363.html"
+    }
+   ],
+   "verified": true
+  },
+  {
+   "group": "single",
+   "ticker": "CVRX",
+   "name": "CVRx",
+   "chg": 23.31,
+   "locked": true
+  },
+  {
+   "group": "single",
+   "ticker": "DCGO",
+   "name": "닥고",
+   "chg": 16.38,
+   "locked": true
+  },
+  {
+   "group": "single",
+   "ticker": "FLYX",
+   "name": "플라이익스클루시브",
+   "chg": 15.03,
+   "locked": true
+  },
+  {
+   "group": "single",
+   "ticker": "PGEN",
+   "name": "프리시젠",
+   "chg": 3.59,
+   "locked": true
+  },
+  {
+   "group": "single",
+   "ticker": "VGNT",
+   "name": "버시전트",
+   "chg": -3.36,
+   "locked": true
+  },
+  {
+   "group": "single",
+   "ticker": "CABO",
+   "name": "케이블 원",
+   "chg": -12.73,
+   "locked": true
+  },
+  {
+   "group": "single",
+   "ticker": "XRX",
+   "name": "제록스",
+   "chg": -12.41,
+   "locked": true
+  }
+ ],
+ "model": "claude-opus-5-6",
+ "groups": [
+  {
+   "key": "copper",
+   "title": "구리 관세 급등"
+  },
+  {
+   "key": "bitcoin",
+   "title": "비트코인 반등"
+  },
+  {
+   "key": "quantum",
+   "title": "양자컴퓨터 약세"
+  },
+  {
+   "key": "single",
+   "title": "개별 종목"
+  }
+ ],
+ "market": {
+  "indices": [
+   {
+    "chg": -0.9,
+    "name": "S&P 500",
+    "close": "7,265.61"
+   },
+   {
+    "chg": -1.06,
+    "name": "나스닥 100 (QQQ)"
+   },
+   {
+    "chg": -0.9,
+    "name": "다우 (DIA)"
+   }
+  ],
+  "summary": "2026년 마지막 거래일 S&P 500은 0.9% 내린 7,265.61로 마감했고, 나스닥 100(QQQ)은 1.06%, 다우(DIA)는 0.9% 하락했습니다. 약세장 속에서도 구리 관세 소식에 구리 광산주가 크게 올랐고, 비트코인 관련주도 상승했습니다."
+ },
+ "sample": false,
+ "publishAt": "2026-12-31T21:39:56.708Z",
+ "tradeDate": "2026-12-31",
+ "locked": true
+}
