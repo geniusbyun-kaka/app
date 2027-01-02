@@ -325,6 +325,9 @@ td .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-righ
 /* buffett */
 .bf-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 .bf-head .kpi .v{font-size:19px}
+.bf-head{grid-auto-flow:dense}
+.bf-head .kpi.wide{grid-column:1/-1}
+.more-btn{appearance:none;background:none;border:0;padding:6px 4px;margin:-6px -4px;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap}
 .streak{display:inline-block;min-width:34px;text-align:center;font-family:var(--mono);font-weight:600;border-radius:999px;padding:2px 8px;font-size:12px}
 .streak.s2{background:color-mix(in srgb,var(--up) 12%,transparent);color:var(--up)}
 .streak.s3{background:color-mix(in srgb,var(--up) 22%,transparent);color:var(--up)}
@@ -5510,6 +5513,20 @@ function renderPortFrame() {
   $("#bf-gurus").innerHTML = GURUS.filter((x) => x.ready).map((x) => `<button class="chip" type="button" data-port-guru="${x.id}" aria-pressed="${x.id === g.id}">${GURU_SHORT[x.id] || x.name}</button>`).join("");
   updateFavButtons();
 }
+// 종목 이름은 5개까지만 보이고 (1개만 남으면 '외 1종목' 대신 그 종목까지 다 보인다), '외 N종목'을 누르면 그 칸에서 나머지가 펼쳐진다 (퍼스트 이글은 한 분기 매수가 200종목이 넘어 다 펼쳐 두지 않는다)
+const MORE_NAMES = 5;
+function moreNamesHtml(names) {
+  if (names.length <= MORE_NAMES + 1) return names.join(", ") || "없음";
+  const rest = names.length - MORE_NAMES;
+  return `${names.slice(0, MORE_NAMES).join(", ")}<span hidden>, ${names.slice(MORE_NAMES).join(", ")}</span> <button class="more-btn" type="button" data-more-names="${rest}" aria-expanded="false">외 ${rest}종목 ▾</button>`;
+}
+function toggleMoreNames(btn) {
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.previousElementSibling.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "접기 ▴" : `외 ${btn.dataset.moreNames}종목 ▾`;
+  btn.closest(".kpi").classList.toggle("wide", open && Number(btn.dataset.moreNames) > 20); // 많으면 한 줄을 다 쓴다
+}
 function renderBuffett() {
   renderPortFrame();
   const f = currentPortFilings();
@@ -5525,15 +5542,17 @@ function renderBuffett() {
   $("#bf-status").textContent = `${L.period} 분기 · ${L.filed} 공시 · 스냅샷 ${fmt.ago(f.updated)}`;
   const streaks = L.holdings.filter((h) => h.streak >= 2).sort((a, b) => b.streak - a.streak || b.weight - a.weight);
   const often = L.holdings.filter((h) => h.streak < 2 && h.buys8 >= 2 && !h.sold8).sort((a, b) => b.buys8 - a.buys8 || b.weight - a.weight);
-  const newOnes = L.holdings.filter((h) => h.change === "new");
-  // 이번 분기에 일부만 판 종목 (전량 매도는 옆의 '청산' 칸). 판 금액(줄인 주식수 × 분기 말 주가)이 큰 순서
-  const soldAmt = (h) => h.value * (-h.pct / (1 + h.pct));
-  const sells = L.holdings.filter((h) => h.change === "dec").sort((a, b) => soldAmt(b) - soldAmt(a));
+  const newOnes = L.holdings.filter((h) => h.change === "new").sort((a, b) => b.value - a.value);
+  // 매도 = 일부만 판 종목, 매수 = 이미 갖고 있다가 더 산 종목 (신규 편입은 따로). 전량 매도(청산)는 아래 '분기별 포트폴리오' 요약에 나온다.
+  // 사고판 금액(늘거나 줄인 주식수 × 분기 말 주가)이 큰 순서
+  const tradeAmt = (h) => h.value * Math.abs(h.pct) / (1 + h.pct);
+  const traded = (c) => L.holdings.filter((h) => h.change === c).sort((a, b) => tradeAmt(b) - tradeAmt(a));
+  const moveKpi = (label, list) => kpi(label, `${list.length}종목`, moreNamesHtml(list.map((h) => h.ticker || h.name.split(" ")[0])));
   $("#bf-head").innerHTML = [
     kpi("포트폴리오 평가액", fmtB(L.totalValue), `${L.count}종목 · ${L.period} 기준`),
-    kpi("이번 분기 매도", `${sells.length}종목`, sells.length ? sells.slice(0, 5).map((h) => h.ticker || h.name.split(" ")[0]).join(", ") + (sells.length > 5 ? ` 외 ${sells.length - 5}종목` : "") : "없음"),
-    kpi("이번 분기 신규", `${newOnes.length}종목`, newOnes.map((h) => h.ticker || h.name.split(" ")[0]).join(", ") || "없음"),
-    kpi("이번 분기 청산", `${L.exits.length}종목`, L.exits.map((h) => h.ticker || h.name.split(" ")[0]).join(", ") || "없음"),
+    moveKpi("이번 분기 매도", traded("dec")),
+    moveKpi("이번 분기 신규", newOnes),
+    moveKpi("이번 분기 매수", traded("inc")),
   ].join("");
   // 연속 매수·꾸준한 매수 분석은 관리자만 (카드 자체도 admin-only 로 숨김)
   $("#bf-streak tbody").innerHTML = !adminOn ? "" : streaks.length ? streaks.map((h) => `<tr class="${h.streak >= 4 ? "hl4" : h.streak >= 3 ? "hl3" : ""}"><td class="txt">${tickerHtml(h)}</td><td><span class="streak s${Math.min(h.streak, 4)}">${h.streak}분기</span></td><td class="txt">${changeHtml(h)}</td><td>${histHtml(h.hist)}</td><td>${h.buys8}회</td><td>${fmtSh(h.shares)}</td><td>${fmt.n(h.weight * 100, 1)}%</td></tr>`).join("") : `<tr><td class="txt faint" colspan="7">최근 분기까지 2분기 이상 연속 매수한 종목이 없습니다</td></tr>`;
@@ -5565,6 +5584,7 @@ $("#bf-quarter").addEventListener("change", renderBuffettQuarter);
 $("#panel-buffett").addEventListener("click", (e) => {
   const pg = e.target.closest("[data-port-guru]");
   if (pg) { if (pg.dataset.portGuru !== state.portGuru) openGuruPortfolio(pg.dataset.portGuru); return; }
+  const mn = e.target.closest("[data-more-names]"); if (mn) { toggleMoreNames(mn); return; }
   const t = e.target.closest("[data-stock]"); if (t) { gotoStock(t.dataset.stock); }
 });
 
