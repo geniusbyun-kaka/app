@@ -1,0 +1,235 @@
+{
+ "updated": "2027-01-02T21:10:03.227Z",
+ "late": [],
+ "datasets": [
+  {
+   "key": "market",
+   "name": "시세 (나스닥 선물·환율·코인)",
+   "branch": "data",
+   "file": "latest.json",
+   "schedule": "10분마다",
+   "updated": "2027-01-02T21:03:01.938Z",
+   "ageMin": 7,
+   "limitMin": 60,
+   "late": false,
+   "workflow": "market-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T20:53:43Z",
+    "event": "schedule",
+    "status": "pending",
+    "conclusion": null,
+    "lastSuccessAt": "2027-01-02T19:52:18Z"
+   }
+  },
+  {
+   "key": "news",
+   "name": "CNBC 뉴스",
+   "branch": "news",
+   "file": "news.json",
+   "schedule": "하루 4번 (6·12·18·0시 무렵)",
+   "updated": "2027-01-02T20:53:25.332Z",
+   "ageMin": 17,
+   "limitMin": 480,
+   "late": false,
+   "workflow": "news-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T20:52:36Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T20:52:36Z"
+   }
+  },
+  {
+   "key": "stockNews",
+   "name": "종목 뉴스 (My Page)",
+   "branch": "news",
+   "file": "stock-news.json",
+   "schedule": "하루 4번 (6·12·18·0시 무렵)",
+   "updated": "2027-01-02T20:54:58.881Z",
+   "ageMin": 15,
+   "limitMin": 480,
+   "late": false,
+   "workflow": "news-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T20:52:36Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T20:52:36Z"
+   }
+  },
+  {
+   "key": "stocks",
+   "name": "종목 가격·매수 가격",
+   "branch": "stocks",
+   "file": "index.json",
+   "schedule": "평일 아침 (뉴욕 마감 후)",
+   "updated": "2027-01-02T02:13:20.312Z",
+   "ageMin": 1137,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "stocks-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T01:59:13Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T01:59:13Z"
+   },
+   "issues": {
+    "failed": [],
+    "ended": [
+     "WBD",
+     "PSKY",
+     "BZH",
+     "BKH",
+     "ACA",
+     "PTB",
+     "UTZ",
+     "NWE",
+     "HZO",
+     "CMLSQ",
+     "DV",
+     "ROKU",
+     "SLP",
+     "CBZ",
+     "MKTX"
+    ]
+   }
+  },
+  {
+   "key": "divQuality",
+   "name": "배당 품질",
+   "branch": "stocks",
+   "file": "div-quality.json",
+   "schedule": "평일 아침 (종목 가격과 함께)",
+   "updated": "2027-01-02T02:15:26.128Z",
+   "ageMin": 1135,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "stocks-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T01:59:13Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T01:59:13Z"
+   }
+  },
+  {
+   "key": "usTopcap",
+   "name": "미국 시가총액 TOP 30",
+   "branch": "stocks",
+   "file": "us-topcap.json",
+   "schedule": "평일 아침 (종목 가격과 함께)",
+   "updated": "2027-01-02T02:15:45.747Z",
+   "ageMin": 1134,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "stocks-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T01:59:13Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T01:59:13Z"
+   }
+  },
+  {
+   "key": "movers",
+   "name": "매일 주요 종목 뉴스",
+   "branch": "movers",
+   "file": "daily-movers.json",
+   "schedule": "화~토 아침",
+   "updated": "2026-12-31T21:39:56.708Z",
+   "ageMin": 2850,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "daily-movers.yml",
+   "lastRun": {
+    "at": "2027-01-02T02:16:07Z",
+    "event": "workflow_run",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T02:16:07Z"
+   }
+  },
+  {
+   "key": "premarket",
+   "name": "개장 전 핵심 뉴스",
+   "branch": "premarket",
+   "file": "premarket.json",
+   "schedule": "평일 밤 (뉴욕 개장 30분 전)",
+   "updated": "2027-01-01T14:09:22.955Z",
+   "ageMin": 1861,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "premarket.yml",
+   "lastRun": {
+    "at": "2027-01-01T14:09:09Z",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-01T14:09:09Z"
+   }
+  },
+  {
+   "key": "filings",
+   "name": "레전드 13F·공시",
+   "branch": "filings",
+   "file": "events.json",
+   "schedule": "화~토 아침 (매수 알림 직전) · 매일 백업",
+   "updated": "2027-01-02T02:50:25.450Z",
+   "ageMin": 1100,
+   "limitMin": 1800,
+   "late": false,
+   "workflow": "filings-data.yml",
+   "lastRun": {
+    "at": "2027-01-02T01:59:29Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T01:59:29Z"
+   }
+  },
+  {
+   "key": "joker",
+   "name": "버핏 판정 시리즈",
+   "branch": "joker",
+   "file": "meta.json",
+   "schedule": "매주 토요일 아침",
+   "updated": "2027-01-02T02:40:55.846Z",
+   "ageMin": 1109,
+   "limitMin": 11520,
+   "late": false,
+   "workflow": "joker-picks.yml",
+   "lastRun": {
+    "at": "2027-01-02T02:40:44Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T02:40:44Z"
+   }
+  },
+  {
+   "key": "pushAlerts",
+   "name": "매수 알림 발송",
+   "branch": null,
+   "file": null,
+   "schedule": "화~토 아침 (뉴욕 마감 15분 뒤)",
+   "updated": "2027-01-02T02:49:22Z",
+   "ageMin": 1101,
+   "limitMin": 4680,
+   "late": false,
+   "workflow": "push-alerts.yml",
+   "lastRun": {
+    "at": "2027-01-02T02:49:22Z",
+    "event": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "lastSuccessAt": "2027-01-02T02:49:22Z"
+   }
+  }
+ ]
+}
